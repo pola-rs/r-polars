@@ -51,6 +51,7 @@ signaled.
 To signal the warnings every time, e.g. to find all the code affected by the
 changes, set \code{options(rlib_warning_verbosity = "verbose")}.
 This option also affects other warnings signaled through the rlang package.
+See \code{\link[rlang:warn]{rlang::warn()}} for details.
 
 Once your code has been migrated for the changes in a version, you can
 suppress the warnings for that version without affecting the warnings for
