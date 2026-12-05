@@ -30,15 +30,16 @@
 
 #' Warnings signaled by polars
 #'
-#' Warnings signaled by polars are conditions with dedicated classes, so they
-#' can be caught or suppressed selectively with the standard R condition system,
+#' Some warnings signaled by polars have dedicated classes, so they can be
+#' caught or suppressed selectively with the standard R condition system,
 #' such as [suppressWarnings()], [withCallingHandlers()] and
 #' [globalCallingHandlers()].
 #'
 #' @section Warning classes:
-#' All warnings signaled by polars have the `polars_warning` class.
-#' In addition, they have one of the following classes, depending on the kind
-#' of warning:
+#' The following kinds of warnings have one of the classes below and the
+#' `polars_warning` class.
+#' Other warnings, such as those about unsupported arguments of S3 methods,
+#' may not have these classes.
 #'
 #' - `polars_deprecation_warning`: A deprecated feature was used.
 #'   Deprecation warnings from the R side also have the

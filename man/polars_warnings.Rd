@@ -5,15 +5,16 @@
 \alias{polars_warning}
 \title{Warnings signaled by polars}
 \description{
-Warnings signaled by polars are conditions with dedicated classes, so they
-can be caught or suppressed selectively with the standard R condition system,
+Some warnings signaled by polars have dedicated classes, so they can be
+caught or suppressed selectively with the standard R condition system,
 such as \code{\link[=suppressWarnings]{suppressWarnings()}}, \code{\link[=withCallingHandlers]{withCallingHandlers()}} and
 \code{\link[=globalCallingHandlers]{globalCallingHandlers()}}.
 }
 \section{Warning classes}{
- All warnings signaled by polars have the \code{polars_warning} class.
-In addition, they have one of the following classes, depending on the kind
-of warning:
+ The following kinds of warnings have one of the classes below and the
+\code{polars_warning} class.
+Other warnings, such as those about unsupported arguments of S3 methods,
+may not have these classes.
 \itemize{
 \item \code{polars_deprecation_warning}: A deprecated feature was used.
 Deprecation warnings from the R side also have the
