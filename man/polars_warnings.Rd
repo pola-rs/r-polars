@@ -45,9 +45,12 @@ It does not depend on the installed version of polars.
 \item \code{polars_warning}
 }
 
-Each warning is signaled only once per session for each change.
+By default, each warning is signaled only once per session for each change.
 Note that a warning caught or suppressed by a handler is also counted as
 signaled.
+To signal the warnings every time, e.g. to find all the code affected by the
+changes, set \code{options(rlib_warning_verbosity = "verbose")}.
+This option also affects other warnings signaled through the rlang package.
 
 Once your code has been migrated for the changes in a version, you can
 suppress the warnings for that version without affecting the warnings for
