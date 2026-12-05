@@ -115,10 +115,11 @@ warn_breaking_change <- function(message, version, id) {
   rlang::warn(
     c(
       message,
-      i = sprintf("This is a breaking change in polars %s.", version),
+      i = sprintf("This is a breaking change in %s %s.", format_pkg("polars"), version),
       i = sprintf(
-        "Use the `%s` class to suppress this warning. See `?polars_warnings` for details.",
-        class
+        "Use the %s class to suppress this warning. See %s for details.",
+        format_code(class),
+        format_code("?polars_warnings")
       )
     ),
     class = c(class, "polars_breaking_change_warning", "polars_warning"),
@@ -133,7 +134,12 @@ breaking_change_warning_class <- function(version) {
   check_string(version)
   if (!grepl("^[0-9]+\\.[0-9]+\\.[0-9]+$", version)) {
     abort(
-      sprintf("`version` must be a version string like \"2.2.0\", not \"%s\".", version),
+      sprintf(
+        "%s must be a version string like %s, not %s.",
+        format_arg("version"),
+        format_code("2.2.0"),
+        format_code(version)
+      ),
       .internal = TRUE
     )
   }
