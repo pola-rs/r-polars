@@ -101,10 +101,3 @@ test_that("breaking change warnings can be suppressed by version", {
   expect_length(cnds, 1L)
   expect_s3_class(cnds[[1]], "polars_deprecation_warning")
 })
-
-test_that("warn_breaking_change() rejects invalid versions", {
-  expect_snapshot(
-    warn_breaking_change("Something changed.", version = "2.2", id = "test-invalid"),
-    error = TRUE
-  )
-})

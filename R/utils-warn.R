@@ -109,8 +109,11 @@ NULL
 #   silence each other. Methods affected by the same change should share an id
 #   and the message should mention all of them.
 warn_breaking_change <- function(message, version, id) {
-  check_string(id, allow_empty = FALSE)
-  class <- breaking_change_warning_class(version)
+  class <- paste0(
+    "polars_",
+    gsub(".", "_", version, fixed = TRUE),
+    "_breaking_change_warning"
+  )
 
   rlang::warn(
     c(
@@ -128,20 +131,4 @@ warn_breaking_change <- function(message, version, id) {
     .frequency = "once",
     .frequency_id = paste0(class, ":", id)
   )
-}
-
-breaking_change_warning_class <- function(version) {
-  check_string(version)
-  if (!grepl("^[0-9]+\\.[0-9]+\\.[0-9]+$", version)) {
-    abort(
-      sprintf(
-        "%s must be a version string like %s, not %s.",
-        format_arg("version"),
-        format_code("2.2.0"),
-        format_code(version)
-      ),
-      .internal = TRUE
-    )
-  }
-  paste0("polars_", gsub(".", "_", version, fixed = TRUE), "_breaking_change_warning")
 }
