@@ -5,6 +5,11 @@
 ### New features
 
 - New method `$ewm_sum()` computes exponentially-weighted moving sums (#1915).
+- New warning class `polars_breaking_change_warning` to notify breaking changes
+  introduced in minor releases of the upstream Polars. These warnings also have
+  a class for the version that introduced the change, such as
+  `polars_2_2_0_breaking_change_warning`, so that they can be suppressed per
+  version. See `?polars_warnings` for details (#1919).
 
 ### Other changes
 
