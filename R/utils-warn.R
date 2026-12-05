@@ -96,39 +96,46 @@
 #' @aliases polars_warning
 NULL
 
-# Signal a warning about a breaking change introduced by upstream Polars in a
-# release that is not a major version bump, so that it cannot be expressed by
-# the version number of R Polars.
+# Create a function to signal warnings about breaking changes introduced by
+# upstream Polars in a release that is not a major version bump, so that they
+# cannot be expressed by the version number of R Polars.
+# Call this at the top level, so that the class names are built at build time:
 #
-# - `version` is the R Polars version that introduced the change (e.g. "2.2.0").
+#   warn_breaking_change_x_y_z <- new_breaking_change_warner("x.y.z")
+#
+# - `version` is the R Polars version that introduced the changes.
 #   It determines the version-specific class
-#   (e.g. `polars_2_2_0_breaking_change_warning`), so users can suppress all
+#   (e.g. `polars_x_y_z_breaking_change_warning`), so users can suppress all
 #   warnings for a version they have already migrated to.
-# - `id` identifies the change within the version. The warning is signaled
-#   once per session for each change, so changes sharing a version do not
-#   silence each other. Methods affected by the same change should share an id
-#   and the message should mention all of them.
-warn_breaking_change <- function(message, version, id) {
-  class <- paste0(
+# - `id` of the returned function identifies the change within the version.
+#   The warning is signaled once per session for each change, so changes
+#   sharing a version do not silence each other. Methods affected by the same
+#   change should share an id and the message should mention all of them.
+new_breaking_change_warner <- function(version) {
+  version_class <- paste0(
     "polars_",
     gsub(".", "_", version, fixed = TRUE),
     "_breaking_change_warning"
   )
+  classes <- c(version_class, "polars_breaking_change_warning", "polars_warning")
+  frequency_id_prefix <- paste0(version_class, ":")
 
-  rlang::warn(
-    c(
-      message,
-      i = sprintf("This is a breaking change in %s %s.", format_pkg("polars"), version),
-      i = sprintf(
-        "Use the %s class to suppress this warning. See %s for details.",
-        format_code(class),
-        format_code("?polars_warnings")
-      )
-    ),
-    class = c(class, "polars_breaking_change_warning", "polars_warning"),
-    breaking_change_version = version,
-    breaking_change_id = id,
-    .frequency = "once",
-    .frequency_id = paste0(class, ":", id)
-  )
+  function(message, id) {
+    rlang::warn(
+      c(
+        message,
+        i = sprintf("This is a breaking change in %s %s.", format_pkg("polars"), version),
+        i = sprintf(
+          "Use the %s class to suppress this warning. See %s for details.",
+          format_code(version_class),
+          format_code("?polars_warnings")
+        )
+      ),
+      class = classes,
+      breaking_change_version = version,
+      breaking_change_id = id,
+      .frequency = "once",
+      .frequency_id = paste0(frequency_id_prefix, id)
+    )
+  }
 }
