@@ -83,8 +83,7 @@ NULL
 # The env for storing data type methods
 polars_datatype__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRDataType` <- function(x, ...) {
+new_polars_dtype <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_dt` <- x
   dtype_names <- x$`_get_dtype_names`()

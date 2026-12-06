@@ -101,8 +101,7 @@ pl__DataFrame <- function(..., .schema_overrides = NULL, .strict = TRUE) {
 # The env for storing dataframe methods
 polars_dataframe__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRDataFrame` <- function(x, ...) {
+new_polars_data_frame <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_df` <- x
 

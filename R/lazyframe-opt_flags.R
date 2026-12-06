@@ -103,8 +103,7 @@ local({
 
     if (name %in% method_names) {
       fn <- polars_query_opt_flags__methods[[name]]
-      environment(fn) <- environment()
-      fn
+      bind_self(fn, self)
     } else {
       # TODO: use abstract class and better handling
       prop(self, name) |>

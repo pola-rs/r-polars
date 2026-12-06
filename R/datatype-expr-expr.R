@@ -12,8 +12,7 @@ namespace_datatype_expr <- function(x) {
   self
 }
 
-#' @export
-`wrap.polars::PlRDataTypeExpr` <- function(x, ...) {
+new_polars_datatype_expr <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_datatype_expr` <- x
 

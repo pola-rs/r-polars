@@ -6,6 +6,14 @@
 
 - New method `$ewm_sum()` computes exponentially-weighted moving sums (#1915).
 
+### Bug fixes
+
+- Fixed excessive memory usage caused by objects returned from methods (e.g.,
+  `<DataFrame>$join()`, `<DataFrame>$with_columns()`) keeping their inputs and
+  all intermediate objects alive. Methods extracted with `$` (e.g.,
+  `f <- df$filter`) also no longer retain unrelated objects of the caller
+  (thanks @zettttttt, #1922).
+
 ### Other changes
 
 - S7 >= 1.0.0 is now required (#1917).

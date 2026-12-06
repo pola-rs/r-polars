@@ -29,11 +29,7 @@ METHODS_EXCLUDE <- c(
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_series__methods[[name]]
-    # nolint start: object_usage_linter
-    self <- x
-    # nolint end
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr__methods[[name]]
     expr_wrap_function_factory(fn, x, namespace = NULL)

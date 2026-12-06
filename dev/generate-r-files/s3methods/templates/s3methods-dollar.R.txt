@@ -10,9 +10,7 @@
     get(name, envir = x, inherits = FALSE)
   } else if (name %in% method_names) {
     fn <- {{env_name}}[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else {
     NextMethod()
   }

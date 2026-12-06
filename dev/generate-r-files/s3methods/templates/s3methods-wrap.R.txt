@@ -1,0 +1,2 @@
+#' @export
+`wrap.{{backend_class}}` <- function(x, ...) {{constructor}}(x)
