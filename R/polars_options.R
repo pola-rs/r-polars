@@ -14,6 +14,9 @@
 #' @details The following options are available (in alphabetical order, with the
 #'   default value in parenthesis):
 #'
+#' * `breaking_change_warning_verbosity` (`"default"`) controls how often
+#'   breaking change warnings are signaled. One of `"default"`, `"verbose"` or
+#'   `"quiet"`. See [polars_warnings] for details.
 #' * `compat_level` will affect
 #'    [`as_nanoarrow_array_stream(<series>)`][as_nanoarrow_array_stream.polars_series]'s
 #'   `polars_compat_level` argument and [`<lazyframe>$sink_ipc()`][lazyframe__sink_ipc]'s
@@ -37,6 +40,10 @@
 #' )
 polars_options <- function() {
   out <- list(
+    breaking_change_warning_verbosity = getOption(
+      "polars.breaking_change_warning_verbosity",
+      "default"
+    ),
     compat_level = getOption("polars.compat_level", "newest"),
     df_knitr_print = getOption("polars.df_knitr_print", "auto"),
     to_r_vector.uint8 = getOption("polars.to_r_vector.uint8", "integer"),
@@ -50,6 +57,11 @@ polars_options <- function() {
     to_r_vector.non_existent = getOption("polars.to_r_vector.non_existent", "raise")
   )
 
+  arg_match0(
+    out[["breaking_change_warning_verbosity"]],
+    c("default", "verbose", "quiet"),
+    arg_nm = "breaking_change_warning_verbosity"
+  )
   arg_match_compat_level(out[["compat_level"]], arg_nm = "compat_level")
   # TODO: complete possible values
   arg_match0(out[["df_knitr_print"]], c("auto"), arg_nm = "df_knitr_print")
@@ -82,6 +94,7 @@ polars_options <- function() {
 polars_options_reset <- function() {
   options(
     list(
+      polars.breaking_change_warning_verbosity = "default",
       polars.compat_level = "newest",
       polars.df_knitr_print = "auto",
       polars.to_r_vector.uint8 = "integer",

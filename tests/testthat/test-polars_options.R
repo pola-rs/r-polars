@@ -2,6 +2,7 @@ patrick::with_parameters_test_that(
   "options are validated by polars_options()",
   .cases = tibble::tribble(
     ~.test_name,
+    "polars.breaking_change_warning_verbosity",
     "polars.compat_level",
     "polars.df_knitr_print",
     "polars.to_r_vector.uint8",

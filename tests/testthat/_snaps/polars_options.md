@@ -1,3 +1,11 @@
+# options are validated by polars_options() polars.breaking_change_warning_verbosity
+
+    Code
+      print(polars_options())
+    Condition
+      Error in `polars_options()`:
+      ! `breaking_change_warning_verbosity` must be one of "default", "verbose", or "quiet", not "foo".
+
 # options are validated by polars_options() polars.compat_level
 
     Code
