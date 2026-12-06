@@ -42,8 +42,7 @@ polars_namespaces_series <- new.env(parent = emptyenv())
 # The env for storing series methods
 polars_series__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRSeries` <- function(x, ...) {
+new_polars_series <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_s` <- x
 

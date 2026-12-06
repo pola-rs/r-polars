@@ -1,5 +1,4 @@
-#' @export
-`wrap.polars::PlRWhen` <- function(x, ...) {
+new_polars_when <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_when` <- x
 
@@ -20,8 +19,7 @@ when__then <- function(statement) {
 # The env storing then methods
 polars_then__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRThen` <- function(x, ...) {
+new_polars_then <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_then` <- x
   makeActiveBinding("_rexpr", function() self$`_then`$otherwise(lit_null()), self)
@@ -46,8 +44,7 @@ then__otherwise <- function(otherwise) {
     wrap()
 }
 
-#' @export
-`wrap.polars::PlRChainedWhen` <- function(x, ...) {
+new_polars_chained_when <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_chained_when` <- x
 
@@ -68,8 +65,7 @@ chainedwhen__then <- function(statement) {
 # The env storing then methods
 polars_chainedthen__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRChainedThen` <- function(x, ...) {
+new_polars_chained_then <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_chained_then` <- x
   makeActiveBinding("_rexpr", function() self$`_chained_then`$otherwise(lit_null()), self)

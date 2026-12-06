@@ -1,8 +1,7 @@
 # The env for storing rolling_group_by methods
 polars_sql_context__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRSQLContext` <- function(x, ...) {
+new_polars_sql_context <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_ctxt` <- x
 

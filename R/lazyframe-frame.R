@@ -30,8 +30,7 @@ pl__LazyFrame <- function(..., .schema_overrides = NULL, .strict = TRUE) {
 # The env for storing lazyrame methods
 polars_lazyframe__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRLazyFrame` <- function(x, ...) {
+new_polars_lazy_frame <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_ldf` <- x
 

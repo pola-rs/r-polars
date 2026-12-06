@@ -37,8 +37,7 @@ polars_namespaces_expr <- new.env(parent = emptyenv())
 # The env storing expr methods
 polars_expr__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRExpr` <- function(x, ...) {
+new_polars_expr <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_rexpr` <- x
 

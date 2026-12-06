@@ -48,8 +48,7 @@ cs <- new.env(parent = emptyenv())
 # The env for storing selector methods
 polars_selector__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRSelector` <- function(x, ...) {
+new_polars_selector <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_rselector` <- x
   self$`_rexpr` <- PlRExpr$new_selector(x)

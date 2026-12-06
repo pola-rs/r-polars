@@ -31,3 +31,9 @@ generate_file(
   template_file = file.path(SCRIPT_ROOT, "templates", "s3methods-series-namespace-dollar.R.txt"),
   dest_file = file.path("R", "generated-s3methods-series-namespace-dollar.R")
 )
+
+generate_file(
+  data_file = file.path(SCRIPT_ROOT, "data", "wrap-class-names.tsv"),
+  template_file = file.path(SCRIPT_ROOT, "templates", "s3methods-wrap.R.txt"),
+  dest_file = file.path("R", "generated-s3methods-wrap.R")
+)
