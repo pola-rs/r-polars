@@ -48,23 +48,34 @@ It does not depend on the installed version of polars.
 By default, each warning is signaled only once per session for each change.
 Note that a warning caught or suppressed by a handler is also counted as
 signaled.
-To signal the warnings every time, e.g. to find all the code affected by the
-changes, set \code{options(rlib_warning_verbosity = "verbose")}.
-This option also affects other warnings signaled through the rlang package.
-See \code{\link[rlang:warn]{rlang::warn()}} for details.
+
+Breaking change warnings are kept at least throughout the minor release
+series that introduced them and the following minor release series
+(e.g. warnings added in polars 2.2.0 are kept in 2.2.x and 2.3.x, and may be
+removed in 2.4.0 at the earliest).
+They may be kept longer depending on the impact of the changes.
+Removed warnings are listed in the NEWS of the release that removed them,
+with the affected functions and the version-specific class, so you can find
+\code{suppressWarnings()} calls that are no longer necessary.
+Note that warnings sharing a version-specific class may be removed in
+different releases, and a suppression is only unnecessary once all the
+warnings it targets have been removed in all the versions of polars your
+code supports.
+Specifying the class of a removed warning is harmless.
 
 Once your code has been migrated for the changes in a version, you can
 suppress the warnings for that version without affecting the warnings for
 other versions or other kinds of warnings.
+Leaving a comment about the reason is recommended.
 
-\preformatted{# Suppress the warnings for the changes in polars 2.2.0 in an expression
+\preformatted{# Already migrated to the change of <what changed> in polars 2.2.0
 suppressWarnings(
   your_code(),
   classes = "polars_2_2_0_breaking_change_warning"
 )
 
-# Suppress the warnings for the changes in polars 2.2.0 for the whole
-# session (e.g. in your `.Rprofile`)
+# Suppress the warnings for the changes in polars 2.2.0 for the rest of
+# the session (this affects all code running in the session)
 globalCallingHandlers(
   polars_2_2_0_breaking_change_warning = function(cnd) \{
     invokeRestart("muffleWarning")
@@ -74,5 +85,31 @@ globalCallingHandlers(
 
 The class \code{polars_breaking_change_warning} can be used in the same way to
 suppress all breaking change warnings.
+}
+
+\section{Verbosity of breaking change warnings}{
+ The option \code{polars.breaking_change_warning_verbosity} controls how often
+breaking change warnings are signaled. It only affects breaking change
+warnings, not other kinds of warnings. Possible values are:
+\itemize{
+\item \code{"default"} (default): Follow the \code{rlib_warning_verbosity} option of the
+rlang package, i.e. signal each warning only once per session for each
+change by default.
+\item \code{"verbose"}: Signal the warnings every time, e.g. to find all the code
+affected by the changes.
+\item \code{"quiet"}: Do not signal the warnings at all. Note that this also hides
+warnings about changes in future versions, so suppressing the warnings by
+the version-specific classes is preferred.
+}
+
+\preformatted{options(polars.breaking_change_warning_verbosity = "verbose")
+}
+
+The warnings are signaled through the rlang package, so they are not
+signaled when \code{options(rlib_warning_verbosity = "quiet")} is set, even if
+this option is \code{"verbose"}, and they are signaled every time when
+\code{options(rlib_warning_verbosity = "verbose")} is set, even if this option is
+\code{"default"}.
+See \code{\link[rlang:warn]{rlang::warn()}} for details.
 }
 

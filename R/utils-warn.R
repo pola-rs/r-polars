@@ -70,24 +70,35 @@
 #' By default, each warning is signaled only once per session for each change.
 #' Note that a warning caught or suppressed by a handler is also counted as
 #' signaled.
-#' To signal the warnings every time, e.g. to find all the code affected by the
-#' changes, set `options(rlib_warning_verbosity = "verbose")`.
-#' This option also affects other warnings signaled through the rlang package.
-#' See [rlang::warn()] for details.
+#'
+#' Breaking change warnings are kept at least throughout the minor release
+#' series that introduced them and the following minor release series
+#' (e.g. warnings added in polars 2.2.0 are kept in 2.2.x and 2.3.x, and may be
+#' removed in 2.4.0 at the earliest).
+#' They may be kept longer depending on the impact of the changes.
+#' Removed warnings are listed in the NEWS of the release that removed them,
+#' with the affected functions and the version-specific class, so you can find
+#' `suppressWarnings()` calls that are no longer necessary.
+#' Note that warnings sharing a version-specific class may be removed in
+#' different releases, and a suppression is only unnecessary once all the
+#' warnings it targets have been removed in all the versions of polars your
+#' code supports.
+#' Specifying the class of a removed warning is harmless.
 #'
 #' Once your code has been migrated for the changes in a version, you can
 #' suppress the warnings for that version without affecting the warnings for
 #' other versions or other kinds of warnings.
+#' Leaving a comment about the reason is recommended.
 #'
 #' ```r
-#' # Suppress the warnings for the changes in polars 2.2.0 in an expression
+#' # Already migrated to the change of <what changed> in polars 2.2.0
 #' suppressWarnings(
 #'   your_code(),
 #'   classes = "polars_2_2_0_breaking_change_warning"
 #' )
 #'
-#' # Suppress the warnings for the changes in polars 2.2.0 for the whole
-#' # session (e.g. in your `.Rprofile`)
+#' # Suppress the warnings for the changes in polars 2.2.0 for the rest of
+#' # the session (this affects all code running in the session)
 #' globalCallingHandlers(
 #'   polars_2_2_0_breaking_change_warning = function(cnd) {
 #'     invokeRestart("muffleWarning")
@@ -97,6 +108,31 @@
 #'
 #' The class `polars_breaking_change_warning` can be used in the same way to
 #' suppress all breaking change warnings.
+#'
+#' @section Verbosity of breaking change warnings:
+#' The option `polars.breaking_change_warning_verbosity` controls how often
+#' breaking change warnings are signaled. It only affects breaking change
+#' warnings, not other kinds of warnings. Possible values are:
+#'
+#' - `"default"` (default): Follow the `rlib_warning_verbosity` option of the
+#'   rlang package, i.e. signal each warning only once per session for each
+#'   change by default.
+#' - `"verbose"`: Signal the warnings every time, e.g. to find all the code
+#'   affected by the changes.
+#' - `"quiet"`: Do not signal the warnings at all. Note that this also hides
+#'   warnings about changes in future versions, so suppressing the warnings by
+#'   the version-specific classes is preferred.
+#'
+#' ```r
+#' options(polars.breaking_change_warning_verbosity = "verbose")
+#' ```
+#'
+#' The warnings are signaled through the rlang package, so they are not
+#' signaled when `options(rlib_warning_verbosity = "quiet")` is set, even if
+#' this option is `"verbose"`, and they are signaled every time when
+#' `options(rlib_warning_verbosity = "verbose")` is set, even if this option is
+#' `"default"`.
+#' See [rlang::warn()] for details.
 #' @name polars_warnings
 #' @aliases polars_warning
 NULL
@@ -126,6 +162,16 @@ new_breaking_change_warner <- function(version) {
   frequency_id_prefix <- paste0(version_class, ":")
 
   function(message, id) {
+    verbosity <- getOption("polars.breaking_change_warning_verbosity", "default")
+    arg_match0(
+      verbosity,
+      c("default", "verbose", "quiet"),
+      arg_nm = "polars.breaking_change_warning_verbosity"
+    )
+    if (verbosity == "quiet") {
+      return(invisible(NULL))
+    }
+
     rlang::warn(
       c(
         message,
@@ -139,7 +185,7 @@ new_breaking_change_warner <- function(version) {
       class = classes,
       breaking_change_version = version,
       breaking_change_id = id,
-      .frequency = "once",
+      .frequency = if (verbosity == "verbose") "always" else "once",
       .frequency_id = paste0(frequency_id_prefix, id)
     )
   }

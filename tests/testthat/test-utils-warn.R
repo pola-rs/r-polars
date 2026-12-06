@@ -76,3 +76,47 @@ patrick::with_parameters_test_that(
     "polars_deprecation_warning"
   )
 )
+
+test_that("polars.breaking_change_warning_verbosity option", {
+  withr::local_options(rlib_warning_verbosity = "default")
+  reset <- function() {
+    reset_warning_verbosity("polars_1_2_3_breaking_change_warning:test-option")
+  }
+  reset()
+  withr::defer(reset())
+
+  # "verbose": signaled every time
+  withr::with_options(
+    list(polars.breaking_change_warning_verbosity = "verbose"),
+    expect_snapshot({
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+    })
+  )
+
+  # "quiet": not signaled at all
+  withr::with_options(
+    list(polars.breaking_change_warning_verbosity = "quiet"),
+    expect_no_warning(
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+    )
+  )
+
+  # "default": signaled once per session
+  withr::with_options(
+    list(polars.breaking_change_warning_verbosity = "default"),
+    expect_snapshot({
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+    })
+  )
+
+  # Invalid value
+  withr::with_options(
+    list(polars.breaking_change_warning_verbosity = "foo"),
+    expect_snapshot(
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option"),
+      error = TRUE
+    )
+  )
+})

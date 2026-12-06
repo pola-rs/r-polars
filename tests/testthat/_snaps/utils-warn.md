@@ -108,3 +108,41 @@
       i Use the `polars_1_3_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
       This warning is displayed once per session.
 
+# polars.breaking_change_warning_verbosity option
+
+    Code
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+    Condition
+      Warning:
+      Change in 1.2.3.
+      i This is a breaking change in polars 1.2.3.
+      i Use the `polars_1_2_3_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Code
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+    Condition
+      Warning:
+      Change in 1.2.3.
+      i This is a breaking change in polars 1.2.3.
+      i Use the `polars_1_2_3_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+
+---
+
+    Code
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+    Condition
+      Warning:
+      Change in 1.2.3.
+      i This is a breaking change in polars 1.2.3.
+      i Use the `polars_1_2_3_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+      This warning is displayed once per session.
+    Code
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+
+---
+
+    Code
+      warn_breaking_change_1_2_3("Change in 1.2.3.", id = "test-option")
+    Condition
+      Error in `warn_breaking_change_1_2_3()`:
+      ! `polars.breaking_change_warning_verbosity` must be one of "default", "verbose", or "quiet", not "foo".
+

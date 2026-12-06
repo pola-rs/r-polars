@@ -30,6 +30,9 @@ value.
 The following options are available (in alphabetical order, with the
 default value in parenthesis):
 \itemize{
+\item \code{breaking_change_warning_verbosity} (\code{"default"}) controls how often
+breaking change warnings are signaled. One of \code{"default"}, \code{"verbose"} or
+\code{"quiet"}. See \link{polars_warnings} for details.
 \item \code{compat_level} will affect
 \code{\link[=as_nanoarrow_array_stream.polars_series]{as_nanoarrow_array_stream(<series>)}}'s
 \code{polars_compat_level} argument and \code{\link[=lazyframe__sink_ipc]{<lazyframe>$sink_ipc()}}'s
