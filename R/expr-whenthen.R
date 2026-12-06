@@ -2,9 +2,7 @@ new_polars_when <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_when` <- x
 
-  fn <- when__then
-  environment(fn) <- environment()
-  self$then <- fn
+  self$then <- bind_self(when__then, self)
 
   class(self) <- c("polars_when", "polars_object")
   self
@@ -48,9 +46,7 @@ new_polars_chained_when <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_chained_when` <- x
 
-  fn <- chainedwhen__then
-  environment(fn) <- environment()
-  self$then <- fn
+  self$then <- bind_self(chainedwhen__then, self)
 
   class(self) <- c("polars_chained_when", "polars_object")
   self

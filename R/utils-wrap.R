@@ -38,3 +38,11 @@ wrap <- function(x, ...) {
 wrap.default <- function(x, ...) {
   x
 }
+
+# Bind methods without retaining the dispatch frame or its caller.
+bind_self <- function(fn, self) {
+  env <- new.env(parent = environment(fn))
+  env$self <- self
+  environment(fn) <- env
+  fn
+}

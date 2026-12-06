@@ -10,14 +10,10 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_selector__methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% expr_method_names) {
     fn <- polars_expr__methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else {
     NextMethod()
   }
@@ -46,14 +42,10 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_then__methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% expr_method_names) {
     fn <- polars_expr__methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else {
     NextMethod()
   }
@@ -82,14 +74,10 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_chainedthen__methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% expr_method_names) {
     fn <- polars_expr__methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else {
     NextMethod()
   }

@@ -38,3 +38,21 @@ test_that("derived DataFrames do not retain their inputs", {
     )
   )
 })
+
+test_that("stored methods do not retain unrelated caller objects", {
+  state <- new.env(parent = emptyenv())
+  state$freed <- 0L
+
+  produce <- function(finalize) {
+    unrelated <- new.env(parent = emptyenv())
+    reg.finalizer(unrelated, finalize)
+    df <- pl$DataFrame(a = 1:3)
+    df$filter
+  }
+
+  filter <- produce(make_gc_finalizer(state))
+  invisible(gc())
+
+  expect_identical(state$freed, 1L)
+  expect_equal(filter(pl$col("a") > 1L), pl$DataFrame(a = 2:3))
+})
