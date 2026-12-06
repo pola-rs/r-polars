@@ -2,7 +2,32 @@
 
 ## polars (development version)
 
+This is an update that corresponds to Python Polars 2.2.0.
+
+### Breaking changes
+
+Python Polars 2.2.0 includes some breaking changes. Where possible, affected
+functions signal a warning of class `polars_2_2_0_breaking_change_warning`
+(see `?polars_warnings`).
+
+- `<expr>$str$find()` and `<expr>$str$find_many()` now return character
+  offsets (in Unicode code points) instead of byte offsets, so that the
+  results can be used with `$str$slice()`. Use the new
+  `<expr>$bin$find()` and `<expr>$bin$find_many()` on Binary values to get
+  byte offsets (#1924).
+- Arguments that must be a single value (e.g. the offset and length of
+  `$head()`, `$tail()` and `$slice()`, `k` of `$top_k()` and `$bottom_k()`,
+  `n` of `$sample()`, the quantile of `$quantile()`, the index of `$get()`)
+  are now checked when the query is planned. Expressions that are not
+  scalars (e.g. `pl$col("n")$head(1)`) raise an error even when they return
+  one row; use `$first()` instead (#1924).
+- In `SQLContext`, `DELETE` statements now also remove the rows from the
+  registered table (#1924).
+
 ### New features
+
+- New methods `<expr>$bin$find()` and `<expr>$bin$find_many()` to find the
+  byte offsets of binary substrings (#1924).
 
 - New method `$ewm_sum()` computes exponentially-weighted moving sums (#1915).
 - New warning class `polars_breaking_change_warning` to notify breaking changes

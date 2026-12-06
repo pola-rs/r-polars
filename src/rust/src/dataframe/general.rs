@@ -104,10 +104,11 @@ impl PlRDataFrame {
             .map(<Wrap<usize>>::try_from)
             .transpose()?
             .map(|w| w.0);
-        Ok(self
-            .df
-            .slice(offset, length.unwrap_or_else(|| self.df.height()))
-            .into())
+        Ok(match Slice::new(offset, length) {
+            Some(slice) => self.df.slice(slice),
+            None => self.df.clone(),
+        }
+        .into())
     }
 
     pub fn head(&self, n: NumericScalar) -> Result<Self> {

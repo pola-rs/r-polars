@@ -22,8 +22,8 @@
       Caused by error:
       ! Invalid operation: cast from `struct[2]` to `struct[1]` failed in column '': structs do not have the same number of fields: 2 vs 1
       
-      Ensure that any output struct has the same number of fields as the input, and that all struct field names in the output are present in the input.
-      Use `strict=False` to force the cast, and Polars will select the first n fields from the struct.
+      A strict cast requires the output struct to have the same field names as the input, in the same order.
+      Use `strict=False` to match fields by name: output fields missing from the input become null, and extra input fields are dropped.
 
 # the schema argument works empty struct
 
@@ -35,8 +35,8 @@
       Caused by error:
       ! Invalid operation: cast from `struct[2]` to `struct[0]` failed in column '': structs do not have the same number of fields: 2 vs 0
       
-      Ensure that any output struct has the same number of fields as the input, and that all struct field names in the output are present in the input.
-      Use `strict=False` to force the cast, and Polars will select the first n fields from the struct.
+      A strict cast requires the output struct to have the same field names as the input, in the same order.
+      Use `strict=False` to match fields by name: output fields missing from the input become null, and extra input fields are dropped.
 
 # the schema argument works uint8 out of range
 

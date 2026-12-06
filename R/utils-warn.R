@@ -190,3 +190,23 @@ new_breaking_change_warner <- function(version) {
     )
   }
 }
+
+warn_breaking_change_2_2_0 <- new_breaking_change_warner("2.2.0")
+
+warn_str_find_offsets <- function() {
+  warn_breaking_change_2_2_0(
+    c(
+      sprintf(
+        "%s and %s now return character offsets (in Unicode code points) instead of byte offsets.",
+        format_code("$str$find()"),
+        format_code("$str$find_many()")
+      ),
+      i = sprintf(
+        "Use %s or %s on Binary values to get byte offsets.",
+        format_code("$bin$find()"),
+        format_code("$bin$find_many()")
+      )
+    ),
+    id = "str-find-offsets"
+  )
+}

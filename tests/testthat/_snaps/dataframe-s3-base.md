@@ -974,7 +974,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: cannot get the 3-th column when schema has 3 columns
+      ! not found: cannot get the 3-th column when schema has 3 columns
+      
+      This error occurred in the following expression:
+      	cs.nth(3, require_all=true)
 
 # Column subsetting with `[[` fails with value = -4
 
@@ -986,7 +989,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: cannot get the -4-th column when schema has 3 columns
+      ! not found: cannot get the -4-th column when schema has 3 columns
+      
+      This error occurred in the following expression:
+      	cs.nth(-4, require_all=true)
 
 # Column subsetting with `[[` fails with value = NA_character_
 

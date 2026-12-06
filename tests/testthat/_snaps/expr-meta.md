@@ -109,7 +109,8 @@
                   }
               ],
               "order_by": null,
-              "mapping": "GroupsToRows"
+              "mapping": "GroupsToRows",
+              "may_reorder": false
           }
       }
        

@@ -164,7 +164,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! lengths don't match: 'value' must be a scalar value
+      ! lengths don't match: 'value' must be a scalar value in `extend_constant`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("y").extend_constant([Series[literal], 2.0])
 
 ---
 
@@ -180,7 +183,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! lengths don't match: 'value' must be a scalar value
+      ! lengths don't match: 'value' must be a scalar value in `extend_constant`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("y").extend_constant([Series[literal], 2.0])
 
 ---
 
@@ -196,7 +202,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! lengths don't match: 'value' must be a scalar value
+      ! lengths don't match: 'value' must be a scalar value in `extend_constant`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("y").extend_constant([Series[literal], 2.0])
 
 ---
 
@@ -212,7 +221,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! lengths don't match: 'value' must be a scalar value
+      ! lengths don't match: 'value' must be a scalar value in `extend_constant`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("y").extend_constant([Series[literal], 2.0])
 
 # $glimpse() works
 
@@ -392,5 +404,8 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: "foobar" not found
+      ! not found: "foobar" not found
+      
+      This error occurred in the following expression:
+      	cs.by_name('foobar', require_all=true)
 

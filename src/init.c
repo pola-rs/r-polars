@@ -969,6 +969,16 @@ SEXP savvy_PlRExpr_bin_ends_with__impl(SEXP self__, SEXP c_arg__suffix) {
     return handle_result(res);
 }
 
+SEXP savvy_PlRExpr_bin_find__impl(SEXP self__, SEXP c_arg__literal) {
+    SEXP res = savvy_PlRExpr_bin_find__ffi(self__, c_arg__literal);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_find_many__impl(SEXP self__, SEXP c_arg__patterns, SEXP c_arg__ascii_case_insensitive, SEXP c_arg__overlapping, SEXP c_arg__leftmost) {
+    SEXP res = savvy_PlRExpr_bin_find_many__ffi(self__, c_arg__patterns, c_arg__ascii_case_insensitive, c_arg__overlapping, c_arg__leftmost);
+    return handle_result(res);
+}
+
 SEXP savvy_PlRExpr_bin_get__impl(SEXP self__, SEXP c_arg__index, SEXP c_arg__null_on_oob) {
     SEXP res = savvy_PlRExpr_bin_get__ffi(self__, c_arg__index, c_arg__null_on_oob);
     return handle_result(res);
@@ -3656,6 +3666,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_bin_base64_encode__impl", (DL_FUNC) &savvy_PlRExpr_bin_base64_encode__impl, 1},
     {"savvy_PlRExpr_bin_contains__impl", (DL_FUNC) &savvy_PlRExpr_bin_contains__impl, 2},
     {"savvy_PlRExpr_bin_ends_with__impl", (DL_FUNC) &savvy_PlRExpr_bin_ends_with__impl, 2},
+    {"savvy_PlRExpr_bin_find__impl", (DL_FUNC) &savvy_PlRExpr_bin_find__impl, 2},
+    {"savvy_PlRExpr_bin_find_many__impl", (DL_FUNC) &savvy_PlRExpr_bin_find_many__impl, 5},
     {"savvy_PlRExpr_bin_get__impl", (DL_FUNC) &savvy_PlRExpr_bin_get__impl, 3},
     {"savvy_PlRExpr_bin_hex_decode__impl", (DL_FUNC) &savvy_PlRExpr_bin_hex_decode__impl, 2},
     {"savvy_PlRExpr_bin_hex_encode__impl", (DL_FUNC) &savvy_PlRExpr_bin_hex_encode__impl, 1},

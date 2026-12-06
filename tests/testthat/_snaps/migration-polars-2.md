@@ -8,8 +8,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: 'is_in' cannot check for Int64 values in List(Float64) data.
+      ! 'is_in' cannot check for Int64 values in List(Float64) data.
       Hint: Before version 2.0, Polars would perform this check by lossily coercing the operands to Float64. However, since Polars 2.0, for 'is_in' it is required to explicitly cast (one of) the operands to a compatible type.
+      This error occurred in the following expression:
+        col("value").is_in([[1.99]])
 
 ---
 
@@ -21,8 +23,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: 'list.contains' cannot check for Float64 values in List(Int32) data.
+      ! 'list.contains' cannot check for Float64 values in List(Int32) data.
       Hint: Before version 2.0, Polars would perform this check by lossily coercing the operands to Float64. However, since Polars 2.0, for 'list.contains' it is required to explicitly cast (one of) the operands to a compatible type.
+      This error occurred in the following expression:
+        col("values").list.contains([1.0])
 
 ---
 
@@ -34,8 +38,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: 'arr.contains' cannot check for Float64 values in Array(Int32, 2) data.
+      ! 'arr.contains' cannot check for Float64 values in Array(Int32, 2) data.
       Hint: Before version 2.0, Polars would perform this check by lossily coercing the operands to Float64. However, since Polars 2.0, for 'arr.contains' it is required to explicitly cast (one of) the operands to a compatible type.
+      This error occurred in the following expression:
+        col("values").arr.contains([1.0])
 
 ---
 
@@ -47,8 +53,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: 'arr.contains' cannot check for Float64 values in Array(Int32, 2) data.
+      ! 'arr.contains' cannot check for Float64 values in Array(Int32, 2) data.
       Hint: Before version 2.0, Polars would perform this check by lossily coercing the operands to Float64. However, since Polars 2.0, for 'arr.contains' it is required to explicitly cast (one of) the operands to a compatible type.
+      This error occurred in the following expression:
+        col("values").arr.contains([col("item")])
 
 # strict Struct casts enforce the 2.0 field contract
 
@@ -59,8 +67,8 @@
       ! Evaluation failed in `$cast()`.
       Caused by error:
       ! Invalid operation: cast from `struct[2]` to `struct[2]` failed in column 's': structs field name mismatch: b vs c
-      Ensure that any output struct has the same number of fields as the input, and that all struct field names in the output are present in the input.
-      Use `strict=False` to force the cast, and Polars will select the first n fields from the struct.
+      A strict cast requires the output struct to have the same field names as the input, in the same order.
+      Use `strict=False` to match fields by name: output fields missing from the input become null, and extra input fields are dropped.
 
 ---
 
@@ -71,8 +79,8 @@
       ! Evaluation failed in `$cast()`.
       Caused by error:
       ! Invalid operation: cast from `struct[2]` to `struct[1]` failed in column 's': structs do not have the same number of fields: 2 vs 1
-      Ensure that any output struct has the same number of fields as the input, and that all struct field names in the output are present in the input.
-      Use `strict=False` to force the cast, and Polars will select the first n fields from the struct.
+      A strict cast requires the output struct to have the same field names as the input, in the same order.
+      Use `strict=False` to match fields by name: output fields missing from the input become null, and extra input fields are dropped.
 
 # Duration statistics reject duration input
 
@@ -84,7 +92,9 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `std` operation not supported for dtype `duration[ms]`
+      ! `std` operation not supported for dtype `duration[ms]`
+      This error occurred in the following expression:
+        col("x").std()
 
 ---
 
@@ -96,7 +106,9 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `var` operation not supported for dtype `duration[ms]`
+      ! `var` operation not supported for dtype `duration[ms]`
+      This error occurred in the following expression:
+        col("x").var()
 
 ---
 
@@ -108,7 +120,9 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: operation `ewm_std` is not supported for `duration[ms]`
+      ! operation `ewm_std` is not supported for `duration[ms]`
+      This error occurred in the following expression:
+        col("x").ewm_std()
 
 ---
 
@@ -120,7 +134,9 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: operation `ewm_var` is not supported for `duration[ms]`
+      ! operation `ewm_var` is not supported for `duration[ms]`
+      This error occurred in the following expression:
+        col("x").ewm_var()
 
 # Rust 2.0 behavior changes are routed to R snapshots
 
@@ -149,6 +165,10 @@
       Caused by error:
       ! & on Boolean and Int32 is not supported
       Hint: cast the Boolean to Int32 using pl.Expr.cast().
+      This error occurred in the following expression:
+        Series[literal] & Series[literal]
+      while evaluating this larger expression:
+        (Series[literal] & Series[literal])
 
 ---
 
@@ -162,6 +182,10 @@
       Caused by error:
       ! | on Boolean and Int32 is not supported
       Hint: cast the Boolean to Int32 using pl.Expr.cast().
+      This error occurred in the following expression:
+        Series[literal] | Series[literal]
+      while evaluating this larger expression:
+        (Series[literal] | Series[literal])
 
 ---
 
@@ -175,6 +199,10 @@
       Caused by error:
       ! ^ on Boolean and Int32 is not supported
       Hint: cast the Boolean to Int32 using pl.Expr.cast().
+      This error occurred in the following expression:
+        Series[literal] ^ Series[literal]
+      while evaluating this larger expression:
+        (Series[literal] ^ Series[literal])
 
 ---
 
@@ -187,7 +215,9 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `list.gather` indices must be a list of integers, not a flat i32. Use `implode` to wrap the flat value into a list.
+      ! `list.gather` indices must be a list of integers, not a flat i32. Use `implode` to wrap the flat value into a list.
+      This error occurred in the following expression:
+        col("x").list.gather([Series[literal]])
 
 ---
 
@@ -200,7 +230,9 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `str.replace_many` with a flat str datatype as replacement is invalid. Use `implode` to wrap the string value into a list.
+      ! `str.replace_many` with a flat str datatype as replacement is invalid. Use `implode` to wrap the string value into a list.
+      This error occurred in the following expression:
+        col("x").str.replace_many([["hello", "hi"], Series[literal]])
 
 ---
 

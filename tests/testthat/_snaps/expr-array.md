@@ -117,7 +117,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `array.eval` is not allowed with non-length preserving expressions. Enable `as_list` if you want to output a variable amount of items per row.
+      ! `array.eval` is not allowed with non-length preserving expressions. Enable `as_list` if you want to output a variable amount of items per row.
+      
+      This error occurred in the following expression:
+      	col("a").arr.eval(element().unique())
 
 ---
 
@@ -143,7 +146,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `array.eval` is not allowed with non-length preserving expressions. Enable `as_list` if you want to output a variable amount of items per row.
+      ! `array.eval` is not allowed with non-length preserving expressions. Enable `as_list` if you want to output a variable amount of items per row.
+      
+      This error occurred in the following expression:
+      	col("a").arr.eval(element().unique())
 
 # arr$agg() works
 
