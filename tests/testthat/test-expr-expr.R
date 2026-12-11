@@ -2502,7 +2502,7 @@ test_that("sample", {
     df_dynamic$select(pl$col("a")$sample(fraction = pl$col("fraction")$first(), seed = 1))
   )
   df_single <- pl$DataFrame(a = 7L, n = 1L, fraction = 1)
-  # A string is parsed as a column name, which is not a scalar even with one row
+  # A column is not a scalar even with one row
   expect_snapshot(
     df_single$select(pl$col("a")$sample(n = "n")),
     error = TRUE
