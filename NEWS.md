@@ -21,8 +21,6 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
   are now checked when the query is planned. Expressions that are not
   scalars (e.g. `pl$col("n")$head(1)`) raise an error even when they return
   one row; use `$first()` instead (#1924).
-- In `SQLContext`, `DELETE` statements now also remove the rows from the
-  registered table (#1924).
 
 ### New features
 
@@ -63,7 +61,7 @@ This is an update that corresponds to Python Polars 2.1.0.
 
 ### Other changes
 
-- Aggregations such as `$mean()`, `$std()`, and `$var()` on unsupported data types (e.g. 
+- Aggregations such as `$mean()`, `$std()`, and `$var()` on unsupported data types (e.g.
   String) now raise an error when the query is planned instead of returning nulls (#1901).
 - Compatibility with the upcoming S7 1.0.0 (#1905).
 
