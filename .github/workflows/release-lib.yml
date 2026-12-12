@@ -197,8 +197,6 @@ jobs:
           - os: macos-latest
             r: "4.5"
         include:
-          - os: macos-15-intel
-            r: release
           - os: ubuntu-24.04-arm # Use 24.04, because P3M does not provide binaries for 22.04 arm64
             r: release
           - os: windows-11-arm
@@ -241,22 +239,8 @@ jobs:
 
       - uses: r-lib/actions/setup-pandoc@v2
 
-      # On Intel macOS, setup-r fails while installing its utilities via Homebrew
-      # (bottles are no longer available, see r-lib/actions#1129),
-      # so install R with rig and let setup-r only configure it.
-      # TODO: remove this workaround once setup-r works on Intel macOS again
-      - name: Install R with rig (Intel macOS)
-        if: runner.os == 'macOS' && runner.arch == 'X64'
-        run: |
-          curl -fsSL -o "${RUNNER_TEMP}/rig.pkg" \
-            https://github.com/r-lib/rig/releases/download/latest/rig-latest-macOS-x86_64.pkg
-          sudo installer -pkg "${RUNNER_TEMP}/rig.pkg" -target /
-          rig add "${{ matrix.r }}" --without-pak
-          Rscript -e 'cat(R.version.string, R.version$platform, sep = "\n"); stopifnot(R.version$arch == "x86_64")'
-
       - uses: r-lib/actions/setup-r@v2
         with:
-          install-r: ${{ !(runner.os == 'macOS' && runner.arch == 'X64') }}
           r-version: ${{ matrix.r }}
           use-public-rspm: true
           Ncpus: "2"
