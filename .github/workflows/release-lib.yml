@@ -197,8 +197,6 @@ jobs:
           - os: macos-latest
             r: "4.5"
         include:
-          - os: macos-15-intel
-            r: release
           - os: ubuntu-24.04-arm # Use 24.04, because P3M does not provide binaries for 22.04 arm64
             r: release
           - os: windows-11-arm
