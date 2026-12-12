@@ -1,0 +1,9 @@
+url	sha256sum
+https://github.com/pola-rs/r-polars/releases/download/lib-v2.2.0-rc.1/libr_polars-2.2.0-rc.1-aarch64-apple-darwin.tar.gz	617ea4af070e2a2a4cd11bb26374880284d32cd752c1ac107cab3ad5ca8cab21
+https://github.com/pola-rs/r-polars/releases/download/lib-v2.2.0-rc.1/libr_polars-2.2.0-rc.1-aarch64-pc-windows-gnullvm.tar.gz	03afd1b15d2ad67510f0b7ef5d2c3e64c0977dba5d90b66f81e94156f75fc02d
+https://github.com/pola-rs/r-polars/releases/download/lib-v2.2.0-rc.1/libr_polars-2.2.0-rc.1-aarch64-unknown-linux-gnu.tar.gz	0c396686e6617e54e435c2427f76e1d561340a0e366d71ed79b1ccc64cd0fb78
+https://github.com/pola-rs/r-polars/releases/download/lib-v2.2.0-rc.1/libr_polars-2.2.0-rc.1-aarch64-unknown-linux-musl.tar.gz	2b205c6b73bb734dd003eb067223239cad5ab69608bfa84eed0816a3375e0fa9
+https://github.com/pola-rs/r-polars/releases/download/lib-v2.2.0-rc.1/libr_polars-2.2.0-rc.1-x86_64-apple-darwin.tar.gz	fa63851c53c9f228694b3f7b04300b004973ceb433bb5c29bc5182028aa58645
+https://github.com/pola-rs/r-polars/releases/download/lib-v2.2.0-rc.1/libr_polars-2.2.0-rc.1-x86_64-pc-windows-gnu.tar.gz	0383cd4806322cb1c25ad3a37f176460dd2502fbad3b7fe6561a386535530c1c
+https://github.com/pola-rs/r-polars/releases/download/lib-v2.2.0-rc.1/libr_polars-2.2.0-rc.1-x86_64-unknown-linux-gnu.tar.gz	81e60d704a04790fb7371c43b338b75b1684de2729da91d307bb90626277509b
+https://github.com/pola-rs/r-polars/releases/download/lib-v2.2.0-rc.1/libr_polars-2.2.0-rc.1-x86_64-unknown-linux-musl.tar.gz	793f33d8d926e540bbb1cad6387ff7815fe6db3dce06fc6a09a836cdf1e6b5d2
