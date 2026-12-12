@@ -1197,6 +1197,9 @@ expr_str_extract_groups <- function(pattern) {
 
 #' Return the index position of the first substring matching a pattern
 #'
+#' The offset is in Unicode code points (characters), the same unit as
+#' [`$str$slice()`][expr_str_slice].
+#'
 #' @inherit expr_str_contains params details
 #'
 #' @inherit as_polars_expr return
@@ -1217,6 +1220,7 @@ expr_str_extract_groups <- function(pattern) {
 expr_str_find <- function(pattern, ..., literal = FALSE, strict = TRUE) {
   wrap({
     check_dots_empty0(...)
+    warn_str_find_offsets()
     self$`_rexpr`$str_find(as_polars_expr(pattern, as_lit = TRUE)$`_rexpr`, literal, strict)
   })
 }
@@ -1224,9 +1228,10 @@ expr_str_find <- function(pattern, ..., literal = FALSE, strict = TRUE) {
 #' Use the Aho-Corasick algorithm to find many matches
 #'
 #' `r lifecycle::badge("experimental")`
-#' The function will return the bytes offset of the start of each match. The
-#' return type will be List(UInt32). This method supports matching on string
-#' literals only, and does not support regular expression matching.
+#' The function will return the character offset (in Unicode code points) of the
+#' start of each match. The return type will be List(UInt32). This method
+#' supports matching on string literals only, and does not support regular
+#' expression matching.
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams expr_str_extract_many
@@ -1262,6 +1267,7 @@ expr_str_find_many <- function(
 ) {
   wrap({
     check_dots_empty0(...)
+    warn_str_find_offsets()
     self$`_rexpr`$str_find_many(
       as_polars_expr(patterns, as_lit = FALSE)$`_rexpr`,
       ascii_case_insensitive = ascii_case_insensitive,

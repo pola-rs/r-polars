@@ -167,7 +167,7 @@
       Caused by error in `do.call(pl$scan_csv, .args)$collect()`:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! unsupported data type when reading CSV: binary when reading CSV
+      ! unsupported data type when reading CSV: binary
 
 # read/scan: arg 'storage_options' throws basic errors
 

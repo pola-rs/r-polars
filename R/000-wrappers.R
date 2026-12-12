@@ -1357,6 +1357,20 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
+`PlRExpr_bin_find` <- function(self) {
+  function(`literal`) {
+    `literal` <- .savvy_extract_ptr(`literal`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_find__impl, `self`, `literal`))
+  }
+}
+
+`PlRExpr_bin_find_many` <- function(self) {
+  function(`patterns`, `ascii_case_insensitive`, `overlapping`, `leftmost`) {
+    `patterns` <- .savvy_extract_ptr(`patterns`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_find_many__impl, `self`, `patterns`, `ascii_case_insensitive`, `overlapping`, `leftmost`))
+  }
+}
+
 `PlRExpr_bin_get` <- function(self) {
   function(`index`, `null_on_oob`) {
     `index` <- .savvy_extract_ptr(`index`, "polars::PlRExpr")
@@ -3592,6 +3606,8 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`bin_base64_encode` <- `PlRExpr_bin_base64_encode`(ptr)
   e$`bin_contains` <- `PlRExpr_bin_contains`(ptr)
   e$`bin_ends_with` <- `PlRExpr_bin_ends_with`(ptr)
+  e$`bin_find` <- `PlRExpr_bin_find`(ptr)
+  e$`bin_find_many` <- `PlRExpr_bin_find_many`(ptr)
   e$`bin_get` <- `PlRExpr_bin_get`(ptr)
   e$`bin_hex_decode` <- `PlRExpr_bin_hex_decode`(ptr)
   e$`bin_hex_encode` <- `PlRExpr_bin_hex_encode`(ptr)

@@ -42,7 +42,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: list.gather operation not supported for dtypes `list[i32]` and `list[f64]`
+      ! list.gather operation not supported for dtypes `list[i32]` and `list[f64]`
+      
+      This error occurred in the following expression:
+      	col("x").list.gather([[1.0]])
 
 ---
 

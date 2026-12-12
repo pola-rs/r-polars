@@ -633,23 +633,23 @@ impl PlRExpr {
         min_samples: NumericScalar,
         ignore_nulls: bool,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let options = EWMOptions {
             alpha,
             adjust,
             bias: false,
-            min_periods,
+            min_samples,
             ignore_nulls,
         };
         Ok(self.inner.clone().ewm_mean(options).into())
     }
 
     fn ewm_sum(&self, alpha: f64, min_samples: NumericScalar, ignore_nulls: bool) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let options = EWMOptions {
             alpha,
             bias: false,
-            min_periods,
+            min_samples,
             ignore_nulls,
             ..Default::default()
         };
@@ -673,12 +673,12 @@ impl PlRExpr {
         min_samples: NumericScalar,
         ignore_nulls: bool,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let options = EWMOptions {
             alpha,
             adjust,
             bias,
-            min_periods,
+            min_samples,
             ignore_nulls,
         };
         Ok(self.inner.clone().ewm_std(options).into())
@@ -691,12 +691,12 @@ impl PlRExpr {
         min_samples: NumericScalar,
         ignore_nulls: bool,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let options = EWMOptions {
             alpha,
             adjust,
             bias,
-            min_periods,
+            min_samples,
             ignore_nulls,
         };
         Ok(self.inner.clone().ewm_var(options).into())

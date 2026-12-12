@@ -199,8 +199,12 @@ impl PlRLazyFrame {
     fn slice(&self, offset: NumericScalar, len: Option<NumericScalar>) -> Result<Self> {
         let ldf = self.ldf.clone();
         let offset = <Wrap<i64>>::try_from(offset)?.0;
-        let len = len.map(<Wrap<u32>>::try_from).transpose()?.map(|l| l.0);
-        Ok(ldf.slice(offset, len.unwrap_or(u32::MAX)).into())
+        let len = len.map(<Wrap<usize>>::try_from).transpose()?.map(|l| l.0);
+        Ok(match Slice::new(offset, len) {
+            Some(slice) => ldf.slice(slice),
+            None => ldf,
+        }
+        .into())
     }
 
     fn tail(&self, n: NumericScalar) -> Result<Self> {
@@ -1104,7 +1108,7 @@ impl PlRLazyFrame {
                 parallel,
                 low_memory,
                 use_statistics,
-                decryption_properties: None,
+                decryption: None,
             };
 
             let first_path = sources.first_path().map(|p| p.to_owned());
@@ -1288,7 +1292,7 @@ impl PlRLazyFrame {
                 key_value_metadata: None,
                 arrow_schema: None,
                 compat_level: None,
-                encryption_properties: None,
+                encryption: None,
             };
 
             let cloud_options = parse_cloud_options(target.cloud_scheme(), storage_options)?;

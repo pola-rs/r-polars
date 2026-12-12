@@ -22,7 +22,8 @@ not a valid regex, otherwise mask out with a null value.}
 A polars \link{expression}
 }
 \description{
-Return the index position of the first substring matching a pattern
+The offset is in Unicode code points (characters), the same unit as
+\code{\link[=expr_str_slice]{$str$slice()}}.
 }
 \details{
 To modify regular expression behaviour (such as case-sensitivity)

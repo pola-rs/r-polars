@@ -1,3 +1,20 @@
+# bin$find_many
+
+    Code
+      test$select(pl$col("x")$bin$find_many(patterns, "foo"))
+    Condition
+      Error in `test$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$select()`.
+      Caused by error in `pl$col("x")$bin$find_many()`:
+      ! Evaluation failed in `$find_many()`.
+      Caused by error in `pl$col("x")$bin$find_many()`:
+      ! `...` must be empty.
+      x Problematic argument:
+      * ..1 = "foo"
+      i Did you forget to name an argument?
+
 # bin$encode and bin$decode
 
     Code

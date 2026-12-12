@@ -168,7 +168,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `str` to `u64` failed in column 'scalar' for 1 out of 1 values: ["a"]
+      ! conversion from `str` to `u64` failed in column 'scalar' for 1 out of 1 values: ["a"]
+      
+      This error occurred in the following expression:
+      	col("x").str.zfill(["a"])
 
 ---
 
@@ -180,7 +183,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-3.0]
+      ! conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-3.0]
+      
+      This error occurred in the following expression:
+      	col("x").str.zfill([-3.0])
 
 # str$pad_start str$pad_start
 
@@ -192,7 +198,12 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: unable to find column "wrong_string"; valid columns: ["a"]
+      ! not found: unable to find column "wrong_string"; valid columns: ["a"]
+      
+      This error occurred in the following expression:
+      	col("wrong_string")
+      while evaluating this larger expression:
+      	col("a").str.pad_end([col("wrong_string")])
 
 ---
 
@@ -204,7 +215,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-2.0]
+      ! conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-2.0]
+      
+      This error occurred in the following expression:
+      	col("a").str.pad_end([-2.0])
 
 ---
 
@@ -230,7 +244,12 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: unable to find column "wrong_string"; valid columns: ["a"]
+      ! not found: unable to find column "wrong_string"; valid columns: ["a"]
+      
+      This error occurred in the following expression:
+      	col("wrong_string")
+      while evaluating this larger expression:
+      	col("a").str.pad_start([col("wrong_string")])
 
 ---
 
@@ -242,7 +261,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-2.0]
+      ! conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-2.0]
+      
+      This error occurred in the following expression:
+      	col("a").str.pad_start([-2.0])
 
 ---
 
@@ -482,7 +504,37 @@
       This error occurred in the following expression:
       	col("x").str.to_integer([10.0])
 
+# str$contains_any
+
+    Code
+      patterns$select(pl$col("x")$str$contains_any("patterns"))
+    Condition
+      Error in `patterns$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! lengths don't match: 'patterns' must be a scalar value in `str.contains_any`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("x").str.contains_any([col("patterns")])
+
 # str$replace_many
+
+    Code
+      patterns$select(pl$col("x")$str$replace_many("patterns", list(c("X"))))
+    Condition
+      Error in `patterns$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! lengths don't match: 'patterns' must be a scalar value in `str.replace_many`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("x").str.replace_many([col("patterns"), ["X"]])
+
+---
 
     Code
       dat$with_columns(pl$col("x")$str$replace_many(list(c("hi", "hello")), list(c(
@@ -573,6 +625,19 @@
       
       This error occurred in the following expression:
       	col("s").str.find(["(?iAa"])
+
+# str$find and str$find_many warn about the change of offsets
+
+    Code
+      pl$col("s")$str$find("a")
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return character offsets (in Unicode code points) instead of byte offsets.
+      i Use `$bin$find()` or `$bin$find_many()` on Binary values to get byte offsets.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      col("s").str.find(["a"])
 
 # $str$extract_many works
 
@@ -665,5 +730,5 @@
       ! can not match overlapping patterns when leftmost == True
       
       This error occurred in the following expression:
-      	"foo".str.extract_many([["foo"]])
+      	"foo".str.find_many([["foo"]])
 

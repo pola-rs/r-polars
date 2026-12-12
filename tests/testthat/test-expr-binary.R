@@ -6,6 +6,37 @@ test_that("bin$contains", {
   expect_equal(test, pl$DataFrame(x = c(FALSE, TRUE, FALSE)))
 })
 
+test_that("bin$find returns byte offsets", {
+  test <- pl$DataFrame(x = c("hello", "héllo", "world", NA))$cast(pl$Binary)
+  expect_equal(
+    test$select(pl$col("x")$bin$find(charToRaw("l"))),
+    pl$DataFrame(x = c(2, 3, 3, NA))$cast(pl$UInt32)
+  )
+})
+
+test_that("bin$find_many", {
+  test <- pl$DataFrame(x = c("discontent", "rhapsody", "héllo"))$cast(pl$Binary)
+  patterns <- pl$lit(
+    as_polars_series(list(c("winter", "disco", "onte", "discontent", "l")))$cast(
+      pl$List(pl$Binary)
+    )
+  )
+  expect_equal(
+    test$select(
+      matches = pl$col("x")$bin$find_many(patterns),
+      matches_overlapping = pl$col("x")$bin$find_many(patterns, overlapping = TRUE)
+    ),
+    pl$DataFrame(
+      matches = list(0, numeric(0), c(3, 4)),
+      matches_overlapping = list(c(0, 4, 0), numeric(0), c(3, 4))
+    )$cast(pl$List(pl$UInt32))
+  )
+  expect_snapshot(
+    test$select(pl$col("x")$bin$find_many(patterns, "foo")),
+    error = TRUE
+  )
+})
+
 test_that("bin$starts_with", {
   test <- df$select(pl$col("x")$bin$starts_with(charToRaw("ham")))
   expect_equal(test, pl$DataFrame(x = c(TRUE, FALSE, FALSE)))

@@ -9,6 +9,11 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! failed to determine supertype of f64 and cat
+      
+      This error occurred in the following expression:
+      	col("a").list.concat(["a"])
+      while evaluating this larger expression:
+      	col("a").list.concat(["a"]).alias("x")
 
 # pl$list()
 

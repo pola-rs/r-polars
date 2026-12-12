@@ -875,19 +875,14 @@ test_that("str$contains_any", {
     x = "hi there",
     patterns = list(c("hi", "hello"))
   )
-  actual <- NULL
-  expect_no_condition(
-    actual <- patterns$select(
-      pl$col("x")$str$contains_any(pl$col("patterns"))
-    )
-  )
-  expect_equal(actual, pl$DataFrame(x = TRUE))
   expect_equal(
-    patterns$select(
-      bare = pl$col("x")$str$contains_any("patterns"),
-      explicit = pl$col("x")$str$contains_any(pl$col("patterns"))
-    ),
-    pl$DataFrame(bare = TRUE, explicit = TRUE)
+    patterns$select(pl$col("x")$str$contains_any(pl$col("patterns")$first())),
+    pl$DataFrame(x = TRUE)
+  )
+  # A string is parsed as a column name; patterns must be a scalar
+  expect_snapshot(
+    patterns$select(pl$col("x")$str$contains_any("patterns")),
+    error = TRUE
   )
 
   expect_no_condition(
@@ -929,22 +924,16 @@ test_that("str$replace_many", {
     x = "hello there",
     patterns = list(c("hello", "he"))
   )
-  actual <- NULL
-  expect_no_condition(
-    actual <- patterns$select(
-      pl$col("x")$str$replace_many(
-        pl$col("patterns"),
-        list(c("X"))
-      )
-    )
-  )
-  expect_equal(actual, pl$DataFrame(x = "Xllo tXre"))
   expect_equal(
     patterns$select(
-      bare = pl$col("x")$str$replace_many("patterns", list(c("X"))),
-      explicit = pl$col("x")$str$replace_many(pl$col("patterns"), list(c("X")))
+      pl$col("x")$str$replace_many(pl$col("patterns")$first(), list(c("X")))
     ),
-    pl$DataFrame(bare = "Xllo tXre", explicit = "Xllo tXre")
+    pl$DataFrame(x = "Xllo tXre")
+  )
+  # A string is parsed as a column name; patterns must be a scalar
+  expect_snapshot(
+    patterns$select(pl$col("x")$str$replace_many("patterns", list(c("X")))),
+    error = TRUE
   )
 
   expect_equal(
@@ -1069,6 +1058,7 @@ test_that("str$strptime rejects timezone data without a format", {
 # })
 
 test_that("str$find works", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "quiet")
   test <- pl$DataFrame(s = c("AAA", "aAa", "aaa", "(?i)Aa"))
 
   expect_equal(
@@ -1109,6 +1099,31 @@ test_that("str$find works", {
   # combining "literal" and "strict"
   expect_silent(
     test$select(lit = pl$col("s")$str$find("(?iAa", strict = TRUE, literal = TRUE))
+  )
+})
+
+test_that("str$find and str$find_many return character offsets", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "quiet")
+  df <- pl$DataFrame(s = c("hello", "h\u00e9llo", NA))
+
+  expect_equal(
+    df$select(
+      find = pl$col("s")$str$find("l", literal = TRUE),
+      find_many = pl$col("s")$str$find_many(list("l"))
+    ),
+    pl$DataFrame(
+      find = c(2, 2, NA),
+      find_many = list(c(2, 3), c(2, 3), NULL)
+    )$cast(find = pl$UInt32, find_many = pl$List(pl$UInt32))
+  )
+})
+
+test_that("str$find and str$find_many warn about the change of offsets", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "verbose")
+  expect_snapshot(pl$col("s")$str$find("a"))
+  expect_warning(
+    pl$col("s")$str$find_many(list("a")),
+    class = "polars_2_2_0_breaking_change_warning"
   )
 })
 
@@ -1247,6 +1262,7 @@ patrick::with_parameters_test_that(
 )
 
 test_that("str$find_many()", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "quiet")
   df <- pl$DataFrame(values = "discontent")
   patterns <- pl$lit(list(c("winter", "onte", "nt")))
 

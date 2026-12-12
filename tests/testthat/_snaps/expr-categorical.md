@@ -9,6 +9,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! invalid dtype: expected an Enum or Categorical type, received 'Float64'
+      
+      This error occurred in the following expression:
+      	col("x").cat.physical()
 
 # cat$to() works
 

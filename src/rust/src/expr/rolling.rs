@@ -13,14 +13,14 @@ impl PlRExpr {
     ) -> Result<Self> {
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
         let weights: Option<Vec<f64>> = weights.map(|x| x.as_slice_f64().into());
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights,
-            min_periods,
+            min_samples,
             center,
             ..Default::default()
         };
@@ -34,11 +34,11 @@ impl PlRExpr {
         min_samples: NumericScalar,
         closed: &str,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let closed = <Wrap<ClosedWindow>>::try_from(closed)?.0;
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods,
+            min_samples,
             closed_window: closed,
             fn_params: None,
         };
@@ -58,14 +58,14 @@ impl PlRExpr {
     ) -> Result<Self> {
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
         let weights: Option<Vec<f64>> = weights.map(|x| x.as_slice_f64().into());
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights,
-            min_periods,
+            min_samples,
             center,
             ..Default::default()
         };
@@ -79,11 +79,11 @@ impl PlRExpr {
         min_samples: NumericScalar,
         closed: &str,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let closed = <Wrap<ClosedWindow>>::try_from(closed)?.0;
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods,
+            min_samples,
             closed_window: closed,
             fn_params: None,
         };
@@ -103,14 +103,14 @@ impl PlRExpr {
     ) -> Result<Self> {
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
         let weights: Option<Vec<f64>> = weights.map(|x| x.as_slice_f64().into());
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights,
-            min_periods,
+            min_samples,
             center,
             ..Default::default()
         };
@@ -124,11 +124,11 @@ impl PlRExpr {
         min_samples: NumericScalar,
         closed: &str,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let closed = <Wrap<ClosedWindow>>::try_from(closed)?.0;
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods,
+            min_samples,
             closed_window: closed,
             fn_params: None,
         };
@@ -148,14 +148,14 @@ impl PlRExpr {
     ) -> Result<Self> {
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
         let weights: Option<Vec<f64>> = weights.map(|x| x.as_slice_f64().into());
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights,
-            min_periods,
+            min_samples,
             center,
             ..Default::default()
         };
@@ -170,11 +170,11 @@ impl PlRExpr {
         min_samples: NumericScalar,
         closed: &str,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let closed = <Wrap<ClosedWindow>>::try_from(closed)?.0;
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods,
+            min_samples,
             closed_window: closed,
             fn_params: None,
         };
@@ -197,14 +197,14 @@ impl PlRExpr {
         let ddof = <Wrap<u8>>::try_from(ddof)?.0;
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
         let weights: Option<Vec<f64>> = weights.map(|x| x.as_slice_f64().into());
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights,
-            min_periods,
+            min_samples,
             center,
             fn_params: Some(RollingFnParams::Var(RollingVarParams { ddof })),
         };
@@ -220,12 +220,12 @@ impl PlRExpr {
         closed: &str,
         ddof: NumericScalar,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let ddof = <Wrap<u8>>::try_from(ddof)?.0;
         let closed = <Wrap<ClosedWindow>>::try_from(closed)?.0;
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods,
+            min_samples,
             closed_window: closed,
             fn_params: Some(RollingFnParams::Var(RollingVarParams { ddof })),
         };
@@ -248,14 +248,14 @@ impl PlRExpr {
         let ddof = <Wrap<u8>>::try_from(ddof)?.0;
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
         let weights: Option<Vec<f64>> = weights.map(|x| x.as_slice_f64().into());
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights,
-            min_periods,
+            min_samples,
             center,
             fn_params: Some(RollingFnParams::Var(RollingVarParams { ddof })),
         };
@@ -271,12 +271,12 @@ impl PlRExpr {
         closed: &str,
         ddof: NumericScalar,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let ddof = <Wrap<u8>>::try_from(ddof)?.0;
         let closed = <Wrap<ClosedWindow>>::try_from(closed)?.0;
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods,
+            min_samples,
             closed_window: closed,
             fn_params: Some(RollingFnParams::Var(RollingVarParams { ddof })),
         };
@@ -297,13 +297,13 @@ impl PlRExpr {
     ) -> Result<Self> {
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
         let weights: Option<Vec<f64>> = weights.map(|x| x.as_slice_f64().into());
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
-            min_periods,
+            min_samples,
             weights,
             center,
             fn_params: None,
@@ -318,11 +318,11 @@ impl PlRExpr {
         min_samples: NumericScalar,
         closed: &str,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let closed = <Wrap<ClosedWindow>>::try_from(closed)?.0;
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods,
+            min_samples,
             closed_window: closed,
             fn_params: None,
         };
@@ -345,14 +345,14 @@ impl PlRExpr {
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
         let weights: Option<Vec<f64>> = weights.map(|x| x.as_slice_f64().into());
         let interpolation = <Wrap<QuantileMethod>>::try_from(interpolation)?.0;
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights,
-            min_periods,
+            min_samples,
             center,
             fn_params: None,
         };
@@ -373,12 +373,12 @@ impl PlRExpr {
         min_samples: NumericScalar,
         closed: &str,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let interpolation = <Wrap<QuantileMethod>>::try_from(interpolation)?.0;
         let closed = <Wrap<ClosedWindow>>::try_from(closed)?.0;
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods,
+            min_samples,
             closed_window: closed,
             fn_params: None,
         };
@@ -398,14 +398,14 @@ impl PlRExpr {
         min_samples: Option<NumericScalar>,
     ) -> Result<Self> {
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
-        let min_periods: usize = match min_samples {
+        let min_samples: usize = match min_samples {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights: None,
-            min_periods,
+            min_samples,
             center,
             fn_params: Some(RollingFnParams::Skew { bias }),
         };
@@ -432,7 +432,7 @@ impl PlRExpr {
         };
         let options = RollingOptionsFixedWindow {
             window_size,
-            min_periods: min_samples,
+            min_samples,
             weights: None,
             center,
             fn_params: Some(RollingFnParams::Rank { method, seed }),
@@ -459,7 +459,7 @@ impl PlRExpr {
         };
         let options = RollingOptionsDynamicWindow {
             window_size: Duration::parse(window_size),
-            min_periods: min_samples,
+            min_samples,
             closed_window: closed,
             fn_params: Some(RollingFnParams::Rank { method, seed }),
         };
@@ -480,14 +480,14 @@ impl PlRExpr {
         min_periods: Option<NumericScalar>,
     ) -> Result<Self> {
         let window_size = <Wrap<usize>>::try_from(window_size)?.0;
-        let min_periods: usize = match min_periods {
+        let min_samples: usize = match min_periods {
             Some(x) => <Wrap<usize>>::try_from(x)?.0,
             None => window_size,
         };
         let options = RollingOptionsFixedWindow {
             window_size,
             weights: None,
-            min_periods,
+            min_samples,
             center,
             fn_params: Some(RollingFnParams::Kurtosis { fisher, bias }),
         };

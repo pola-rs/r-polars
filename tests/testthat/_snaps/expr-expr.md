@@ -151,6 +151,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! type bool is incompatible with expected type str
+      
+      This error occurred in the following expression:
+      	"Bob".upcast([false])
 
 # truncate
 
@@ -314,7 +317,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: cannot reinterpret from Int32 to Int64
+      ! cannot reinterpret from Int32 to Int64
+      
+      This error occurred in the following expression:
+      	col("a").reinterpret()
 
 ---
 
@@ -342,7 +348,7 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! `by` column in `rolling_*_by` must be the same length as values column
+      ! `by` column in `rolling_*_by` must be the same length as values column (got 1 and 6)
       
       This error occurred in the following expression:
       	col("a").rolling_min_by([1.0])
@@ -466,7 +472,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: can only infer the first dimension
+      ! can only infer the first dimension
+      
+      This error occurred in the following expression:
+      	col("a").reshape()
 
 # shuffle
 
@@ -522,6 +531,36 @@
       
       This error occurred in the following expression:
       	col("a").sample([2.0])
+
+---
+
+    Code
+      df_single$select(pl$col("a")$sample(n = "n"))
+    Condition
+      Error in `df_single$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! lengths don't match: 'n' must be a scalar value in `sample`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("a").sample([col("n")])
+
+---
+
+    Code
+      df_single$select(pl$col("a")$sample(fraction = "fraction"))
+    Condition
+      Error in `df_single$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! lengths don't match: 'fraction' must be a scalar value in `sample`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("a").sample([col("fraction")])
 
 # ewm_
 
@@ -806,7 +845,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `entropy` operation not supported for dtype `str` as argument 0
+      ! `entropy` operation not supported for dtype `str` as argument 0
+      
+      This error occurred in the following expression:
+      	Series[literal].entropy()
 
 # implode
 
@@ -903,7 +945,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: cannot cast losslessly from str to f64
+      ! cannot cast losslessly from str to f64
+      
+      This error occurred in the following expression:
+      	col("a").index_of([null])
 
 # is_close works
 

@@ -162,9 +162,14 @@ impl PlRSeries {
     fn slice(&self, offset: NumericScalar, length: Option<NumericScalar>) -> Result<Self> {
         let offset = <Wrap<i64>>::try_from(offset)?.0;
         let length = length
-            .map(|l| <Wrap<usize>>::try_from(l).map(|l| l.0))
-            .unwrap_or_else(|| Ok(self.series.len()))?;
-        Ok(self.series.slice(offset, length).into())
+            .map(<Wrap<usize>>::try_from)
+            .transpose()?
+            .map(|l| l.0);
+        Ok(match Slice::new(offset, length) {
+            Some(slice) => self.series.slice(slice),
+            None => self.series.clone(),
+        }
+        .into())
     }
 
     fn n_chunks(&self) -> Result<Sexp> {

@@ -8,7 +8,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: "aaa" not found
+      ! not found: "aaa" not found
+      
+      This error occurred in the following expression:
+      	col("struct_col").struct.field()
 
 # struct$json_encode
 
