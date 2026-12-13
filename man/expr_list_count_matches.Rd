@@ -7,7 +7,8 @@
 expr_list_count_matches(element)
 }
 \arguments{
-\item{element}{An expression that produces a single value.}
+\item{element}{An expression that produces a single value. It must be a
+scalar, such as \code{pl$col("x")$first()}.}
 }
 \value{
 A polars \link{expression}

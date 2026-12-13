@@ -23,7 +23,8 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
   `$head()`, `$tail()` and `$slice()`, `k` of `$top_k()` and `$bottom_k()`,
   `n` of `$sample()`, the quantile of `$quantile()`, the index of `$get()`,
   `patterns` and `replace_with` of `<expr>$str$contains_any()` and
-  `<expr>$str$replace_many()`) are now checked when the query is planned.
+  `<expr>$str$replace_many()`, `element` of `<expr>$list$count_matches()` and
+  `<expr>$arr$count_matches()`) are now checked when the query is planned.
   Expressions that are not scalars (e.g. `pl$col("n")$head(1)`, or a List
   column in a one-row DataFrame) raise an error even when they return one
   row. Make them explicitly scalar with `$first()` or `$item()`, or with
@@ -78,6 +79,11 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
 - In the experimental `SQLContext`, SQL `DELETE` statements now change the
   registered table, so later queries in the same context see the deleted rows
   removed. The R objects originally registered are not modified (#1924).
+- In SQL queries (the experimental `SQLContext` and `<lazyframe>$sql()`),
+  `LENGTH()`, `OCTET_LENGTH()`, `POSITION()`, `STRPOS()`, and date part
+  functions such as `EXTRACT()` and `DATE_PART()` now return Int64 (previously
+  UInt32, or Int32/Int8 for date parts). `STRPOS()` and `POSITION()` return
+  null instead of 0 for null input (#1924).
 - S7 >= 1.0.0 is now required (#1917).
 
 ## polars 2.1.0

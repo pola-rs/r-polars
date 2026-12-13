@@ -384,7 +384,8 @@ expr_arr_to_struct <- function(fields = NULL) {
 #' Count how often a value occurs in every sub-array
 #'
 #' @param element An Expr or something coercible to an Expr that produces a
-#' single value.
+#' single value. An expression must be a scalar, such as
+#' `pl$col("x")$first()`.
 #' @inherit as_polars_expr return
 #'
 #' @examples

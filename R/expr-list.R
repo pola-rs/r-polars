@@ -809,7 +809,8 @@ expr_list_drop_nulls <- function() {
 
 #' Count how often a value produced occurs
 #'
-#' @param element An expression that produces a single value.
+#' @param element An expression that produces a single value. It must be a
+#' scalar, such as `pl$col("x")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
