@@ -92,8 +92,10 @@ impl From<RUdf> for PlanCallback<usize, String> {
         PlanCallback::new(move |idx: usize| {
             let thread_com = ThreadCom::try_from_global(&CONFIG)
                 .map_err(|e| PolarsError::ComputeError(e.into()))?;
-            thread_com.send(RUdfSignature::Int32ToString(r_udf.clone(), idx as i32));
-            <String>::try_from(thread_com.recv()).map_err(|e| PolarsError::ComputeError(e.into()))
+            let reply = thread_com
+                .request(RUdfSignature::Int32ToString(r_udf.clone(), idx as i32))
+                .map_err(|e| PolarsError::ComputeError(e.into()))?;
+            <String>::try_from(reply).map_err(|e| PolarsError::ComputeError(e.into()))
         })
     }
 }
@@ -103,8 +105,10 @@ impl From<RUdf> for PlanCallback<DataFrame, bool> {
         PlanCallback::new(move |df: DataFrame| {
             let thread_com = ThreadCom::try_from_global(&CONFIG)
                 .map_err(|e| PolarsError::ComputeError(e.into()))?;
-            thread_com.send(RUdfSignature::DataFrameToBool(r_udf.clone(), df));
-            <bool>::try_from(thread_com.recv()).map_err(|e| PolarsError::ComputeError(e.into()))
+            let reply = thread_com
+                .request(RUdfSignature::DataFrameToBool(r_udf.clone(), df))
+                .map_err(|e| PolarsError::ComputeError(e.into()))?;
+            <bool>::try_from(reply).map_err(|e| PolarsError::ComputeError(e.into()))
         })
     }
 }

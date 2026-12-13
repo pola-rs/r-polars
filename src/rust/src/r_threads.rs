@@ -12,22 +12,24 @@ unsafe extern "C" {
     pub(crate) fn Rf_onintr();
 }
 
+/// The reply to a request: the answer, or an error message.
+pub type Reply<R> = std::result::Result<R, String>;
+
+/// A request sent to the main thread, with a channel to send its reply back.
+/// The reply channel is created for each request, so that a worker thread
+/// waiting for a reply is released as soon as the main thread replies or
+/// drops the request.
+type Request<S, R> = (S, Sender<Reply<R>>);
+
 #[derive(Debug)]
 pub struct ThreadCom<S, R> {
-    mains_tx: Sender<(S, Sender<R>)>,
-    child_rx: Receiver<R>,
-    child_tx: Sender<R>,
+    mains_tx: Sender<Request<S, R>>,
 }
 
 impl<S, R> Clone for ThreadCom<S, R> {
-    // clone only main unbounded, create new unique child unbounded
-    // (such that each thread has unique comminucation when main)
     fn clone(&self) -> Self {
-        let (tx, rx) = flume::unbounded::<R>();
         ThreadCom {
             mains_tx: self.mains_tx.clone(),
-            child_rx: rx,
-            child_tx: tx,
         }
     }
 }
@@ -38,31 +40,20 @@ where
     R: Send,
 {
     // return tupple with ThreadCom for child thread and m_rx to stay in main_thread
-    pub fn create() -> (Self, Receiver<(S, Sender<R>)>) {
-        let (m_tx, m_rx) = flume::unbounded::<(S, Sender<R>)>();
-        let (c_tx, c_rx) = flume::unbounded::<R>();
-        (
-            ThreadCom {
-                mains_tx: m_tx,
-                child_tx: c_tx,
-                child_rx: c_rx,
-            },
-            m_rx,
-        )
+    pub fn create() -> (Self, Receiver<Request<S, R>>) {
+        let (m_tx, m_rx) = flume::unbounded::<Request<S, R>>();
+        (ThreadCom { mains_tx: m_tx }, m_rx)
     }
 
-    // send request to main thread
-    pub fn send(&self, s: S) {
+    /// Send a request to the main thread and wait for its reply.
+    pub fn request(&self, s: S) -> Reply<R> {
+        let (reply_tx, reply_rx) = flume::bounded::<Reply<R>>(1);
         self.mains_tx
-            .send((s, self.child_tx.clone()))
-            .expect("thread failed send, likely a user interrupt")
-    }
-
-    // wait to receive answer from main thread
-    pub fn recv(&self) -> R {
-        self.child_rx
+            .send((s, reply_tx))
+            .map_err(|_| "the R main thread is no longer serving requests".to_string())?;
+        reply_rx
             .recv()
-            .expect("thread failed receive, likely a user interrupt")
+            .map_err(|_| "the R main thread dropped the request without replying".to_string())?
     }
 
     pub fn update_global(&self, conf: &InitCell<RwLock<Option<ThreadCom<S, R>>>>)
@@ -76,17 +67,18 @@ where
             let mut gtc = conf
                 .get()
                 .write()
-                .expect("failed to modify GLOBAL therad_com");
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             *gtc = Some(self.clone());
         }
     }
 
     pub fn kill_global(conf: &InitCell<RwLock<Option<ThreadCom<S, R>>>>) {
-        let mut val = conf
-            .get()
-            .write()
-            .expect("another thread crashed while touching CONFIG");
-        *val = None;
+        if let Some(lock) = conf.try_get() {
+            let mut val = lock
+                .write()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            *val = None;
+        }
     }
 
     // TODO: use TryFrom trait instead of this function
@@ -101,7 +93,7 @@ where
         let inner_lock = lock
             .ok_or("internal error: global ThreadCom storage has not already been initialized")?
             .read()
-            .expect("internal error: RwLock was poisoned (some other thread used the RwLock but panicked)");
+            .map_err(|_| "internal error: RwLock was poisoned (some other thread used the RwLock but panicked)")?;
 
         let opt_thread_com = inner_lock.as_ref();
 
@@ -113,10 +105,28 @@ where
     }
 }
 
+/// Clears the global ThreadCom when dropped, so that it is cleared on every
+/// exit path of `concurrent_handler` (including early returns and panics).
+struct GlobalThreadComGuard<'a, S: Send, R: Send> {
+    conf: &'a InitCell<RwLock<Option<ThreadCom<S, R>>>>,
+}
+
+impl<S: Send, R: Send> Drop for GlobalThreadComGuard<'_, S, R> {
+    fn drop(&mut self) {
+        ThreadCom::kill_global(self.conf);
+    }
+}
+
+const PREVIOUS_ERROR_MESSAGE: &str = "a previous call of a user function raised an error";
+
 // start serving requests from child threads.
 // f is closure of child threads to start, child thread takes an ThreadCom argument
 // i is the closure which handles incomming request e.g. execute commands in R interpreter
 // conf is a global storage where thread can recover a ThreadCom object from.
+//
+// If `i` fails, the failing request and all later requests get an error reply,
+// and requests are served until the child thread has finished, so that no
+// child thread waits forever for a reply.
 pub fn concurrent_handler<F, I, R, S, T>(
     f: F,
     i: I,
@@ -132,45 +142,40 @@ where
     // start new com and clone to global
     let (thread_com, main_rx) = ThreadCom::create();
     thread_com.update_global(conf);
+    let _guard = GlobalThreadComGuard { conf };
 
     // execute main closure on first child thread
     let handle = thread::spawn(move || f(thread_com));
 
+    let mut failed = false;
+
     // serve any request from child threads until all child_phones are dropped or R interrupt
     loop {
         // Wakeup thread on request or disconnect, else wakeup every 1000ms to check R user interrupts.
-        let any_new_msg = main_rx.recv_timeout(std::time::Duration::from_millis(1000));
-
-        // avoiding unwrap/unwrap_err if msg T does not have trait Debug
-        if let Ok(packet) = any_new_msg {
-            let (s, c_tx) = packet;
-            let answer = i(s); // handle requst with i closure
-            let Ok(a) = answer else {
-                // TODO: after this error, map_batches may freeze
-                ThreadCom::kill_global(conf);
-                return Err("User function raised an error".into());
-            };
-
-            c_tx.send(a).unwrap();
-        } else if let Err(recv_err) = any_new_msg {
-            match recv_err {
-                // no threadcoms connections left, new request impossible, shut down loop,
-                flume::RecvTimeoutError::Disconnected => {
+        match main_rx.recv_timeout(std::time::Duration::from_millis(1000)) {
+            Ok((s, reply_tx)) => {
+                let reply = if failed {
+                    Err(PREVIOUS_ERROR_MESSAGE.to_string())
+                } else {
+                    i(s).map_err(|e| {
+                        failed = true;
+                        e.to_string()
+                    })
+                };
+                // The requesting thread may have stopped waiting; ignore it.
+                let _ = reply_tx.send(reply);
+            }
+            // no threadcoms connections left, new request impossible, shut down loop,
+            Err(flume::RecvTimeoutError::Disconnected) => break,
+            // waking up with no now requests since last
+            Err(flume::RecvTimeoutError::Timeout) => {
+                // check if spawned thread has ended, first child thread should have
+                // dropped the last ThreadComs, so more likely waking up to a disconnect
+                if handle.is_finished() {
+                    r_println!("polars: closing concurrent R handler");
                     break;
                 }
-
-                // waking up with no now requests since last
-                flume::RecvTimeoutError::Timeout => {
-                    // check if spawned thread has ended, first child thread should have
-                    // dropped the last ThreadComs, so more likely waking up to a disconnect
-                    if handle.is_finished() {
-                        r_println!("polars: closing concurrent R handler");
-                        break;
-                    }
-                }
             }
-        } else {
-            unreachable!("a result was neither error or ok");
         }
     }
 
@@ -179,6 +184,10 @@ where
             "A polars sub-thread panicked. See panic msg, which is likely more informative than this error: {err:?}"
         )
     })?;
+
+    if failed {
+        return Err("User function raised an error".into());
+    }
 
     Ok(thread_return_value)
 }

@@ -51,3 +51,26 @@ patrick::with_parameters_test_that(
   },
   kind = names(udf_cases)
 )
+
+test_that("errors in R functions do not leave threads waiting for replies", {
+  df <- as_polars_df(
+    as.data.frame(setNames(replicate(8, as.numeric(1:100), simplify = FALSE), paste0("c", 1:8)))
+  )
+  failing <- df$lazy()$select(pl$all()$map_batches(\(s) stop("boom")))
+  count_threads <- function() length(list.files("/proc/self/task"))
+
+  # Warm up the thread pool
+  df$lazy()$select(pl$all()$map_batches(\(s) s))$collect()
+  n_threads <- if (dir.exists("/proc/self/task")) count_threads()
+
+  for (i in 1:10) {
+    expect_error(failing$collect())
+  }
+  expect_equal(
+    df$lazy()$select(pl$all()$map_batches(\(s) s * 2))$collect(),
+    df$select(pl$all() * 2)
+  )
+  if (!is.null(n_threads)) {
+    expect_lte(count_threads(), n_threads)
+  }
+})

@@ -25,12 +25,12 @@ impl RUdfExpression {
     fn call_r(&self, columns: &[Column]) -> PolarsResult<Column> {
         let thread_com =
             ThreadCom::try_from_global(&CONFIG).map_err(|e| PolarsError::ComputeError(e.into()))?;
-        thread_com.send(RUdfSignature::SeriesToSeries(
-            self.lambda.clone(),
-            columns[0].as_materialized_series().clone(),
-        ));
         let s: Series = thread_com
-            .recv()
+            .request(RUdfSignature::SeriesToSeries(
+                self.lambda.clone(),
+                columns[0].as_materialized_series().clone(),
+            ))
+            .map_err(|e| PolarsError::ComputeError(e.into()))?
             .try_into()
             .map_err(|e: String| PolarsError::ComputeError(e.into()))?;
         Ok(s.into_column())
