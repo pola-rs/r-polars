@@ -21,10 +21,16 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
   by default (`literal = FALSE`) (#1924).
 - Arguments that must be a single value (e.g. the offset and length of
   `$head()`, `$tail()` and `$slice()`, `k` of `$top_k()` and `$bottom_k()`,
-  `n` of `$sample()`, the quantile of `$quantile()`, the index of `$get()`)
-  are now checked when the query is planned. Expressions that are not
-  scalars (e.g. `pl$col("n")$head(1)`) raise an error even when they return
-  one row; use `$first()` instead (#1924).
+  `n` of `$sample()`, the quantile of `$quantile()`, the index of `$get()`,
+  `patterns` and `replace_with` of `<expr>$str$contains_any()` and
+  `<expr>$str$replace_many()`) are now checked when the query is planned.
+  Expressions that are not scalars (e.g. `pl$col("n")$head(1)`, or a List
+  column in a one-row DataFrame) raise an error even when they return one
+  row. Make them explicitly scalar with `$first()` or `$item()`, or with
+  `$implode()` to use all values of a column as one list
+  (e.g. `pl$col("x")$str$contains_any(pl$col("patterns")$first())`).
+  Length-1 R vectors and Series are still converted to scalar literals as
+  before (#1924).
 
 ### New features
 
