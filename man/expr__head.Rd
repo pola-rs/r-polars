@@ -7,7 +7,8 @@
 expr__head(n = 10)
 }
 \arguments{
-\item{n}{Number of elements to take.}
+\item{n}{Number of elements to take.
+If an expression, it must be a scalar, such as \code{pl$col("n")$first()}.}
 }
 \value{
 A polars \link{expression}

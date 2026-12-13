@@ -34,8 +34,10 @@ A polars \link{expression}
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-The function will return the byte offset of the start of each match.
-The return type will be List(UInt32).
+The function will return the zero-based byte offset of the start of each
+match. The return type will be List(UInt32).
+This method supports matching on literals only, and does not support
+regular expression matching.
 }
 \examples{
 df <- pl$DataFrame(values = c("discontent", "rhapsody"))$cast(pl$Binary)

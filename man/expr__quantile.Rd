@@ -17,7 +17,8 @@ expr__quantile(
 )
 }
 \arguments{
-\item{quantile}{Quantile between 0.0 and 1.0.}
+\item{quantile}{Quantile between 0.0 and 1.0. If an expression, it must be
+a scalar, such as \code{pl$col("q")$first()}.}
 
 \item{interpolation}{Interpolation method. Must be one of \code{"nearest"},
 \code{"higher"}, \code{"lower"}, \code{"midpoint"}, \code{"linear"}.}

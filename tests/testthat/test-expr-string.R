@@ -1118,12 +1118,63 @@ test_that("str$find and str$find_many return character offsets", {
   )
 })
 
+test_that("str$find returns character offsets for regex matches on non-ASCII strings", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "quiet")
+  # "\u00e9" is 2 bytes in UTF-8, "\u3042" is 3 bytes
+  df <- pl$DataFrame(s = c("\u00e9\u00e9abc", "\u3042x1", "e\u0301b", "none"))
+
+  expect_equal(
+    df$select(
+      regex = pl$col("s")$str$find("[a-z][0-9]|b"),
+      literal = pl$col("s")$str$find("b", literal = TRUE)
+    ),
+    pl$DataFrame(
+      regex = c(3, 1, 2, NA),
+      literal = c(3, NA, 2, NA)
+    )$cast(pl$UInt32)
+  )
+  # Byte offsets of literal substrings via Binary
+  expect_equal(
+    df$select(pl$col("s")$cast(pl$Binary)$bin$find(charToRaw("b"))),
+    pl$DataFrame(s = c(5, NA, 3, NA))$cast(pl$UInt32)
+  )
+})
+
 test_that("str$find and str$find_many warn about the change of offsets", {
   withr::local_options(polars.breaking_change_warning_verbosity = "verbose")
-  expect_snapshot(pl$col("s")$str$find("a"))
-  expect_warning(
-    pl$col("s")$str$find_many(list("a")),
-    class = "polars_2_2_0_breaking_change_warning"
+  s <- as_polars_series(c("a", "b"))
+  expect_snapshot({
+    pl$col("s")$str$find("a")
+    pl$col("s")$str$find_many(list("a"))
+    # Series methods also warn
+    s$str$find("a")
+    s$str$find_many(list("a"))
+  })
+})
+
+test_that("str$find and str$find_many share one warning per session", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "default")
+  reset <- function() {
+    rlang::reset_warning_verbosity("polars_2_2_0_breaking_change_warning:str-find-offsets")
+  }
+  reset()
+  withr::defer(reset())
+
+  expect_snapshot({
+    pl$col("s")$str$find("a")
+    # Same change: not signaled again
+    pl$col("s")$str$find_many(list("a"))
+    as_polars_series("a")$str$find("a")
+  })
+})
+
+test_that("str$find warning can be suppressed by the version-specific class", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "verbose")
+  expect_snapshot(
+    suppressWarnings(
+      pl$col("s")$str$find("a"),
+      classes = "polars_2_2_0_breaking_change_warning"
+    )
   )
 })
 

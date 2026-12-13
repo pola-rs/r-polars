@@ -3514,3 +3514,86 @@ test_that("min_by() / max_by() work", {
     pl$DataFrame(min_b_by_a = "x")
   )
 })
+
+test_that("length-1 R vectors and Series are still accepted as scalar arguments", {
+  df <- pl$DataFrame(a = 1:5, s = c("foo", "bar", "baz", NA, "qux"))
+
+  # Integer arguments: R vector, Series, and explicitly scalar expression
+  for (n in list(2L, as_polars_series(2L), pl$lit(5L)$sub(3L))) {
+    expect_equal(
+      df$select(
+        head = pl$col("a")$head(n),
+        top_k = pl$col("a")$top_k(n)$sort(),
+        sliced = pl$col("a")$slice(n, n)
+      ),
+      pl$DataFrame(head = 1:2, top_k = 4:5, sliced = 3:4)
+    )
+  }
+  expect_equal(
+    df$select(pl$col("a")$quantile(as_polars_series(0.5))),
+    pl$DataFrame(a = 3)
+  )
+  expect_equal(
+    df$select(pl$col("a")$get(as_polars_series(1L))),
+    pl$DataFrame(a = 2L)
+  )
+
+  # List arguments: list, List Series, and imploded/first expressions
+  patterns <- pl$DataFrame(p = c("ba", "qu"), lp = list(c("ba", "qu"), "x"))
+  expected <- pl$DataFrame(s = c(FALSE, TRUE, TRUE, NA, TRUE))
+  for (p in list(
+    list(c("ba", "qu")),
+    as_polars_series(list(c("ba", "qu"))),
+    patterns$get_column("p")$implode(),
+    pl$lit(patterns$get_column("lp"))$first()
+  )) {
+    expect_equal(df$select(pl$col("s")$str$contains_any(p)), expected)
+  }
+  # Expressions referring to columns must be explicitly scalar
+  # (non-scalar expressions error, see test-expr-string.R)
+  df_p <- df$head(2)$with_columns(p = pl$lit(c("ba", "qu"))$implode())
+  expect_equal(
+    df_p$select(pl$col("s")$str$contains_any(pl$col("p")$first())),
+    pl$DataFrame(s = c(FALSE, TRUE))
+  )
+})
+
+test_that("aggregations are consistent across dtypes and contexts", {
+  # median of a Decimal column in a DataFrame/LazyFrame returns a value
+  dec <- pl$DataFrame(x = c(1.5, 2.5))$cast(pl$Decimal(10, 2))
+  expect_equal(dec$median(), pl$DataFrame(x = 2))
+  expect_equal(dec$lazy()$median()$collect(), pl$DataFrame(x = 2))
+
+  # quantile: a null fraction returns null, Boolean input is supported
+  df <- pl$DataFrame(x = c(1, 2, 3), b = c(TRUE, FALSE, TRUE))
+  expect_equal(
+    df$select(
+      null_q = pl$col("x")$quantile(NA_real_),
+      bool = pl$col("b")$quantile(0.5)
+    ),
+    pl$DataFrame(null_q = NA_real_, bool = 1)
+  )
+  expect_snapshot(df$select(pl$col("x")$quantile(1.5)), error = TRUE)
+
+  # sum of Date raises in all contexts
+  dates <- pl$DataFrame(g = c(1, 1), d = as.Date(c("2020-01-01", "2020-01-02")))
+  expect_snapshot(
+    dates$group_by("g")$agg(pl$col("d")$sum()),
+    error = TRUE
+  )
+
+  # ordering aggregations on nested dtypes return values
+  ln <- pl$DataFrame(g = 1, l = list(c(1L, 2L), 3L, NULL))
+  expected <- pl$DataFrame(mn = list(c(1L, 2L)), mx = list(3L), amin = 0, amax = 1)$cast(
+    amin = pl$UInt32,
+    amax = pl$UInt32
+  )
+  aggs <- list(
+    mn = pl$col("l")$min(),
+    mx = pl$col("l")$max(),
+    amin = pl$col("l")$arg_min(),
+    amax = pl$col("l")$arg_max()
+  )
+  expect_equal(ln$select(!!!aggs), expected)
+  expect_equal(ln$group_by("g")$agg(!!!aggs)$drop("g"), expected)
+})

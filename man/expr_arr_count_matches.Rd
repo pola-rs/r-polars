@@ -8,7 +8,8 @@ expr_arr_count_matches(element)
 }
 \arguments{
 \item{element}{An Expr or something coercible to an Expr that produces a
-single value.}
+single value. An expression must be a scalar, such as
+\code{pl$col("x")$first()}.}
 }
 \value{
 A polars \link{expression}

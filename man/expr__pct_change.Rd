@@ -8,7 +8,8 @@ expr__pct_change(n = 1)
 }
 \arguments{
 \item{n}{Integer or Expr indicating the number of periods to shift for
-forming percent change.}
+forming percent change. An expression must be a scalar, such as
+\code{pl$col("n")$first()}.}
 }
 \value{
 A polars \link{expression}

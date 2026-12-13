@@ -371,6 +371,7 @@ lazyframe__collect_schema <- function() {
 #' values are the datatypes to convert to.
 #' @param .strict If `TRUE` (default), throw an error if a cast could not be
 #' done (for instance, due to an overflow). Otherwise, return `null`.
+#' See [`<Expr>$cast()`][expr__cast] for casts to a Struct type.
 #'
 #' @return A LazyFrame
 #'

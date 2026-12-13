@@ -40,7 +40,13 @@ expr_bin_contains <- function(literal) {
 #' Return the byte offset of the first occurrence of a binary substring
 #'
 #' `r lifecycle::badge("experimental")`
+#' The returned offset is zero-based and counted in bytes.
 #' If the substring is not found, returns `null`.
+#' Only literal (non-regex) substrings are supported.
+#'
+#' To get the byte offset of a substring in String values (the behavior of
+#' [`$str$find()`][expr_str_find] before polars 2.2.0), cast them to Binary
+#' first. Unlike `$str$find()`, regular expressions are not supported.
 #'
 #' @inheritParams expr_bin_contains
 #'
@@ -65,8 +71,10 @@ expr_bin_find <- function(literal) {
 #' Use the Aho-Corasick algorithm to find many matches in binary values
 #'
 #' `r lifecycle::badge("experimental")`
-#' The function will return the byte offset of the start of each match.
-#' The return type will be List(UInt32).
+#' The function will return the zero-based byte offset of the start of each
+#' match. The return type will be List(UInt32).
+#' This method supports matching on literals only, and does not support
+#' regular expression matching.
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @param patterns Binary patterns to search. Can be an Expr of dtype

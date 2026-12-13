@@ -7,7 +7,8 @@
 expr__bottom_k(k = 5)
 }
 \arguments{
-\item{k}{Number of elements to return.}
+\item{k}{Number of elements to return.
+If an expression, it must be a scalar, such as \code{pl$col("n")$first()}.}
 }
 \value{
 A polars \link{expression}

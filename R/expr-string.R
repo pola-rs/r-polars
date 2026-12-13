@@ -1071,9 +1071,14 @@ expr_str_reverse <- function() {
 #'
 #' This function determines if any of the patterns find a match.
 #' @inherit expr_str_contains params return
-#' @param patterns String patterns to search. Accepts expression input. Bare
-#'   character vectors are interpreted as column names. For literal patterns,
-#'   use a list or an expression such as `pl$lit(...)$implode()`.
+#' @param patterns String patterns to search: one set of patterns for the
+#'   whole column. Accepts expression input, which must be a scalar of dtype
+#'   `List(String)`. Bare character vectors are interpreted as column names.
+#'   For literal patterns, use a list such as `list(c("a", "b"))` or an
+#'   expression such as `pl$lit(...)$implode()`. To use the values of a column
+#'   as patterns, use `pl$col("p")$implode()`, or `pl$col("p")$first()` if it
+#'   is a List column. Since polars 2.2.0, expressions that are not scalars
+#'   raise an error even if they return one row.
 #' @param ascii_case_insensitive Enable ASCII-aware case insensitive matching.
 #' When this option is enabled, searching will be performed without respect to
 #' case for ASCII letters (a-z and A-Z) only.
@@ -1090,6 +1095,15 @@ expr_str_reverse <- function() {
 #'
 #' df$with_columns(
 #'   contains_any = pl$col("lyrics")$str$contains_any(list(c("you", "me")))
+#' )
+#'
+#' # Use the values of a column as patterns: the patterns must be a scalar,
+#' # so use `$implode()` (or `$first()` for a List column).
+#' patterns <- pl$DataFrame(p = c("you", "me"))
+#' df$with_columns(
+#'   contains_any = pl$col("lyrics")$str$contains_any(
+#'     patterns$get_column("p")$implode()
+#'   )
 #' )
 expr_str_contains_any <- function(
   patterns,
@@ -1113,10 +1127,10 @@ expr_str_contains_any <- function(
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams expr_str_contains_any
 #' @inheritParams expr_str_extract_many
-#' @param replace_with A list of strings, such as `list(c(...))`, or an Expr of
-#' dtype `List(String)` used as replacements. A single replacement is applied
-#' to all matches. Otherwise, the number of replacements must match the
-#' `patterns` argument.
+#' @param replace_with A list of strings, such as `list(c(...))`, or a scalar
+#' Expr of dtype `List(String)` used as replacements, in the same form as
+#' `patterns`. A single replacement is applied to all matches. Otherwise, the
+#' number of replacements must match the `patterns` argument.
 #' @param ascii_case_insensitive Enable ASCII-aware case insensitive matching.
 #' When this option is enabled, searching will be performed without respect to
 #' case for ASCII letters (a-z and A-Z) only.
@@ -1197,14 +1211,29 @@ expr_str_extract_groups <- function(pattern) {
 
 #' Return the index position of the first substring matching a pattern
 #'
-#' The offset is in Unicode code points (characters), the same unit as
-#' [`$str$slice()`][expr_str_slice].
+#' @description
+#' The returned offset is zero-based and counted in Unicode code points
+#' (characters), the same unit as [`$str$slice()`][expr_str_slice].
+#' Note that the number of code points can differ from the number of
+#' user-perceived characters (grapheme clusters); for example, "é" written as
+#' "e" followed by a combining acute accent (U+0301) is 2 code points.
+#' If the pattern is not found, returns `null`.
+#'
+#' Before polars 2.2.0, this method returned byte offsets (in UTF-8).
+#' To get byte offsets of a literal substring, cast the values to Binary and
+#' use [`$bin$find()`][expr_bin_find]. Note that `$bin$find()` only supports
+#' literal patterns; there is no direct replacement for byte offsets of
+#' regular expression matches.
 #'
 #' @inherit expr_str_contains params details
 #'
 #' @inherit as_polars_expr return
 #'
 #' @seealso
+#' - [`$str$find_many()`][expr_str_find_many]: Find many literal patterns at
+#'   once.
+#' - [`$bin$find()`][expr_bin_find]: Return the byte offset of a binary
+#'   substring.
 #' - [`$str$start_with()`][expr_str_starts_with]: Check if string values
 #'   start with a substring.
 #' - [`$str$ends_with()`][expr_str_ends_with]: Check if string values end
@@ -1228,16 +1257,25 @@ expr_str_find <- function(pattern, ..., literal = FALSE, strict = TRUE) {
 #' Use the Aho-Corasick algorithm to find many matches
 #'
 #' `r lifecycle::badge("experimental")`
-#' The function will return the character offset (in Unicode code points) of the
-#' start of each match. The return type will be List(UInt32). This method
-#' supports matching on string literals only, and does not support regular
-#' expression matching.
+#' The function will return the zero-based character offset (in Unicode code
+#' points) of the start of each match. The return type will be List(UInt32).
+#' This method supports matching on string literals only, and does not support
+#' regular expression matching.
+#'
+#' Before polars 2.2.0, this method returned byte offsets (in UTF-8).
+#' To get byte offsets, cast the values to Binary and use
+#' [`$bin$find_many()`][expr_bin_find_many].
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams expr_str_extract_many
 #'
 #' @inherit as_polars_expr return
 #'
+#' @seealso
+#' - [`$str$find()`][expr_str_find]: Return the offset of the first match of a
+#'   single pattern, which may be a regular expression.
+#' - [`$bin$find_many()`][expr_bin_find_many]: Return the byte offsets of many
+#'   matches in binary values.
 #' @examples
 #' df <- pl$DataFrame(values = "discontent")
 #' patterns <- list(c("winter", "disco", "onte", "discontent"))

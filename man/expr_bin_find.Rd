@@ -14,7 +14,14 @@ A polars \link{expression}
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+The returned offset is zero-based and counted in bytes.
 If the substring is not found, returns \code{null}.
+Only literal (non-regex) substrings are supported.
+}
+\details{
+To get the byte offset of a substring in String values (the behavior of
+\code{\link[=expr_str_find]{$str$find()}} before polars 2.2.0), cast them to Binary
+first. Unlike \verb{$str$find()}, regular expressions are not supported.
 }
 \examples{
 df <- pl$DataFrame(txt = c("hello", "héllo", "world", NA))

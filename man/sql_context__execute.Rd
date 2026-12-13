@@ -15,6 +15,12 @@ A polars \link{LazyFrame}
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
+\details{
+Statements that modify data, such as \code{DELETE}, \code{INSERT}, and \code{UPDATE},
+change the table registered in the \code{SQLContext} when this method is called,
+so later queries in the same context see the modified table. They do not
+modify the R objects originally registered.
+}
 \examples{
 # Declare frame data and register with a SQLContext:
 df <- pl$DataFrame(
@@ -53,4 +59,9 @@ ctx$execute(
   ORDER BY total_gross DESC
   "
 )$collect()
+
+# DELETE changes the registered table, but not the original R object
+invisible(ctx$execute("DELETE FROM films WHERE release_year < 1990"))
+ctx$execute("SELECT title FROM films")$collect()
+df$height
 }
