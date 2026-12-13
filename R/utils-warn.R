@@ -197,22 +197,16 @@ warn_str_find_offsets <- function() {
   warn_breaking_change_2_2_0(
     c(
       sprintf(
-        paste(
-          "%s and %s now return zero-based character offsets",
-          "(in Unicode code points) instead of byte offsets."
-        ),
+        "%s and %s now return character offsets instead of byte offsets.",
         format_code("$str$find()"),
         format_code("$str$find_many()")
       ),
       i = sprintf(
-        "To get byte offsets of literal substrings, cast to Binary and use %s or %s.",
+        "To get byte offsets of literal patterns, cast to Binary and use %s or %s.",
         format_code("$bin$find()"),
         format_code("$bin$find_many()")
       ),
-      i = paste(
-        "These support literal patterns only;",
-        "there is no direct replacement for byte offsets of regular expression matches."
-      )
+      i = "Byte offsets of regular expression matches have no direct replacement."
     ),
     id = "str-find-offsets"
   )

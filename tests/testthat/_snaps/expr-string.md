@@ -632,9 +632,9 @@
       pl$col("s")$str$find("a")
     Condition
       Warning:
-      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
-      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
-      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
       i This is a breaking change in polars 2.2.0.
       i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
     Output
@@ -643,9 +643,9 @@
       pl$col("s")$str$find_many(list("a"))
     Condition
       Warning:
-      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
-      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
-      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
       i This is a breaking change in polars 2.2.0.
       i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
     Output
@@ -654,9 +654,9 @@
       s$str$find("a")
     Condition
       Warning:
-      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
-      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
-      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
       i This is a breaking change in polars 2.2.0.
       i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
     Output
@@ -670,9 +670,9 @@
       s$str$find_many(list("a"))
     Condition
       Warning:
-      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
-      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
-      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
       i This is a breaking change in polars 2.2.0.
       i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
     Output
@@ -689,9 +689,9 @@
       pl$col("s")$str$find("a")
     Condition
       Warning:
-      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
-      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
-      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
       i This is a breaking change in polars 2.2.0.
       i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
       This warning is displayed once per session.
