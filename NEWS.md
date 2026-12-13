@@ -2,6 +2,21 @@
 
 ## polars (development version)
 
+### Bug fixes
+
+- Fixed problems with R functions passed to Polars, e.g. by
+  `<expr>$map_batches()` and `<lazyframe>$lazy_sink_batches()`.
+  - The functions are now protected from garbage collection while query
+    plans use them. Previously they could be collected, which could crash the
+    R session when the query was collected.
+  - Errors raised by the functions no longer leave threads waiting, which
+    could leak threads or crash the R session when such queries were
+    collected repeatedly.
+  - Errors raised by the functions are now propagated as they are, so they
+    are shown as the cause of the error and can be caught by condition
+    handlers. Previously, the error was replaced by "User function raised an
+    error".
+
 ## polars 2.2.0
 
 This is an update that corresponds to Python Polars 2.2.0.
