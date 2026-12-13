@@ -38,7 +38,6 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
   byte offsets of binary substrings (#1924).
 - The experimental `SQLContext` supports SQL `INSERT` and `UPDATE`
   statements, which change the registered table (#1924).
-
 - New method `$ewm_sum()` computes exponentially-weighted moving sums (#1915).
 - New warning class `polars_breaking_change_warning` to notify breaking changes
   introduced in minor releases of the upstream Polars. These warnings also have
