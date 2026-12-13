@@ -11,7 +11,8 @@ expr__bottom_k_by(by, k = 5, ..., reverse = FALSE)
 \item{by}{Column(s) used to determine the smallest elements. Accepts
 expression input. Strings are parsed as column names.}
 
-\item{k}{Number of elements to return.}
+\item{k}{Number of elements to return.
+If an expression, it must be a scalar, such as \code{pl$col("n")$first()}.}
 
 \item{...}{These dots are for future extensions and must be empty.}
 

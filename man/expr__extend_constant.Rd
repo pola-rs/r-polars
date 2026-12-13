@@ -10,7 +10,8 @@ expr__extend_constant(value, n)
 \item{value}{A constant literal value or a unit expression with which to
 extend the expression result Series. This can be \code{NA} to extend with nulls.}
 
-\item{n}{The number of additional values that will be added.}
+\item{n}{The number of additional values that will be added.
+An expression must be a scalar, such as \code{pl$col("n")$first()}.}
 }
 \value{
 A polars \link{expression}

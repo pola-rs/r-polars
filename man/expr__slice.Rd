@@ -8,10 +8,12 @@ expr__slice(offset, length = NULL)
 }
 \arguments{
 \item{offset}{Numeric or expression, zero-indexed. Indicates where to start
-the slice. A negative value is one-indexed and starts from the end.}
+the slice. A negative value is one-indexed and starts from the end.
+An expression must be a scalar, such as \code{pl$col("n")$first()}.}
 
 \item{length}{Maximum number of elements contained in the slice. If \code{NULL}
-(default), all rows starting at the offset will be selected.}
+(default), all rows starting at the offset will be selected.
+An expression must be a scalar, such as \code{pl$col("n")$first()}.}
 }
 \value{
 A polars \link{expression}

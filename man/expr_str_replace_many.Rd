@@ -13,14 +13,19 @@ expr_str_replace_many(
 )
 }
 \arguments{
-\item{patterns}{String patterns to search. Accepts expression input. Bare
-character vectors are interpreted as column names. For literal patterns,
-use a list or an expression such as \code{pl$lit(...)$implode()}.}
+\item{patterns}{String patterns to search: one set of patterns for the
+whole column. Accepts expression input, which must be a scalar of dtype
+\code{List(String)}. Bare character vectors are interpreted as column names.
+For literal patterns, use a list such as \code{list(c("a", "b"))} or an
+expression such as \code{pl$lit(...)$implode()}. To use the values of a column
+as patterns, use \code{pl$col("p")$implode()}, or \code{pl$col("p")$first()} if it
+is a List column. Since polars 2.2.0, expressions that are not scalars
+raise an error even if they return one row.}
 
-\item{replace_with}{A list of strings, such as \code{list(c(...))}, or an Expr of
-dtype \code{List(String)} used as replacements. A single replacement is applied
-to all matches. Otherwise, the number of replacements must match the
-\code{patterns} argument.}
+\item{replace_with}{A list of strings, such as \code{list(c(...))}, or a scalar
+Expr of dtype \code{List(String)} used as replacements, in the same form as
+\code{patterns}. A single replacement is applied to all matches. Otherwise, the
+number of replacements must match the \code{patterns} argument.}
 
 \item{...}{These dots are for future extensions and must be empty.}
 

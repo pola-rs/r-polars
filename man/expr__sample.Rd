@@ -16,12 +16,13 @@ expr__sample(
 \arguments{
 \item{n}{Number of items to return. Can be an Expr. Strings are parsed as
 column names. Cannot be used with \code{fraction}. Defaults to 1 if \code{fraction}
-is \code{NULL}.}
+is \code{NULL}. An expression must be a scalar, such as \code{pl$col("n")$first()}.}
 
 \item{...}{These dots are for future extensions and must be empty.}
 
 \item{fraction}{Fraction of items to return. Can be an Expr. Strings are
-parsed as column names. Cannot be used with \code{n}.}
+parsed as column names. Cannot be used with \code{n}. An expression must be a
+scalar, such as \code{pl$col("frac")$first()}.}
 
 \item{with_replacement}{Allow values to be sampled more than once.}
 

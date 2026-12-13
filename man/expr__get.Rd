@@ -7,7 +7,8 @@
 expr__get(index, ..., null_on_oob = FALSE)
 }
 \arguments{
-\item{index}{An expression that leads to a UInt32 dtyped Series.}
+\item{index}{An expression that leads to a UInt32 dtyped Series.
+It must be a scalar, such as \code{pl$col("i")$first()}.}
 
 \item{...}{These dots are for future extensions and must be empty.}
 

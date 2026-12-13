@@ -3514,3 +3514,46 @@ test_that("min_by() / max_by() work", {
     pl$DataFrame(min_b_by_a = "x")
   )
 })
+
+test_that("length-1 R vectors and Series are still accepted as scalar arguments", {
+  df <- pl$DataFrame(a = 1:5, s = c("foo", "bar", "baz", NA, "qux"))
+
+  # Integer arguments: R vector, Series, and explicitly scalar expression
+  for (n in list(2L, as_polars_series(2L), pl$lit(5L)$sub(3L))) {
+    expect_equal(
+      df$select(
+        head = pl$col("a")$head(n),
+        top_k = pl$col("a")$top_k(n)$sort(),
+        sliced = pl$col("a")$slice(n, n)
+      ),
+      pl$DataFrame(head = 1:2, top_k = 4:5, sliced = 3:4)
+    )
+  }
+  expect_equal(
+    df$select(pl$col("a")$quantile(as_polars_series(0.5))),
+    pl$DataFrame(a = 3)
+  )
+  expect_equal(
+    df$select(pl$col("a")$get(as_polars_series(1L))),
+    pl$DataFrame(a = 2L)
+  )
+
+  # List arguments: list, List Series, and imploded/first expressions
+  patterns <- pl$DataFrame(p = c("ba", "qu"), lp = list(c("ba", "qu"), "x"))
+  expected <- pl$DataFrame(s = c(FALSE, TRUE, TRUE, NA, TRUE))
+  for (p in list(
+    list(c("ba", "qu")),
+    as_polars_series(list(c("ba", "qu"))),
+    patterns$get_column("p")$implode(),
+    pl$lit(patterns$get_column("lp"))$first()
+  )) {
+    expect_equal(df$select(pl$col("s")$str$contains_any(p)), expected)
+  }
+  # Expressions referring to columns must be explicitly scalar
+  # (non-scalar expressions error, see test-expr-string.R)
+  df_p <- df$head(2)$with_columns(p = pl$lit(c("ba", "qu"))$implode())
+  expect_equal(
+    df_p$select(pl$col("s")$str$contains_any(pl$col("p")$first())),
+    pl$DataFrame(s = c(FALSE, TRUE))
+  )
+})

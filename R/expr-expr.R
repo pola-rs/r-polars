@@ -869,8 +869,10 @@ expr__reverse <- function() {
 #'
 #' @param offset Numeric or expression, zero-indexed. Indicates where to start
 #' the slice. A negative value is one-indexed and starts from the end.
+#' An expression must be a scalar, such as `pl$col("n")$first()`.
 #' @param length Maximum number of elements contained in the slice. If `NULL`
 #' (default), all rows starting at the offset will be selected.
+#' An expression must be a scalar, such as `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -912,6 +914,7 @@ expr__slice <- function(offset, length = NULL) {
 #' Get the first n elements
 #'
 #' @param n Number of elements to take.
+#' If an expression, it must be a scalar, such as `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -1583,7 +1586,8 @@ expr__product <- function() {
 
 #' Get quantile value(s)
 #'
-#' @param quantile Quantile between 0.0 and 1.0.
+#' @param quantile Quantile between 0.0 and 1.0. If an expression, it must be
+#' a scalar, such as `pl$col("q")$first()`.
 #' @param interpolation Interpolation method. Must be one of `"nearest"`,
 #' `"higher"`, `"lower"`, `"midpoint"`, `"linear"`.
 #'
@@ -2136,7 +2140,8 @@ expr__null_count <- function() {
 #' element. By default it computes the change from the previous row.
 #'
 #' @param n Integer or Expr indicating the number of periods to shift for
-#' forming percent change.
+#' forming percent change. An expression must be a scalar, such as
+#' `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -2675,6 +2680,7 @@ expr__rolling_sum <- function(
 #' Apply a rolling quantile over values
 #'
 #' @inherit expr__rolling_max description params details
+#' @param quantile Quantile between 0.0 and 1.0.
 #' @inheritParams expr__quantile
 #'
 #' @inherit as_polars_expr return
@@ -3315,6 +3321,7 @@ expr__rolling_sum_by <- function(
 #' Apply a rolling quantile based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param quantile Quantile between 0.0 and 1.0.
 #' @param min_samples The number of values in the window that should be
 #'   non-null before computing a result. Defaults to 1.
 #' @inherit as_polars_expr return
@@ -3823,6 +3830,7 @@ expr__forward_fill <- function(limit = NULL) {
 #' \eqn{O(n)}.
 #'
 #' @param k Number of elements to return.
+#' If an expression, it must be a scalar, such as `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -4081,6 +4089,7 @@ expr_arr_explode <- expr__explode
 #' @param value A constant literal value or a unit expression with which to
 #' extend the expression result Series. This can be `NA` to extend with nulls.
 #' @param n The number of additional values that will be added.
+#' An expression must be a scalar, such as `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -4177,6 +4186,7 @@ expr__gather <- function(indices, ..., null_on_oob = FALSE) {
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @param index An expression that leads to a UInt32 dtyped Series.
+#' It must be a scalar, such as `pl$col("i")$first()`.
 #' @param null_on_oob If `TRUE`, return `null` if an index is out of bounds.
 #'   Otherwise, raise an error.
 #' @inherit as_polars_expr return
@@ -4871,9 +4881,10 @@ expr__rle_id <- function() {
 #' @inheritParams rlang::args_dots_empty
 #' @param n Number of items to return. Can be an Expr. Strings are parsed as
 #'  column names. Cannot be used with `fraction`. Defaults to 1 if `fraction`
-#'  is `NULL`.
+#'  is `NULL`. An expression must be a scalar, such as `pl$col("n")$first()`.
 #' @param fraction Fraction of items to return. Can be an Expr. Strings are
-#'  parsed as column names. Cannot be used with `n`.
+#'  parsed as column names. Cannot be used with `n`. An expression must be a
+#'  scalar, such as `pl$col("frac")$first()`.
 #' @param with_replacement Allow values to be sampled more than once.
 #' @param shuffle If `TRUE`, explicitly shuffle the sampled data points. If
 #'   `FALSE`, maintain their relative order. If `NULL` (default), use a

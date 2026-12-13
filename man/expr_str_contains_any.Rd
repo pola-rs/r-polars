@@ -7,9 +7,14 @@
 expr_str_contains_any(patterns, ..., ascii_case_insensitive = FALSE)
 }
 \arguments{
-\item{patterns}{String patterns to search. Accepts expression input. Bare
-character vectors are interpreted as column names. For literal patterns,
-use a list or an expression such as \code{pl$lit(...)$implode()}.}
+\item{patterns}{String patterns to search: one set of patterns for the
+whole column. Accepts expression input, which must be a scalar of dtype
+\code{List(String)}. Bare character vectors are interpreted as column names.
+For literal patterns, use a list such as \code{list(c("a", "b"))} or an
+expression such as \code{pl$lit(...)$implode()}. To use the values of a column
+as patterns, use \code{pl$col("p")$implode()}, or \code{pl$col("p")$first()} if it
+is a List column. Since polars 2.2.0, expressions that are not scalars
+raise an error even if they return one row.}
 
 \item{...}{These dots are for future extensions and must be empty.}
 
@@ -34,6 +39,15 @@ df <- pl$DataFrame(
 
 df$with_columns(
   contains_any = pl$col("lyrics")$str$contains_any(list(c("you", "me")))
+)
+
+# Use the values of a column as patterns: the patterns must be a scalar,
+# so use `$implode()` (or `$first()` for a List column).
+patterns <- pl$DataFrame(p = c("you", "me"))
+df$with_columns(
+  contains_any = pl$col("lyrics")$str$contains_any(
+    patterns$get_column("p")$implode()
+  )
 )
 }
 \seealso{

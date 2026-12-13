@@ -1071,9 +1071,14 @@ expr_str_reverse <- function() {
 #'
 #' This function determines if any of the patterns find a match.
 #' @inherit expr_str_contains params return
-#' @param patterns String patterns to search. Accepts expression input. Bare
-#'   character vectors are interpreted as column names. For literal patterns,
-#'   use a list or an expression such as `pl$lit(...)$implode()`.
+#' @param patterns String patterns to search: one set of patterns for the
+#'   whole column. Accepts expression input, which must be a scalar of dtype
+#'   `List(String)`. Bare character vectors are interpreted as column names.
+#'   For literal patterns, use a list such as `list(c("a", "b"))` or an
+#'   expression such as `pl$lit(...)$implode()`. To use the values of a column
+#'   as patterns, use `pl$col("p")$implode()`, or `pl$col("p")$first()` if it
+#'   is a List column. Since polars 2.2.0, expressions that are not scalars
+#'   raise an error even if they return one row.
 #' @param ascii_case_insensitive Enable ASCII-aware case insensitive matching.
 #' When this option is enabled, searching will be performed without respect to
 #' case for ASCII letters (a-z and A-Z) only.
@@ -1090,6 +1095,15 @@ expr_str_reverse <- function() {
 #'
 #' df$with_columns(
 #'   contains_any = pl$col("lyrics")$str$contains_any(list(c("you", "me")))
+#' )
+#'
+#' # Use the values of a column as patterns: the patterns must be a scalar,
+#' # so use `$implode()` (or `$first()` for a List column).
+#' patterns <- pl$DataFrame(p = c("you", "me"))
+#' df$with_columns(
+#'   contains_any = pl$col("lyrics")$str$contains_any(
+#'     patterns$get_column("p")$implode()
+#'   )
 #' )
 expr_str_contains_any <- function(
   patterns,
@@ -1113,10 +1127,10 @@ expr_str_contains_any <- function(
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams expr_str_contains_any
 #' @inheritParams expr_str_extract_many
-#' @param replace_with A list of strings, such as `list(c(...))`, or an Expr of
-#' dtype `List(String)` used as replacements. A single replacement is applied
-#' to all matches. Otherwise, the number of replacements must match the
-#' `patterns` argument.
+#' @param replace_with A list of strings, such as `list(c(...))`, or a scalar
+#' Expr of dtype `List(String)` used as replacements, in the same form as
+#' `patterns`. A single replacement is applied to all matches. Otherwise, the
+#' number of replacements must match the `patterns` argument.
 #' @param ascii_case_insensitive Enable ASCII-aware case insensitive matching.
 #' When this option is enabled, searching will be performed without respect to
 #' case for ASCII letters (a-z and A-Z) only.

@@ -651,6 +651,11 @@ expr_list_explode <- expr__explode
 #' Sample values from every sub-list
 #'
 #' @inheritParams expr__sample
+#' @param n Number of items to return for each sub-list. Can be an Expr.
+#'  Strings are parsed as column names. Cannot be used with `fraction`.
+#'  Defaults to 1 if `fraction` is `NULL`.
+#' @param fraction Fraction of items to return for each sub-list. Can be an
+#'  Expr. Strings are parsed as column names. Cannot be used with `n`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
