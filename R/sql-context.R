@@ -134,6 +134,11 @@ sql_context__tables <- function() {
 #' Parse the given SQL query and execute it against the registered frame data
 #'
 #' `r lifecycle::badge("experimental")`
+#'
+#' Statements that modify data, such as `DELETE`, `INSERT`, and `UPDATE`,
+#' change the table registered in the `SQLContext` when this method is called,
+#' so later queries in the same context see the modified table. They do not
+#' modify the R objects originally registered.
 #' @param query A valid string SQL query.
 #'
 #' @inherit as_polars_lf return
@@ -175,6 +180,11 @@ sql_context__tables <- function() {
 #'   ORDER BY total_gross DESC
 #'   "
 #' )$collect()
+#'
+#' # DELETE changes the registered table, but not the original R object
+#' invisible(ctx$execute("DELETE FROM films WHERE release_year < 1990"))
+#' ctx$execute("SELECT title FROM films")$collect()
+#' df$height
 sql_context__execute <- function(query) {
   wrap({
     self$`_ctxt`$execute(query)

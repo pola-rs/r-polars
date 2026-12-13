@@ -36,6 +36,8 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
 
 - New methods `<expr>$bin$find()` and `<expr>$bin$find_many()` to find the
   byte offsets of binary substrings (#1924).
+- The experimental `SQLContext` supports SQL `INSERT` and `UPDATE`
+  statements, which change the registered table (#1924).
 
 - New method `$ewm_sum()` computes exponentially-weighted moving sums (#1915).
 - New warning class `polars_breaking_change_warning` to notify breaking changes
@@ -74,6 +76,9 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
   - `$quantile()` returns null for a null quantile, supports Boolean
     columns, and checks the quantile consistently (e.g. values outside
     `[0, 1]` and non-numeric quantiles raise an error in all contexts).
+- In the experimental `SQLContext`, SQL `DELETE` statements now change the
+  registered table, so later queries in the same context see the deleted rows
+  removed. The R objects originally registered are not modified (#1924).
 - S7 >= 1.0.0 is now required (#1917).
 
 ## polars 2.1.0

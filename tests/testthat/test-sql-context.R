@@ -25,3 +25,22 @@ test_that("<sqlcontext>$unregister()", {
     character()
   )
 })
+
+test_that("DELETE, INSERT, and UPDATE change the registered table", {
+  df <- pl$DataFrame(a = 1:3)
+  ctx <- pl$SQLContext(t = df)
+
+  # The registered table is changed when the query is executed
+  ctx$execute("DELETE FROM t WHERE a = 2")
+  expect_equal(ctx$execute("SELECT * FROM t")$collect(), pl$DataFrame(a = c(1L, 3L)))
+
+  ctx$execute("INSERT INTO t VALUES (10)")
+  ctx$execute("UPDATE t SET a = 0 WHERE a = 1")
+  expect_equal(
+    ctx$execute("SELECT * FROM t")$collect(),
+    pl$DataFrame(a = c(0L, 3L, 10L))
+  )
+
+  # The original R object is not modified
+  expect_equal(df, pl$DataFrame(a = 1:3))
+})
