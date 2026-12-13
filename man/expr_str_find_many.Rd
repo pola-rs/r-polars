@@ -35,10 +35,15 @@ A polars \link{expression}
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-The function will return the character offset (in Unicode code points) of the
-start of each match. The return type will be List(UInt32). This method
-supports matching on string literals only, and does not support regular
-expression matching.
+The function will return the zero-based character offset (in Unicode code
+points) of the start of each match. The return type will be List(UInt32).
+This method supports matching on string literals only, and does not support
+regular expression matching.
+}
+\details{
+Before polars 2.2.0, this method returned byte offsets (in UTF-8).
+To get byte offsets, cast the values to Binary and use
+\code{\link[=expr_bin_find_many]{$bin$find_many()}}.
 }
 \examples{
 df <- pl$DataFrame(values = "discontent")
@@ -60,4 +65,12 @@ df <- pl$DataFrame(
 )
 
 df$select(pl$col("values")$str$find_many("patterns"))
+}
+\seealso{
+\itemize{
+\item \code{\link[=expr_str_find]{$str$find()}}: Return the offset of the first match of a
+single pattern, which may be a regular expression.
+\item \code{\link[=expr_bin_find_many]{$bin$find_many()}}: Return the byte offsets of many
+matches in binary values.
+}
 }

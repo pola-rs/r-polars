@@ -10,11 +10,15 @@ Python Polars 2.2.0 includes some breaking changes. Where possible, affected
 functions signal a warning of class `polars_2_2_0_breaking_change_warning`
 (see `?polars_warnings`).
 
-- `<expr>$str$find()` and `<expr>$str$find_many()` now return character
-  offsets (in Unicode code points) instead of byte offsets, so that the
-  results can be used with `$str$slice()`. Use the new
-  `<expr>$bin$find()` and `<expr>$bin$find_many()` on Binary values to get
-  byte offsets (#1924).
+- `<expr>$str$find()` and `<expr>$str$find_many()` now return zero-based
+  character offsets (in Unicode code points) instead of byte offsets, so that
+  the results can be used with `$str$slice()`. Note that the number of code
+  points can differ from the number of user-perceived characters (grapheme
+  clusters). To get byte offsets of literal substrings, cast the values to
+  Binary and use the new `<expr>$bin$find()` and `<expr>$bin$find_many()`.
+  These support literal patterns only; there is no direct replacement for
+  byte offsets of regular expression matches, which `$str$find()` supports
+  by default (`literal = FALSE`) (#1924).
 - Arguments that must be a single value (e.g. the offset and length of
   `$head()`, `$tail()` and `$slice()`, `k` of `$top_k()` and `$bottom_k()`,
   `n` of `$sample()`, the quantile of `$quantile()`, the index of `$get()`)

@@ -1197,14 +1197,28 @@ expr_str_extract_groups <- function(pattern) {
 
 #' Return the index position of the first substring matching a pattern
 #'
-#' The offset is in Unicode code points (characters), the same unit as
-#' [`$str$slice()`][expr_str_slice].
+#' The returned offset is zero-based and counted in Unicode code points
+#' (characters), the same unit as [`$str$slice()`][expr_str_slice].
+#' Note that the number of code points can differ from the number of
+#' user-perceived characters (grapheme clusters); for example, "é" written as
+#' "e" followed by a combining acute accent (U+0301) is 2 code points.
+#' If the pattern is not found, returns `null`.
+#'
+#' Before polars 2.2.0, this method returned byte offsets (in UTF-8).
+#' To get byte offsets of a literal substring, cast the values to Binary and
+#' use [`$bin$find()`][expr_bin_find]. Note that `$bin$find()` only supports
+#' literal patterns; there is no direct replacement for byte offsets of
+#' regular expression matches.
 #'
 #' @inherit expr_str_contains params details
 #'
 #' @inherit as_polars_expr return
 #'
 #' @seealso
+#' - [`$str$find_many()`][expr_str_find_many]: Find many literal patterns at
+#'   once.
+#' - [`$bin$find()`][expr_bin_find]: Return the byte offset of a binary
+#'   substring.
 #' - [`$str$start_with()`][expr_str_starts_with]: Check if string values
 #'   start with a substring.
 #' - [`$str$ends_with()`][expr_str_ends_with]: Check if string values end
@@ -1228,16 +1242,25 @@ expr_str_find <- function(pattern, ..., literal = FALSE, strict = TRUE) {
 #' Use the Aho-Corasick algorithm to find many matches
 #'
 #' `r lifecycle::badge("experimental")`
-#' The function will return the character offset (in Unicode code points) of the
-#' start of each match. The return type will be List(UInt32). This method
-#' supports matching on string literals only, and does not support regular
-#' expression matching.
+#' The function will return the zero-based character offset (in Unicode code
+#' points) of the start of each match. The return type will be List(UInt32).
+#' This method supports matching on string literals only, and does not support
+#' regular expression matching.
+#'
+#' Before polars 2.2.0, this method returned byte offsets (in UTF-8).
+#' To get byte offsets, cast the values to Binary and use
+#' [`$bin$find_many()`][expr_bin_find_many].
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams expr_str_extract_many
 #'
 #' @inherit as_polars_expr return
 #'
+#' @seealso
+#' - [`$str$find()`][expr_str_find]: Return the offset of the first match of a
+#'   single pattern, which may be a regular expression.
+#' - [`$bin$find_many()`][expr_bin_find_many]: Return the byte offsets of many
+#'   matches in binary values.
 #' @examples
 #' df <- pl$DataFrame(values = "discontent")
 #' patterns <- list(c("winter", "disco", "onte", "discontent"))

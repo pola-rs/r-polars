@@ -632,10 +632,88 @@
       pl$col("s")$str$find("a")
     Condition
       Warning:
-      `$str$find()` and `$str$find_many()` now return character offsets (in Unicode code points) instead of byte offsets.
-      i Use `$bin$find()` or `$bin$find_many()` on Binary values to get byte offsets.
+      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
+      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
       i This is a breaking change in polars 2.2.0.
       i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      col("s").str.find(["a"])
+    Code
+      pl$col("s")$str$find_many(list("a"))
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
+      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      col("s").str.find_many([["a"]])
+    Code
+      s$str$find("a")
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
+      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      shape: (2,)
+      Series: '' [u32]
+      [
+      	0
+      	null
+      ]
+    Code
+      s$str$find_many(list("a"))
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
+      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      shape: (2,)
+      Series: '' [list[u32]]
+      [
+      	[0]
+      	[]
+      ]
+
+# str$find and str$find_many share one warning per session
+
+    Code
+      pl$col("s")$str$find("a")
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return zero-based character offsets (in Unicode code points) instead of byte offsets.
+      i To get byte offsets of literal substrings, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i These support literal patterns only; there is no direct replacement for byte offsets of regular expression matches.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+      This warning is displayed once per session.
+    Output
+      col("s").str.find(["a"])
+    Code
+      pl$col("s")$str$find_many(list("a"))
+    Output
+      col("s").str.find_many([["a"]])
+    Code
+      as_polars_series("a")$str$find("a")
+    Output
+      shape: (1,)
+      Series: '' [u32]
+      [
+      	0
+      ]
+
+# str$find warning can be suppressed by the version-specific class
+
+    Code
+      suppressWarnings(pl$col("s")$str$find("a"), classes = "polars_2_2_0_breaking_change_warning")
     Output
       col("s").str.find(["a"])
 

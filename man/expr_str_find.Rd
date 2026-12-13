@@ -22,14 +22,19 @@ not a valid regex, otherwise mask out with a null value.}
 A polars \link{expression}
 }
 \description{
-The offset is in Unicode code points (characters), the same unit as
-\code{\link[=expr_str_slice]{$str$slice()}}.
+The returned offset is zero-based and counted in Unicode code points
+(characters), the same unit as \code{\link[=expr_str_slice]{$str$slice()}}.
+Note that the number of code points can differ from the number of
+user-perceived characters (grapheme clusters); for example, "é" written as
+"e" followed by a combining acute accent (U+0301) is 2 code points.
+If the pattern is not found, returns \code{null}.
 }
 \details{
-To modify regular expression behaviour (such as case-sensitivity)
-with flags, use the inline \code{(?iLmsuxU)} syntax. See the regex crate’s section
-on \href{https://docs.rs/regex/latest/regex/#grouping-and-flags}{grouping and flags}
-for additional information about the use of inline expression modifiers.
+Before polars 2.2.0, this method returned byte offsets (in UTF-8).
+To get byte offsets of a literal substring, cast the values to Binary and
+use \code{\link[=expr_bin_find]{$bin$find()}}. Note that \verb{$bin$find()} only supports
+literal patterns; there is no direct replacement for byte offsets of
+regular expression matches.
 }
 \examples{
 pl$DataFrame(s = c("AAA", "aAa", "aaa"))$with_columns(
@@ -39,6 +44,10 @@ pl$DataFrame(s = c("AAA", "aAa", "aaa"))$with_columns(
 }
 \seealso{
 \itemize{
+\item \code{\link[=expr_str_find_many]{$str$find_many()}}: Find many literal patterns at
+once.
+\item \code{\link[=expr_bin_find]{$bin$find()}}: Return the byte offset of a binary
+substring.
 \item \code{\link[=expr_str_starts_with]{$str$start_with()}}: Check if string values
 start with a substring.
 \item \code{\link[=expr_str_ends_with]{$str$ends_with()}}: Check if string values end
