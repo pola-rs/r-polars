@@ -3557,3 +3557,43 @@ test_that("length-1 R vectors and Series are still accepted as scalar arguments"
     pl$DataFrame(s = c(FALSE, TRUE))
   )
 })
+
+test_that("aggregations are consistent across dtypes and contexts", {
+  # median of a Decimal column in a DataFrame/LazyFrame returns a value
+  dec <- pl$DataFrame(x = c(1.5, 2.5))$cast(pl$Decimal(10, 2))
+  expect_equal(dec$median(), pl$DataFrame(x = 2))
+  expect_equal(dec$lazy()$median()$collect(), pl$DataFrame(x = 2))
+
+  # quantile: a null fraction returns null, Boolean input is supported
+  df <- pl$DataFrame(x = c(1, 2, 3), b = c(TRUE, FALSE, TRUE))
+  expect_equal(
+    df$select(
+      null_q = pl$col("x")$quantile(NA_real_),
+      bool = pl$col("b")$quantile(0.5)
+    ),
+    pl$DataFrame(null_q = NA_real_, bool = 1)
+  )
+  expect_snapshot(df$select(pl$col("x")$quantile(1.5)), error = TRUE)
+
+  # sum of Date raises in all contexts
+  dates <- pl$DataFrame(g = c(1, 1), d = as.Date(c("2020-01-01", "2020-01-02")))
+  expect_snapshot(
+    dates$group_by("g")$agg(pl$col("d")$sum()),
+    error = TRUE
+  )
+
+  # ordering aggregations on nested dtypes return values
+  ln <- pl$DataFrame(g = 1, l = list(c(1L, 2L), 3L, NULL))
+  expected <- pl$DataFrame(mn = list(c(1L, 2L)), mx = list(3L), amin = 0, amax = 1)$cast(
+    amin = pl$UInt32,
+    amax = pl$UInt32
+  )
+  aggs <- list(
+    mn = pl$col("l")$min(),
+    mx = pl$col("l")$max(),
+    amin = pl$col("l")$arg_min(),
+    amax = pl$col("l")$arg_max()
+  )
+  expect_equal(ln$select(!!!aggs), expected)
+  expect_equal(ln$group_by("g")$agg(!!!aggs)$drop("g"), expected)
+})

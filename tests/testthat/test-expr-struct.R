@@ -142,3 +142,23 @@ test_that("struct$drop", {
     "`...` must be empty"
   )
 })
+
+test_that("strict cast to Struct requires the same field names in the same order", {
+  df <- pl$DataFrame(s = data.frame(a = 1:2, b = c("x", "y")))
+
+  expect_snapshot(
+    df$select(pl$col("s")$cast(pl$Struct(b = pl$String, a = pl$Int64))),
+    error = TRUE
+  )
+  expect_snapshot(
+    df$cast(s = pl$Struct(a = pl$Int64, b = pl$String, c = pl$Int8)),
+    error = TRUE
+  )
+  # Non-strict casts match fields by name
+  expect_equal(
+    df$select(
+      pl$col("s")$cast(pl$Struct(b = pl$String, c = pl$Int8, a = pl$Int64), strict = FALSE)
+    )$unnest("s"),
+    pl$DataFrame(b = c("x", "y"), c = NA, a = 1:2)$cast(c = pl$Int8, a = pl$Int64)
+  )
+})

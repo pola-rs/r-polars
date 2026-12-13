@@ -698,7 +698,10 @@ expr__sum <- function() {
 #' @param dtype DataType or DataTypeExpr to cast to. A DataTypeExpr can refer
 #' to the dtype of another expression.
 #' @param strict If `TRUE` (default), an error will be thrown if cast failed at
-#' resolve time.
+#' resolve time. For a cast to a Struct type, a strict cast requires the output
+#' fields to have the same names as the input fields, in the same order. With
+#' `strict = FALSE`, fields are matched by name: output fields missing from the
+#' input become null, and extra input fields are dropped.
 #' @param wrap_numerical If `TRUE`, numeric casts wrap overflowing values
 #' instead of marking the cast as invalid.
 #'

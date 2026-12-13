@@ -13,7 +13,10 @@ to the dtype of another expression.}
 \item{...}{These dots are for future extensions and must be empty.}
 
 \item{strict}{If \code{TRUE} (default), an error will be thrown if cast failed at
-resolve time.}
+resolve time. For a cast to a Struct type, a strict cast requires the output
+fields to have the same names as the input fields, in the same order. With
+\code{strict = FALSE}, fields are matched by name: output fields missing from the
+input become null, and extra input fields are dropped.}
 
 \item{wrap_numerical}{If \code{TRUE}, numeric casts wrap overflowing values
 instead of marking the cast as invalid.}

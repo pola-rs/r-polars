@@ -19,7 +19,9 @@ any null value in the input will lead to a null output.}
 A polars \link{expression}
 }
 \description{
-Compute the sum horizontally across columns
+The output data type is the same as that of \code{\link[=expr__sum]{$sum()}}:
+Int8, Int16, UInt8, and UInt16 are summed as Int64 to prevent overflow,
+and Boolean as UInt32.
 }
 \examples{
 df <- pl$DataFrame(

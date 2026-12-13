@@ -55,6 +55,25 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
 
 ### Other changes
 
+- Some behavior changes from Python Polars 2.2.0 not listed above may change
+  the results or output types of existing code (#1924):
+  - `pl$sum_horizontal()` returns the same data type as `$sum()`: Int8,
+    Int16, UInt8, and UInt16 columns are now summed as Int64 instead of
+    keeping their type (which could overflow). `pl$mean_horizontal()` no
+    longer overflows for these types either.
+  - A strict cast (the default) of a Struct expression to a Struct type
+    now requires the same field names in the same order, as for Series.
+    Casts that add or reorder fields now raise an error; use
+    `strict = FALSE` to match fields by name.
+  - `$median()` of DataFrames and LazyFrames returns values instead of nulls
+    for Decimal columns. `$sum()` of Date, Datetime, Time, Categorical, and
+    Enum raises an error in all contexts (e.g. also in `$group_by()`).
+  - `$min()`, `$max()`, `$arg_min()`, `$arg_max()`, `$min_by()`, and
+    `$max_by()` on nested types (List, Array, Struct) return values instead
+    of nulls in some contexts, and order nulls consistently.
+  - `$quantile()` returns null for a null quantile, supports Boolean
+    columns, and checks the quantile consistently (e.g. values outside
+    `[0, 1]` and non-numeric quantiles raise an error in all contexts).
 - S7 >= 1.0.0 is now required (#1917).
 
 ## polars 2.1.0

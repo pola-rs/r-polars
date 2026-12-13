@@ -1080,3 +1080,42 @@
       Caused by error:
       ! Argument `allow_empty` must be logical, not double
 
+# aggregations are consistent across dtypes and contexts
+
+    Code
+      df$select(pl$col("x")$quantile(1.5))
+    Condition
+      Error in `df$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! `quantile` should be between 0.0 and 1.0, got 1.5
+      
+      This error occurred in the following expression:
+      	col("x").quantile([1.5])
+
+---
+
+    Code
+      dates$group_by("g")$agg(pl$col("d")$sum())
+    Condition
+      Error:
+      ! Evaluation failed in `$agg()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! `sum` operation not supported for dtype `date`
+      
+      Resolved plan until failure:
+      
+      	---> FAILED HERE RESOLVING 'group_by' <---
+      DF ["g", "d"]; PROJECT */2 COLUMNS
+      
+      This error occurred in the following expression:
+      	col("d").sum()
+      
+      
+      This error occurred with the following context stack:
+      	[1] 'group_by'
+

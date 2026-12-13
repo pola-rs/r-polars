@@ -12,7 +12,8 @@ all columns will be cast, or a list where the names are column names and the
 values are the datatypes to convert to.}
 
 \item{.strict}{If \code{TRUE} (default), throw an error if a cast could not be
-done (for instance, due to an overflow). Otherwise, return \code{null}.}
+done (for instance, due to an overflow). Otherwise, return \code{null}.
+See \code{\link[=expr__cast]{<Expr>$cast()}} for casts to a Struct type.}
 }
 \value{
 A LazyFrame
