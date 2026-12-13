@@ -165,6 +165,11 @@ impl PlRLazyFrame {
 
             // Check cancellation BEFORE converting errors.
             if cancelled.load(Ordering::Acquire) {
+                // An R error raised in a user function takes precedence, so
+                // that the interrupted unwinding is resumed.
+                if let Err(e @ savvy::Error::Aborted(_)) = concurrent_result {
+                    return Err(e);
+                }
                 drop(concurrent_result);
                 // savvy::unwind_protect converts the R longjmp to a Rust Err so Rust
                 // destructors run normally; savvy's entry point re-raises via R_ContinueUnwind.
