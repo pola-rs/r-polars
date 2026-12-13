@@ -6,9 +6,11 @@ This is an update that corresponds to Python Polars 2.2.0.
 
 ### Breaking changes
 
-Python Polars 2.2.0 includes some breaking changes. Where possible, affected
-functions signal a warning of class `polars_2_2_0_breaking_change_warning`
-(see `?polars_warnings`).
+This release brings over the following breaking changes introduced in Python
+Polars 2.2.0. Since they may affect existing code, affected functions signal a
+dedicated warning of class `polars_2_2_0_breaking_change_warning` where the
+results would silently change (see `?polars_warnings`). The other changes
+raise an error instead.
 
 - `<expr>$str$find()` and `<expr>$str$find_many()` now return character
   offsets (in Unicode code points) instead of byte offsets, so that the
