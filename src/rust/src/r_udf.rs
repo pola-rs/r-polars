@@ -10,9 +10,10 @@ use savvy::{
 use state::InitCell;
 use std::collections::HashMap;
 use std::sync::{
-    Arc, LazyLock, Mutex, MutexGuard, RwLock,
+    Arc, LazyLock, Mutex, MutexGuard, OnceLock, RwLock,
     atomic::{AtomicU64, Ordering},
 };
+use std::thread::ThreadId;
 
 // R functions passed to Rust must be protected from the R garbage collector
 // as long as any query plan uses them. Query plans are cloned and dropped on
@@ -23,8 +24,10 @@ use std::sync::{
 //   registered, and is kept in `REGISTRY`.
 // - `RUdf` only holds a reference-counted handle with the registry id, so it
 //   can be cloned and dropped on any thread without calling R APIs.
-// - When the last handle is dropped, its id is queued in `PENDING_RELEASES`.
-//   The queued functions are released on the R main thread by
+// - When the last handle is dropped on the R main thread (e.g. by the
+//   finalizer of an R object), the function is released immediately.
+//   When it is dropped on another thread, its id is queued in
+//   `PENDING_RELEASES`, and the function is released on the R main thread by
 //   `release_pending_r_udfs()`, which is called when a new function is
 //   registered and after a query has been collected.
 
@@ -42,6 +45,12 @@ static REGISTRY: LazyLock<Mutex<HashMap<u64, PreservedFunction>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 static PENDING_RELEASES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+// The R main thread, recorded when the first function is registered.
+static R_MAIN_THREAD: OnceLock<ThreadId> = OnceLock::new();
+
+fn is_r_main_thread() -> bool {
+    R_MAIN_THREAD.get() == Some(&std::thread::current().id())
+}
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
@@ -53,6 +62,11 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Must be called on the R main thread.
 pub fn release_pending_r_udfs() {
     let ids = std::mem::take(&mut *lock(&PENDING_RELEASES));
+    release_r_udfs(&ids);
+}
+
+/// Must be called on the R main thread.
+fn release_r_udfs(ids: &[u64]) {
     if ids.is_empty() {
         return;
     }
@@ -71,8 +85,14 @@ struct RUdfHandle {
 
 impl Drop for RUdfHandle {
     fn drop(&mut self) {
-        // May run on any thread: only queue the release.
-        lock(&PENDING_RELEASES).push(self.id);
+        // R APIs must not be called on other threads: queue the release.
+        // Releasing does not allocate R objects, so it is safe to do it in
+        // finalizers of R objects.
+        if is_r_main_thread() {
+            release_r_udfs(&[self.id]);
+        } else {
+            lock(&PENDING_RELEASES).push(self.id);
+        }
     }
 }
 
@@ -84,6 +104,7 @@ pub struct RUdf {
 impl RUdf {
     /// Register an R function. Must be called on the R main thread.
     pub fn new(function: FunctionSexp) -> Self {
+        R_MAIN_THREAD.get_or_init(|| std::thread::current().id());
         release_pending_r_udfs();
         let function = function.inner();
         let token = insert_to_preserved_list(function);
@@ -140,8 +161,9 @@ impl RUdfSignature {
                 let r_udf = r_udf.function()?;
                 let mut args = FunctionArgs::new();
                 args.add("series", <PlRSeries>::from(series))?;
-                let res = <Sexp>::from(r_udf.call(args)?);
-                let s = match res.into_typed() {
+                // Keep `result` alive to protect the returned object.
+                let result = r_udf.call(args)?;
+                let s = match Sexp(result.inner()).into_typed() {
                     TypedSexp::Environment(env) => <&PlRSeries>::from(env).series.clone(),
                     _ => {
                         return Err("Expected a Series".into());
@@ -153,7 +175,8 @@ impl RUdfSignature {
                 let r_udf = r_udf.function()?;
                 let mut args = FunctionArgs::new();
                 args.add("idx", idx)?;
-                let res: StringSexp = <Sexp>::from(r_udf.call(args)?).try_into()?;
+                let result = r_udf.call(args)?;
+                let res: StringSexp = Sexp(result.inner()).try_into()?;
                 let out: String = res.iter().next().ok_or("Expected a string")?.into();
                 Ok(RUdfReturn::String(out))
             }
@@ -161,7 +184,8 @@ impl RUdfSignature {
                 let r_udf = r_udf.function()?;
                 let mut args = FunctionArgs::new();
                 args.add("df", <PlRDataFrame>::from(df))?;
-                let res: LogicalSexp = <Sexp>::from(r_udf.call(args)?).try_into()?;
+                let result = r_udf.call(args)?;
+                let res: LogicalSexp = Sexp(result.inner()).try_into()?;
                 let out: bool = res.iter().next().ok_or("Expected a bool")?;
                 Ok(RUdfReturn::Bool(out))
             }
