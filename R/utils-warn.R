@@ -197,7 +197,10 @@ warn_str_find_offsets <- function() {
   warn_breaking_change_2_2_0(
     c(
       sprintf(
-        "%s and %s now return zero-based character offsets (in Unicode code points) instead of byte offsets.",
+        paste(
+          "%s and %s now return zero-based character offsets",
+          "(in Unicode code points) instead of byte offsets."
+        ),
         format_code("$str$find()"),
         format_code("$str$find_many()")
       ),
