@@ -11,7 +11,9 @@
 new_tracked_function <- function(body, state) {
   env <- new.env(parent = globalenv())
   state$collected <- FALSE
-  reg.finalizer(env, function(e) state$collected <- TRUE)
+  reg.finalizer(env, function(e) {
+    state$collected <- TRUE
+  })
   environment(body) <- env
   body
 }
@@ -50,10 +52,10 @@ patrick::with_parameters_test_that(
     expect_false(state$collected)
 
     # The function is released when no plan uses it anymore.
-    # Releases are queued and done on the next registration or collection.
+    # The first GC drops the plan, which releases the function,
+    # and the second one collects it.
     rm(derived)
     gc()
-    invisible(pl$col("a")$map_batches(identity))
     gc()
     expect_true(state$collected)
   },
@@ -64,7 +66,7 @@ test_that("errors in R functions do not leave threads waiting for replies", {
   df <- as_polars_df(
     as.data.frame(setNames(replicate(8, as.numeric(1:100), simplify = FALSE), paste0("c", 1:8)))
   )
-  failing <- df$lazy()$select(pl$all()$map_batches(\(s) stop("boom")))
+  failing <- df$lazy()$select(pl$all()$map_batches(\(s) stop("boom", call. = FALSE)))
   count_threads <- function() length(list.files("/proc/self/task"))
 
   # Warm up the thread pool
@@ -81,4 +83,21 @@ test_that("errors in R functions do not leave threads waiting for replies", {
   if (!is.null(n_threads)) {
     expect_lte(count_threads(), n_threads)
   }
+})
+
+test_that("errors in R functions are propagated with their classes", {
+  lf <- as_polars_lf(mtcars)
+  expect_error(
+    lf$select(
+      pl$col("mpg")$map_batches(\(s) rlang::abort("boom", class = "my_udf_error"))
+    )$collect(),
+    class = "my_udf_error"
+  )
+  expect_error(
+    lf$lazy_sink_batches(
+      \(df) rlang::abort("boom", class = "my_udf_error"),
+      chunk_size = 10L
+    )$collect(),
+    class = "my_udf_error"
+  )
 })
