@@ -9,12 +9,6 @@
       ! Evaluation failed in `$collect()`.
       Caused by error in `as_polars_series()`:
       ! a function can't be converted to a polars Series.
-      Error:
-      ! Evaluation failed in `$select()`.
-      Caused by error:
-      ! Evaluation failed in `$collect()`.
-      Caused by error:
-      ! User function raised an error
 
 ---
 
@@ -27,12 +21,6 @@
       ! Evaluation failed in `$collect()`.
       Caused by error in `as_polars_series()`:
       ! the complex number 0+1i can't be converted to a polars Series.
-      Error:
-      ! Evaluation failed in `$select()`.
-      Caused by error:
-      ! Evaluation failed in `$collect()`.
-      Caused by error:
-      ! User function raised an error
 
 # $over() with mapping_strategy
 

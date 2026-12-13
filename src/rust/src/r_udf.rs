@@ -131,7 +131,10 @@ type ThreadComStorage = InitCell<RwLock<Option<ThreadCom<RUdfSignature, RUdfRetu
 pub static CONFIG: ThreadComStorage = InitCell::new();
 
 impl RUdfSignature {
-    pub fn eval(self) -> Result<RUdfReturn, Box<dyn std::error::Error>> {
+    /// Evaluate the R function. Must be called on the R main thread.
+    /// An R error is returned as `savvy::Error::Aborted`, which must be
+    /// propagated to the R session to resume the interrupted unwinding.
+    pub fn eval(self) -> savvy::Result<RUdfReturn> {
         match self {
             Self::SeriesToSeries(r_udf, series) => {
                 let r_udf = r_udf.function()?;

@@ -131,10 +131,10 @@ pub fn concurrent_handler<F, I, R, S, T>(
     f: F,
     i: I,
     conf: &InitCell<RwLock<Option<ThreadCom<S, R>>>>,
-) -> std::result::Result<T, Box<dyn std::error::Error>>
+) -> savvy::Result<T>
 where
     F: FnOnce(ThreadCom<S, R>) -> T + Send + 'static,
-    I: Fn(S) -> std::result::Result<R, Box<dyn std::error::Error>> + Send + 'static,
+    I: Fn(S) -> savvy::Result<R> + Send + 'static,
     R: Send + 'static + std::fmt::Debug,
     S: Send + 'static,
     T: Send + 'static,
@@ -148,6 +148,9 @@ where
     let handle = thread::spawn(move || f(thread_com));
 
     let mut failed = false;
+    // An R error raised while evaluating `i`. It must be returned to the R
+    // session as is, so that the interrupted unwinding is resumed.
+    let mut aborted: Option<savvy::Error> = None;
 
     // serve any request from child threads until all child_phones are dropped or R interrupt
     loop {
@@ -159,7 +162,11 @@ where
                 } else {
                     i(s).map_err(|e| {
                         failed = true;
-                        e.to_string()
+                        let message = e.to_string();
+                        if let savvy::Error::Aborted(_) = e {
+                            aborted.get_or_insert(e);
+                        }
+                        message
                     })
                 };
                 // The requesting thread may have stopped waiting; ignore it.
@@ -179,15 +186,17 @@ where
         }
     }
 
-    let thread_return_value = handle.join().map_err(|err| {
+    let joined = handle.join();
+
+    if failed {
+        return Err(aborted.unwrap_or_else(|| "User function raised an error".into()));
+    }
+
+    let thread_return_value = joined.map_err(|err| {
         format!(
             "A polars sub-thread panicked. See panic msg, which is likely more informative than this error: {err:?}"
         )
     })?;
-
-    if failed {
-        return Err("User function raised an error".into());
-    }
 
     Ok(thread_return_value)
 }
