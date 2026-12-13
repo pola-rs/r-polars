@@ -162,6 +162,8 @@ impl PlRLazyFrame {
                 serve_r,
                 &CONFIG,
             );
+            // Back on the R main thread: release R functions no longer used.
+            crate::r_udf::release_pending_r_udfs();
 
             // Check cancellation BEFORE converting errors.
             if cancelled.load(Ordering::Acquire) {

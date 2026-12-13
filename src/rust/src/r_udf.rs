@@ -2,30 +2,109 @@
 // In the case of Python, it does not exist because there is a special feature in polars-plan.
 
 use crate::{PlRDataFrame, PlRSeries, prelude::*, r_threads::ThreadCom};
-use savvy::{FunctionArgs, FunctionSexp, LogicalSexp, Sexp, StringSexp, TypedSexp};
+use savvy::{
+    FunctionArgs, FunctionSexp, LogicalSexp, Sexp, StringSexp, TypedSexp,
+    ffi::SEXP,
+    protect::{insert_to_preserved_list, release_from_preserved_list},
+};
 use state::InitCell;
-use std::sync::RwLock;
+use std::collections::HashMap;
+use std::sync::{
+    Arc, LazyLock, Mutex, MutexGuard, RwLock,
+    atomic::{AtomicU64, Ordering},
+};
 
-struct UnsafeFunctionSexp(FunctionSexp);
-unsafe impl Send for UnsafeFunctionSexp {}
-unsafe impl Sync for UnsafeFunctionSexp {}
+// R functions passed to Rust must be protected from the R garbage collector
+// as long as any query plan uses them. Query plans are cloned and dropped on
+// Polars worker threads, where calling R APIs is not allowed, so the R objects
+// and the Rust handles are owned separately:
+//
+// - The R function is protected once, on the R main thread, when it is
+//   registered, and is kept in `REGISTRY`.
+// - `RUdf` only holds a reference-counted handle with the registry id, so it
+//   can be cloned and dropped on any thread without calling R APIs.
+// - When the last handle is dropped, its id is queued in `PENDING_RELEASES`.
+//   The queued functions are released on the R main thread by
+//   `release_pending_r_udfs()`, which is called when a new function is
+//   registered and after a query has been collected.
 
-impl Clone for UnsafeFunctionSexp {
-    fn clone(&self) -> Self {
-        Self(FunctionSexp(self.0.inner()))
+/// A protected R function. Only used on the R main thread.
+struct PreservedFunction {
+    function: SEXP,
+    token: SEXP,
+}
+
+// SAFETY: the SEXPs are only accessed on the R main thread; other threads only
+// move the registry entries around while holding the lock.
+unsafe impl Send for PreservedFunction {}
+
+static REGISTRY: LazyLock<Mutex<HashMap<u64, PreservedFunction>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+static PENDING_RELEASES: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Release the R functions that are no longer used by any query plan.
+/// Must be called on the R main thread.
+pub fn release_pending_r_udfs() {
+    let ids = std::mem::take(&mut *lock(&PENDING_RELEASES));
+    if ids.is_empty() {
+        return;
+    }
+    let released: Vec<PreservedFunction> = {
+        let mut registry = lock(&REGISTRY);
+        ids.iter().filter_map(|id| registry.remove(id)).collect()
+    };
+    for preserved in released {
+        release_from_preserved_list(preserved.token);
+    }
+}
+
+struct RUdfHandle {
+    id: u64,
+}
+
+impl Drop for RUdfHandle {
+    fn drop(&mut self) {
+        // May run on any thread: only queue the release.
+        lock(&PENDING_RELEASES).push(self.id);
     }
 }
 
 #[derive(Clone)]
 pub struct RUdf {
-    function: UnsafeFunctionSexp,
+    handle: Arc<RUdfHandle>,
 }
 
 impl RUdf {
+    /// Register an R function. Must be called on the R main thread.
     pub fn new(function: FunctionSexp) -> Self {
+        release_pending_r_udfs();
+        let function = function.inner();
+        let token = insert_to_preserved_list(function);
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        lock(&REGISTRY).insert(id, PreservedFunction { function, token });
         Self {
-            function: UnsafeFunctionSexp(function),
+            handle: Arc::new(RUdfHandle { id }),
         }
+    }
+
+    /// Get the R function. Must be called on the R main thread.
+    fn function(&self) -> Result<FunctionSexp, String> {
+        // Do not hold the lock while calling the function, which may register
+        // or release other functions.
+        let function = lock(&REGISTRY)
+            .get(&self.handle.id)
+            .map(|preserved| preserved.function)
+            .ok_or_else(|| {
+                "internal error: the R function has already been released".to_string()
+            })?;
+        Ok(FunctionSexp(function))
     }
 }
 
@@ -55,10 +134,10 @@ impl RUdfSignature {
     pub fn eval(self) -> Result<RUdfReturn, Box<dyn std::error::Error>> {
         match self {
             Self::SeriesToSeries(r_udf, series) => {
-                let r_udf = r_udf.function;
+                let r_udf = r_udf.function()?;
                 let mut args = FunctionArgs::new();
                 args.add("series", <PlRSeries>::from(series))?;
-                let res = <Sexp>::from(r_udf.0.call(args)?);
+                let res = <Sexp>::from(r_udf.call(args)?);
                 let s = match res.into_typed() {
                     TypedSexp::Environment(env) => <&PlRSeries>::from(env).series.clone(),
                     _ => {
@@ -68,18 +147,18 @@ impl RUdfSignature {
                 Ok(RUdfReturn::Series(s))
             }
             Self::Int32ToString(r_udf, idx) => {
-                let r_udf = r_udf.function;
+                let r_udf = r_udf.function()?;
                 let mut args = FunctionArgs::new();
                 args.add("idx", idx)?;
-                let res: StringSexp = <Sexp>::from(r_udf.0.call(args)?).try_into()?;
+                let res: StringSexp = <Sexp>::from(r_udf.call(args)?).try_into()?;
                 let out: String = res.iter().next().ok_or("Expected a string")?.into();
                 Ok(RUdfReturn::String(out))
             }
             Self::DataFrameToBool(r_udf, df) => {
-                let r_udf = r_udf.function;
+                let r_udf = r_udf.function()?;
                 let mut args = FunctionArgs::new();
                 args.add("df", <PlRDataFrame>::from(df))?;
-                let res: LogicalSexp = <Sexp>::from(r_udf.0.call(args)?).try_into()?;
+                let res: LogicalSexp = <Sexp>::from(r_udf.call(args)?).try_into()?;
                 let out: bool = res.iter().next().ok_or("Expected a bool")?;
                 Ok(RUdfReturn::Bool(out))
             }

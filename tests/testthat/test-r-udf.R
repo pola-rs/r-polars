@@ -48,6 +48,14 @@ patrick::with_parameters_test_that(
     expect_equal(derived$collect(), case$expected())
     expect_equal(derived$collect(), case$expected())
     expect_false(state$collected)
+
+    # The function is released when no plan uses it anymore.
+    # Releases are queued and done on the next registration or collection.
+    rm(derived)
+    gc()
+    invisible(pl$col("a")$map_batches(identity))
+    gc()
+    expect_true(state$collected)
   },
   kind = names(udf_cases)
 )
