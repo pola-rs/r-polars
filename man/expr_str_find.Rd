@@ -28,13 +28,18 @@ Note that the number of code points can differ from the number of
 user-perceived characters (grapheme clusters); for example, "é" written as
 "e" followed by a combining acute accent (U+0301) is 2 code points.
 If the pattern is not found, returns \code{null}.
-}
-\details{
+
 Before polars 2.2.0, this method returned byte offsets (in UTF-8).
 To get byte offsets of a literal substring, cast the values to Binary and
 use \code{\link[=expr_bin_find]{$bin$find()}}. Note that \verb{$bin$find()} only supports
 literal patterns; there is no direct replacement for byte offsets of
 regular expression matches.
+}
+\details{
+To modify regular expression behaviour (such as case-sensitivity)
+with flags, use the inline \code{(?iLmsuxU)} syntax. See the regex crate’s section
+on \href{https://docs.rs/regex/latest/regex/#grouping-and-flags}{grouping and flags}
+for additional information about the use of inline expression modifiers.
 }
 \examples{
 pl$DataFrame(s = c("AAA", "aAa", "aaa"))$with_columns(

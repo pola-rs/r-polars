@@ -1197,6 +1197,7 @@ expr_str_extract_groups <- function(pattern) {
 
 #' Return the index position of the first substring matching a pattern
 #'
+#' @description
 #' The returned offset is zero-based and counted in Unicode code points
 #' (characters), the same unit as [`$str$slice()`][expr_str_slice].
 #' Note that the number of code points can differ from the number of
