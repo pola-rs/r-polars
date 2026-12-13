@@ -10,28 +10,32 @@ Python Polars 2.2.0 includes some breaking changes. Where possible, affected
 functions signal a warning of class `polars_2_2_0_breaking_change_warning`
 (see `?polars_warnings`).
 
-- `<expr>$str$find()` and `<expr>$str$find_many()` now return zero-based
-  character offsets (in Unicode code points) instead of byte offsets, so that
-  the results can be used with `$str$slice()`. Note that the number of code
-  points can differ from the number of user-perceived characters (grapheme
-  clusters). To get byte offsets of literal substrings, cast the values to
-  Binary and use the new `<expr>$bin$find()` and `<expr>$bin$find_many()`.
-  These support literal patterns only; there is no direct replacement for
-  byte offsets of regular expression matches, which `$str$find()` supports
-  by default (`literal = FALSE`) (#1924).
-- Arguments that must be a single value (e.g. the offset and length of
-  `$head()`, `$tail()` and `$slice()`, `k` of `$top_k()` and `$bottom_k()`,
-  `n` of `$sample()`, the quantile of `$quantile()`, the index of `$get()`,
-  `patterns` and `replace_with` of `<expr>$str$contains_any()` and
-  `<expr>$str$replace_many()`, `element` of `<expr>$list$count_matches()` and
-  `<expr>$arr$count_matches()`) are now checked when the query is planned.
-  Expressions that are not scalars (e.g. `pl$col("n")$head(1)`, or a List
-  column in a one-row DataFrame) raise an error even when they return one
-  row. Make them explicitly scalar with `$first()` or `$item()`, or with
-  `$implode()` to use all values of a column as one list
-  (e.g. `pl$col("x")$str$contains_any(pl$col("patterns")$first())`).
-  Length-1 R vectors and Series are still converted to scalar literals as
-  before (#1924).
+- `<expr>$str$find()` and `<expr>$str$find_many()` now return character
+  offsets (in Unicode code points) instead of byte offsets, so that the
+  results can be used with `$str$slice()` (#1924).
+  - Offsets are zero-based. Note that the number of code points can differ
+    from the number of user-perceived characters (grapheme clusters).
+  - To get byte offsets of literal patterns, cast the values to Binary and
+    use the new `<expr>$bin$find()` or `<expr>$bin$find_many()`.
+  - There is no direct replacement for byte offsets of regular expression
+    matches, which `$str$find()` searches by default (`literal = FALSE`).
+- The following arguments must be scalars, which is now checked when the
+  query is planned (#1924). Expressions that are not scalars (e.g.
+  `pl$col("n")$head(1)`, or a List column in a one-row DataFrame) raise an
+  error even if they return one row. Make them explicitly scalar with
+  `$first()` or `$item()`, or with `$implode()` to use all values of a column
+  as one list (e.g.
+  `pl$col("x")$str$contains_any(pl$col("patterns")$first())`). Length-1 R
+  vectors and Series are still converted to scalar literals as before.
+  - `n` of `$head()` and `$tail()`, and `offset` and `length` of `$slice()`
+  - `k` of `$top_k()`, `$bottom_k()`, `$top_k_by()`, and `$bottom_k_by()`
+  - `n` and `fraction` of `$sample()`
+  - `quantile` of `$quantile()`
+  - `index` of `$get()`
+  - `patterns` and `replace_with` of `<expr>$str$contains_any()` and
+    `<expr>$str$replace_many()`
+  - `element` of `<expr>$list$count_matches()` and
+    `<expr>$arr$count_matches()`
 
 ### New features
 
@@ -58,7 +62,7 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
 ### Other changes
 
 - Some behavior changes from Python Polars 2.2.0 not listed above may change
-  the results or output types of existing code (#1924):
+  the results or output types of existing code (#1924).
   - `pl$sum_horizontal()` returns the same data type as `$sum()`: Int8,
     Int16, UInt8, and UInt16 columns are now summed as Int64 instead of
     keeping their type (which could overflow). `pl$mean_horizontal()` no
@@ -68,22 +72,26 @@ functions signal a warning of class `polars_2_2_0_breaking_change_warning`
     Casts that add or reorder fields now raise an error; use
     `strict = FALSE` to match fields by name.
   - `$median()` of DataFrames and LazyFrames returns values instead of nulls
-    for Decimal columns. `$sum()` of Date, Datetime, Time, Categorical, and
-    Enum raises an error in all contexts (e.g. also in `$group_by()`).
+    for Decimal columns.
+  - `$sum()` of Date, Datetime, Time, Categorical, and Enum raises an error
+    in all contexts (e.g. also in `$group_by()`).
   - `$min()`, `$max()`, `$arg_min()`, `$arg_max()`, `$min_by()`, and
     `$max_by()` on nested types (List, Array, Struct) return values instead
     of nulls in some contexts, and order nulls consistently.
   - `$quantile()` returns null for a null quantile, supports Boolean
-    columns, and checks the quantile consistently (e.g. values outside
-    `[0, 1]` and non-numeric quantiles raise an error in all contexts).
-- In the experimental `SQLContext`, SQL `DELETE` statements now change the
-  registered table, so later queries in the same context see the deleted rows
-  removed. The R objects originally registered are not modified (#1924).
-- In SQL queries (the experimental `SQLContext` and `<lazyframe>$sql()`),
-  `LENGTH()`, `OCTET_LENGTH()`, `POSITION()`, `STRPOS()`, and date part
-  functions such as `EXTRACT()` and `DATE_PART()` now return Int64 (previously
-  UInt32, or Int32/Int8 for date parts). `STRPOS()` and `POSITION()` return
-  null instead of 0 for null input (#1924).
+    columns, and checks the quantile consistently: values outside `[0, 1]`
+    and non-numeric quantiles raise an error in all contexts.
+- Changes to SQL queries in the experimental `SQLContext` and
+  `<lazyframe>$sql()` (#1924).
+  - `DELETE` statements now change the table registered in a `SQLContext`,
+    so later queries in the same context see the deleted rows removed. The
+    R objects originally registered are not modified.
+  - The following functions now return Int64 (previously UInt32, or
+    Int32/Int8 for date parts):
+    - `LENGTH()` and `OCTET_LENGTH()`
+    - `POSITION()` and `STRPOS()`
+    - Date part functions such as `EXTRACT()` and `DATE_PART()`
+  - `POSITION()` and `STRPOS()` return null instead of 0 for null input.
 - S7 >= 1.0.0 is now required (#1917).
 
 ## polars 2.1.0
