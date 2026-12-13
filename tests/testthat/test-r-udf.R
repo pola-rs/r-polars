@@ -64,7 +64,7 @@ test_that("errors in R functions do not leave threads waiting for replies", {
   n_threads <- if (dir.exists("/proc/self/task")) count_threads()
 
   for (i in 1:10) {
-    expect_error(failing$collect())
+    expect_s3_class(tryCatch(failing$collect(), error = identity), "error")
   }
   expect_equal(
     df$lazy()$select(pl$all()$map_batches(\(s) s * 2))$collect(),
