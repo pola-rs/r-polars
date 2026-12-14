@@ -2,6 +2,12 @@
 
 ## polars (development version)
 
+### Bug fixes
+
+- Fixed problems with R functions passed to Polars, e.g.
+  `<expr>$map_batches()` and `<lazyframe>$lazy_sink_batches()`. There is less
+  risk of crashes, and errors raised by these functions are reported better.
+
 ## polars 2.2.0
 
 This is an update that corresponds to Python Polars 2.2.0.

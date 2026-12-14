@@ -115,9 +115,7 @@ impl PlRLazyFrame {
             r_threads::{ThreadCom, concurrent_handler},
             r_udf::{CONFIG, RUdfReturn, RUdfSignature},
         };
-        fn serve_r(
-            udf_sig: RUdfSignature,
-        ) -> std::result::Result<RUdfReturn, Box<dyn std::error::Error>> {
+        fn serve_r(udf_sig: RUdfSignature) -> savvy::Result<RUdfReturn> {
             udf_sig.eval()
         }
 
@@ -162,9 +160,16 @@ impl PlRLazyFrame {
                 serve_r,
                 &CONFIG,
             );
+            // Back on the R main thread: release R functions no longer used.
+            crate::r_udf::release_pending_r_udfs();
 
             // Check cancellation BEFORE converting errors.
             if cancelled.load(Ordering::Acquire) {
+                // An R error raised in a user function takes precedence, so
+                // that the interrupted unwinding is resumed.
+                if let Err(e @ savvy::Error::Aborted(_)) = concurrent_result {
+                    return Err(e);
+                }
                 drop(concurrent_result);
                 // savvy::unwind_protect converts the R longjmp to a Rust Err so Rust
                 // destructors run normally; savvy's entry point re-raises via R_ContinueUnwind.
@@ -182,9 +187,9 @@ impl PlRLazyFrame {
 
             // QueryResult::Multiple is currently unused by Polars (single-query collect
             // always returns Single). This arm mirrors py-polars' handling.
-            let result = concurrent_result
-                .map_err(|e| e.to_string())?
-                .map_err(RPolarsErr::from)?;
+            // An R error raised in a user function is returned as is, so that
+            // savvy resumes the interrupted unwinding.
+            let result = concurrent_result?.map_err(RPolarsErr::from)?;
             let df = match result {
                 QueryResult::Single(df) => df,
                 QueryResult::Multiple(_) => DataFrame::empty(),
