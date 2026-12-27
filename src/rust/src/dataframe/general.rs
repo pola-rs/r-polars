@@ -5,7 +5,7 @@ use savvy::{
     ListSexp, NumericScalar, OwnedIntegerSexp, OwnedListSexp, Result, Sexp, StringSexp, TypedSexp,
     savvy,
 };
-use std::{cmp::Ordering, hash::BuildHasher};
+use std::cmp::Ordering;
 
 #[savvy]
 impl PlRDataFrame {
@@ -104,10 +104,11 @@ impl PlRDataFrame {
             .map(<Wrap<usize>>::try_from)
             .transpose()?
             .map(|w| w.0);
-        Ok(self
-            .df
-            .slice(offset, length.unwrap_or_else(|| self.df.height()))
-            .into())
+        Ok(match Slice::new(offset, length) {
+            Some(slice) => self.df.slice(slice),
+            None => self.df.clone(),
+        }
+        .into())
     }
 
     pub fn head(&self, n: NumericScalar) -> Result<Self> {
@@ -316,7 +317,7 @@ impl PlRDataFrame {
         &self,
         n: &PlRSeries,
         with_replacement: bool,
-        shuffle: bool,
+        shuffle: Option<bool>,
         seed: Option<NumericScalar>,
     ) -> Result<Self> {
         let seed = match seed {
@@ -334,7 +335,7 @@ impl PlRDataFrame {
         &self,
         frac: &PlRSeries,
         with_replacement: bool,
-        shuffle: bool,
+        shuffle: Option<bool>,
         seed: Option<NumericScalar>,
     ) -> Result<Self> {
         let seed = match seed {
@@ -348,18 +349,8 @@ impl PlRDataFrame {
             .into())
     }
 
-    pub fn hash_rows(
-        &mut self,
-        seed: NumericScalar,
-        seed_1: NumericScalar,
-        seed_2: NumericScalar,
-        seed_3: NumericScalar,
-    ) -> Result<PlRSeries> {
-        let k0 = <Wrap<u64>>::try_from(seed)?.0;
-        let k1 = <Wrap<u64>>::try_from(seed_1)?.0;
-        let k2 = <Wrap<u64>>::try_from(seed_2)?.0;
-        let k3 = <Wrap<u64>>::try_from(seed_3)?.0;
-        let seed = PlFixedStateQuality::default().hash_one((k0, k1, k2, k3));
+    pub fn hash_rows(&mut self, seed: NumericScalar) -> Result<PlRSeries> {
+        let seed = <Wrap<u64>>::try_from(seed)?.0;
         let hb = PlSeedableRandomStateQuality::seed_from_u64(seed);
         let series = self
             .df

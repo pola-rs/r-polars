@@ -1,3 +1,20 @@
+# bin$find_many
+
+    Code
+      test$select(pl$col("x")$bin$find_many(patterns, "foo"))
+    Condition
+      Error in `test$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$select()`.
+      Caused by error in `pl$col("x")$bin$find_many()`:
+      ! Evaluation failed in `$find_many()`.
+      Caused by error in `pl$col("x")$bin$find_many()`:
+      ! `...` must be empty.
+      x Problematic argument:
+      * ..1 = "foo"
+      i Did you forget to name an argument?
+
 # bin$encode and bin$decode
 
     Code
@@ -67,4 +84,19 @@
       ! Evaluation failed in `$reinterpret()`.
       Caused by error in `as_polars_dtype_expr()`:
       ! the number 1 can't be converted to a polars datatype expression.
+
+# bin$get()
+
+    Code
+      df$select(pl$col("x")$bin$get(0))
+    Condition
+      Error in `df$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! get index is out of bounds
+      
+      This error occurred in the following expression:
+      	col("x").bin.get([0.0])
 

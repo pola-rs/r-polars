@@ -42,7 +42,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: list.gather operation not supported for dtypes `list[i32]` and `list[f64]`
+      ! list.gather operation not supported for dtypes `list[i32]` and `list[f64]`
+      
+      This error occurred in the following expression:
+      	col("x").list.gather([[1.0]])
 
 ---
 
@@ -55,6 +58,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! lengths don't match: arguments for `list.gather` have different lengths (3 != 2)
+      
+      This error occurred in the following expression:
+      	col("x").list.gather([Series[literal]])
 
 ---
 
@@ -67,6 +73,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! gather indices are out of bounds
+      
+      This error occurred in the following expression:
+      	col("x").list.gather([Series[literal]])
 
 ---
 
@@ -95,7 +104,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `f64` to `u32` failed in column 'literal' for 1 out of 1 values: [-1.0]
+      ! conversion from `f64` to `u32` failed in column 'literal' for 1 out of 1 values: [-1.0]
+      
+      This error occurred in the following expression:
+      	col("a").list.gather_every([-1.0, 0.0])
 
 ---
 
@@ -121,7 +133,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `f64` to `u32` failed in column 'literal' for 1 out of 1 values: [-1.0]
+      ! conversion from `f64` to `u32` failed in column 'literal' for 1 out of 1 values: [-1.0]
+      
+      This error occurred in the following expression:
+      	col("a").list.gather_every([2.0, -1.0])
 
 # join
 
@@ -157,14 +172,14 @@
 # $list$explode() works
 
     Code
-      df$with_columns(pl$col("a")$list$explode())
+      df$with_columns(pl$col("a")$list$explode(empty_as_null = TRUE))
     Condition
       Error in `df$with_columns()`:
       ! Evaluation failed in `$with_columns()`.
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! lengths don't match: unable to add a column of length 6 to a DataFrame of height 2
+      ! lengths don't match: can't broadcast Series 'a' of length 6 to length 2
 
 # $list$sample() works
 
@@ -176,68 +191,17 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! lengths don't match: cannot take a larger sample than the total population when `with_replacement=false`
+      ! fraction must be between 0.0 and 1.0, got: 2
+      
+      This error occurred in the following expression:
+      	col("values").list.sample_fraction([2.0])
 
-# list$to_struct with field = NULL, upper_bound = 1
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
-    Output
-      shape: (3, 1)
-      ┌─────────┐
-      │ field_0 │
-      │ ---     │
-      │ i64     │
-      ╞═════════╡
-      │ 1       │
-      │ 1       │
-      │ 1       │
-      └─────────┘
-
-# list$to_struct with field = function (x) sprintf("field-%s", x + 1), upper_bound = 1
+# list$to_struct with explicit fields = "a"
 
     Code
       pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
-    Output
-      shape: (3, 1)
-      ┌─────────┐
-      │ field-1 │
-      │ ---     │
-      │ i64     │
-      ╞═════════╡
-      │ 1       │
-      │ 1       │
-      │ 1       │
-      └─────────┘
-
-# list$to_struct with field = ~paste0("field-", . + 1), upper_bound = 1
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
-    Output
-      shape: (3, 1)
-      ┌─────────┐
-      │ field-1 │
-      │ ---     │
-      │ i64     │
-      ╞═════════╡
-      │ 1       │
-      │ 1       │
-      │ 1       │
-      └─────────┘
-
-# list$to_struct with field = "a", upper_bound = 1
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
+        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields))$
+        unnest("values")
     Output
       shape: (3, 1)
       ┌─────┐
@@ -250,12 +214,12 @@
       │ 1   │
       └─────┘
 
-# list$to_struct with field = c("a", "b", "c", "d"), upper_bound = 1
+# list$to_struct with explicit fields = c("a", "b", "c", "d")
 
     Code
       pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
+        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields))$
+        unnest("values")
     Output
       shape: (3, 4)
       ┌─────┬──────┬──────┬──────┐
@@ -267,117 +231,6 @@
       │ 1   ┆ 2    ┆ 3    ┆ null │
       │ 1   ┆ null ┆ null ┆ null │
       └─────┴──────┴──────┴──────┘
-
-# list$to_struct with field = NULL, upper_bound = 5
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
-    Output
-      shape: (3, 5)
-      ┌─────────┬─────────┬─────────┬─────────┬─────────┐
-      │ field_0 ┆ field_1 ┆ field_2 ┆ field_3 ┆ field_4 │
-      │ ---     ┆ ---     ┆ ---     ┆ ---     ┆ ---     │
-      │ i64     ┆ i64     ┆ i64     ┆ i64     ┆ i64     │
-      ╞═════════╪═════════╪═════════╪═════════╪═════════╡
-      │ 1       ┆ 2       ┆ null    ┆ null    ┆ null    │
-      │ 1       ┆ 2       ┆ 3       ┆ null    ┆ null    │
-      │ 1       ┆ null    ┆ null    ┆ null    ┆ null    │
-      └─────────┴─────────┴─────────┴─────────┴─────────┘
-
-# list$to_struct with field = function (x) sprintf("field-%s", x + 1), upper_bound = 5
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
-    Output
-      shape: (3, 5)
-      ┌─────────┬─────────┬─────────┬─────────┬─────────┐
-      │ field-1 ┆ field-2 ┆ field-3 ┆ field-4 ┆ field-5 │
-      │ ---     ┆ ---     ┆ ---     ┆ ---     ┆ ---     │
-      │ i64     ┆ i64     ┆ i64     ┆ i64     ┆ i64     │
-      ╞═════════╪═════════╪═════════╪═════════╪═════════╡
-      │ 1       ┆ 2       ┆ null    ┆ null    ┆ null    │
-      │ 1       ┆ 2       ┆ 3       ┆ null    ┆ null    │
-      │ 1       ┆ null    ┆ null    ┆ null    ┆ null    │
-      └─────────┴─────────┴─────────┴─────────┴─────────┘
-
-# list$to_struct with field = ~paste0("field-", . + 1), upper_bound = 5
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
-    Output
-      shape: (3, 5)
-      ┌─────────┬─────────┬─────────┬─────────┬─────────┐
-      │ field-1 ┆ field-2 ┆ field-3 ┆ field-4 ┆ field-5 │
-      │ ---     ┆ ---     ┆ ---     ┆ ---     ┆ ---     │
-      │ i64     ┆ i64     ┆ i64     ┆ i64     ┆ i64     │
-      ╞═════════╪═════════╪═════════╪═════════╪═════════╡
-      │ 1       ┆ 2       ┆ null    ┆ null    ┆ null    │
-      │ 1       ┆ 2       ┆ 3       ┆ null    ┆ null    │
-      │ 1       ┆ null    ┆ null    ┆ null    ┆ null    │
-      └─────────┴─────────┴─────────┴─────────┴─────────┘
-
-# list$to_struct with field = "a", upper_bound = 5
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
-    Output
-      shape: (3, 1)
-      ┌─────┐
-      │ a   │
-      │ --- │
-      │ i64 │
-      ╞═════╡
-      │ 1   │
-      │ 1   │
-      │ 1   │
-      └─────┘
-
-# list$to_struct with field = c("a", "b", "c", "d"), upper_bound = 5
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 2, 3), c(1)), .schema_overrides = list(
-        values = pl$List(pl$Int64)))$select(pl$col("values")$list$to_struct(fields = fields,
-        upper_bound = upper_bound))$unnest("values")
-    Output
-      shape: (3, 4)
-      ┌─────┬──────┬──────┬──────┐
-      │ a   ┆ b    ┆ c    ┆ d    │
-      │ --- ┆ ---  ┆ ---  ┆ ---  │
-      │ i64 ┆ i64  ┆ i64  ┆ i64  │
-      ╞═════╪══════╪══════╪══════╡
-      │ 1   ┆ 2    ┆ null ┆ null │
-      │ 1   ┆ 2    ┆ 3    ┆ null │
-      │ 1   ┆ null ┆ null ┆ null │
-      └─────┴──────┴──────┴──────┘
-
-# list$to_struct's deprecated argument
-
-    Code
-      pl$col("foo")$list$to_struct("foo", fields = "a")
-    Condition <lifecycle_warning_deprecated>
-      Warning:
-      ! `<expr>$list$to_struct()` with `n_field_strategy` is deprecated and has no effect on execution.
-    Output
-      col("foo").list.to_struct()
-
----
-
-    Code
-      pl$col("foo")$list$to_struct()
-    Condition <lifecycle_warning_deprecated>
-      Warning:
-      ! `<expr>$list$to_struct()` without `upper_bound` is deprecated, automatically setting `upper_bound = 1L`.
-      i Either modify `fields` to be a vector or specify `upper_bound` to suppress this warning.
-    Output
-      col("foo").list.to_struct()
 
 # list$agg() works
 

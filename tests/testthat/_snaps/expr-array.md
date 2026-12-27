@@ -32,6 +32,21 @@
       * ..1 = TRUE
       i Did you forget to name an argument?
 
+# arr$get
+
+    Code
+      df$select(pl$col("a")$arr$get(10, null_on_oob = FALSE))
+    Condition
+      Error in `df$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! get index is out of bounds
+      
+      This error occurred in the following expression:
+      	col("a").arr.get([10.0])
+
 # join
 
     Code
@@ -88,96 +103,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! cannot compare string with numeric type (i64)
-
-# arr$to_struct with fields = NULL
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 1), c(2, 2)), .schema_overrides = list(
-        values = pl$Array(pl$Int64, 2)))$select(pl$col("values")$arr$to_struct(
-        fields = fields))$unnest("values")
-    Output
-      shape: (3, 2)
-      ┌─────────┬─────────┐
-      │ field_0 ┆ field_1 │
-      │ ---     ┆ ---     │
-      │ i64     ┆ i64     │
-      ╞═════════╪═════════╡
-      │ 1       ┆ 2       │
-      │ 1       ┆ 1       │
-      │ 2       ┆ 2       │
-      └─────────┴─────────┘
-
-# arr$to_struct with fields = "a"
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 1), c(2, 2)), .schema_overrides = list(
-        values = pl$Array(pl$Int64, 2)))$select(pl$col("values")$arr$to_struct(
-        fields = fields))$unnest("values")
-    Output
-      shape: (3, 1)
-      ┌─────┐
-      │ a   │
-      │ --- │
-      │ i64 │
-      ╞═════╡
-      │ 1   │
-      │ 1   │
-      │ 2   │
-      └─────┘
-
-# arr$to_struct with fields = c("a", "b", "c", "d")
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 1), c(2, 2)), .schema_overrides = list(
-        values = pl$Array(pl$Int64, 2)))$select(pl$col("values")$arr$to_struct(
-        fields = fields))$unnest("values")
-    Output
-      shape: (3, 2)
-      ┌─────┬─────┐
-      │ a   ┆ b   │
-      │ --- ┆ --- │
-      │ i64 ┆ i64 │
-      ╞═════╪═════╡
-      │ 1   ┆ 2   │
-      │ 1   ┆ 1   │
-      │ 2   ┆ 2   │
-      └─────┴─────┘
-
-# arr$to_struct with fields = function (x) sprintf("field_%s", x)
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 1), c(2, 2)), .schema_overrides = list(
-        values = pl$Array(pl$Int64, 2)))$select(pl$col("values")$arr$to_struct(
-        fields = fields))$unnest("values")
-    Output
-      shape: (3, 2)
-      ┌─────────┬─────────┐
-      │ field_0 ┆ field_1 │
-      │ ---     ┆ ---     │
-      │ i64     ┆ i64     │
-      ╞═════════╪═════════╡
-      │ 1       ┆ 2       │
-      │ 1       ┆ 1       │
-      │ 2       ┆ 2       │
-      └─────────┴─────────┘
-
-# arr$to_struct with fields = ~paste0("field_", .)
-
-    Code
-      pl$DataFrame(values = list(c(1, 2), c(1, 1), c(2, 2)), .schema_overrides = list(
-        values = pl$Array(pl$Int64, 2)))$select(pl$col("values")$arr$to_struct(
-        fields = fields))$unnest("values")
-    Output
-      shape: (3, 2)
-      ┌─────────┬─────────┐
-      │ field_0 ┆ field_1 │
-      │ ---     ┆ ---     │
-      │ i64     ┆ i64     │
-      ╞═════════╪═════════╡
-      │ 1       ┆ 2       │
-      │ 1       ┆ 1       │
-      │ 2       ┆ 2       │
-      └─────────┴─────────┘
+      
+      This error occurred in the following expression:
+      	col("x").arr.count_matches(["foo"])
 
 # arr$eval()
 
@@ -189,7 +117,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `array.eval` is not allowed with non-length preserving expressions. Enable `as_list` if you want to output a variable amount of items per row.
+      ! `array.eval` is not allowed with non-length preserving expressions. Enable `as_list` if you want to output a variable amount of items per row.
+      
+      This error occurred in the following expression:
+      	col("a").arr.eval(element().unique())
 
 ---
 
@@ -215,7 +146,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `array.eval` is not allowed with non-length preserving expressions. Enable `as_list` if you want to output a variable amount of items per row.
+      ! `array.eval` is not allowed with non-length preserving expressions. Enable `as_list` if you want to output a variable amount of items per row.
+      
+      This error occurred in the following expression:
+      	col("a").arr.eval(element().unique())
 
 # arr$agg() works
 

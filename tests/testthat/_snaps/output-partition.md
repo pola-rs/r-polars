@@ -106,7 +106,7 @@
 
     Code
       as_polars_lf(mtcars)$sink_ipc(pl$PartitionBy(out_max_size_max,
-        max_rows_per_file = 2^64 - 1), mkdir = TRUE)
+        max_rows_per_file = 2^64 - 1), compression = "zstd", mkdir = TRUE)
     Condition
       Error in `as_polars_lf(mtcars)$sink_ipc()`:
       ! Evaluation failed in `$sink_ipc()`.
@@ -115,56 +115,71 @@
       Caused by error:
       ! 1.8446744073709552e19 is out of range that can be safely converted to u32
 
-# deprecated partition functions work sink_ipc
+# only PartitionBy objects of the polars package are accepted as the sink target
 
     Code
-      partition_by_key <- pl$PartitionByKey(out_by_key, by = c("am", "cyl"))
+      lf$sink_parquet(unnamed_pkg_class(out_dir))
     Condition
-      Warning:
-      ! <PartitionByKey> is deprecated as of polars 1.8.0.
-      i Use <PartitionBy> instead.
+      Error in `lf$sink_parquet()`:
+      ! Evaluation failed in `$sink_parquet()`.
+      Caused by error in `self$lazy_sink_parquet()`:
+      ! Evaluation failed in `$lazy_sink_parquet()`.
+      Caused by error in `self$lazy_sink_parquet()`:
+      ! `path` must be a string or a polars_partitioning_scheme, got: a <PartitionBy> object
 
 ---
 
     Code
-      list.files(out_by_key, recursive = TRUE)
-    Output
-      [1] "am=0.0/cyl=4.0/00000000.ipc" "am=0.0/cyl=6.0/00000000.ipc"
-      [3] "am=0.0/cyl=8.0/00000000.ipc" "am=1.0/cyl=4.0/00000000.ipc"
-      [5] "am=1.0/cyl=6.0/00000000.ipc" "am=1.0/cyl=8.0/00000000.ipc"
-
----
-
-    Code
-      partition_max_size <- pl$PartitionMaxSize(out_max_size, max_size = 5)
+      lf$sink_parquet(other_pkg_class(out_dir))
     Condition
-      Warning:
-      ! <PartitionMaxSize> is deprecated as of polars 1.8.0.
-      i Use <PartitionBy> instead.
+      Error in `lf$sink_parquet()`:
+      ! Evaluation failed in `$sink_parquet()`.
+      Caused by error in `self$lazy_sink_parquet()`:
+      ! Evaluation failed in `$lazy_sink_parquet()`.
+      Caused by error in `self$lazy_sink_parquet()`:
+      ! `path` must be a string or a polars_partitioning_scheme, got: a <otherpkg::PartitionBy> object
 
 ---
 
     Code
-      list.files(out_max_size, recursive = TRUE)
-    Output
-      [1] "00000000.ipc" "00000001.ipc" "00000002.ipc" "00000003.ipc" "00000004.ipc"
-      [6] "00000005.ipc" "00000006.ipc"
-
----
-
-    Code
-      partition_parted <- pl$PartitionParted(out_parted, by = c("am", "cyl"))
+      lf$sink_parquet(other_name_class(out_dir))
     Condition
-      Warning:
-      ! <PartitionParted> is deprecated as of polars 1.8.0.
-      i Use <PartitionBy> instead.
+      Error in `lf$sink_parquet()`:
+      ! Evaluation failed in `$sink_parquet()`.
+      Caused by error in `self$lazy_sink_parquet()`:
+      ! Evaluation failed in `$lazy_sink_parquet()`.
+      Caused by error in `self$lazy_sink_parquet()`:
+      ! `path` must be a string or a polars_partitioning_scheme, got: a <otherpkg::OtherScheme> object
 
 ---
 
     Code
-      list.files(out_parted, recursive = TRUE)
-    Output
-      [1] "am=0.0/cyl=4.0/00000000.ipc" "am=0.0/cyl=6.0/00000000.ipc"
-      [3] "am=0.0/cyl=8.0/00000000.ipc" "am=1.0/cyl=4.0/00000000.ipc"
-      [5] "am=1.0/cyl=6.0/00000000.ipc" "am=1.0/cyl=8.0/00000000.ipc"
+      sink_ndjson_unchecked(unnamed_pkg_class(out_dir))
+    Condition
+      Error:
+      ! expected a PartitionBy object
+
+---
+
+    Code
+      sink_ndjson_unchecked(other_pkg_class(out_dir))
+    Condition
+      Error:
+      ! expected a PartitionBy object
+
+---
+
+    Code
+      sink_ndjson_unchecked(other_name_class(out_dir))
+    Condition
+      Error:
+      ! expected a PartitionBy object
+
+---
+
+    Code
+      sink_ndjson_unchecked(pl$QueryOptFlags())
+    Condition
+      Error:
+      ! expected a PartitionBy object
 

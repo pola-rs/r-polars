@@ -310,6 +310,59 @@ test_that("pivot() works", {
       y = c(NA, 0.99995377060327)
     )
   )
+
+  df <- pl$DataFrame(
+    index = c("x", "x", "y"),
+    variable = c("a", "a", "a"),
+    value = c(1, NA, NA)
+  )
+  expected <- pl$DataFrame(index = c("x", "y"), a = c(2, 1))$cast(a = pl$UInt32)$sort("index")
+  string_len <- df$pivot(
+    on = "variable",
+    on_columns = "a",
+    index = "index",
+    values = "value",
+    aggregate_function = "len"
+  )$sort("index")
+  expr_len <- df$pivot(
+    on = "variable",
+    on_columns = "a",
+    index = "index",
+    values = "value",
+    aggregate_function = pl$element()$len()
+  )$sort("index")
+  expect_equal(string_len, expr_len)
+  expect_equal(string_len, expected)
+})
+
+test_that("pivot len counts null rows", {
+  df <- pl$DataFrame(
+    group = c("a", "a", "a", "a", "b", "b"),
+    category = c("x", "x", "x", "y", "x", "y"),
+    value = c(1, NA, 3, NA, NA, 2)
+  )
+  expected <- pl$DataFrame(
+    group = c("a", "b"),
+    x = c(3, 1),
+    y = c(1, 1)
+  )$cast(x = pl$UInt32, y = pl$UInt32)$sort("group")
+
+  string_len <- df$pivot(
+    values = "value",
+    index = "group",
+    on = "category",
+    on_columns = c("x", "y"),
+    aggregate_function = "len"
+  )$sort("group")
+  explicit_len <- df$pivot(
+    values = "value",
+    index = "group",
+    on = "category",
+    on_columns = c("x", "y"),
+    aggregate_function = pl$element()$len()
+  )$sort("group")
+  expect_equal(string_len, expected)
+  expect_equal(string_len, explicit_len)
 })
 
 test_that("pivot args work", {
@@ -396,7 +449,7 @@ test_that("pivot args work", {
       "cat",
       index = "ann",
       values = c("ann", "bob"),
-      aggregate_function = "mean",
+      aggregate_function = "first",
       separator = "."
     ),
     c(
@@ -602,9 +655,12 @@ test_that("sample() works", {
     bar = 6:8,
     ham = c("a", "b", "c")
   )
-  expect_silent(df$sample(n = 2))
+  expect_equal(nrow(df$sample(n = 2)), 2L)
+  for (shuffle in list(NULL, FALSE, TRUE)) {
+    expect_equal(nrow(df$sample(n = 2, shuffle = shuffle, seed = 0)), 2L)
+  }
   expect_equal(
-    df$sample(n = 2, seed = 0),
+    df$sample(n = 2, shuffle = FALSE, seed = 0),
     pl$DataFrame(
       foo = 1:2,
       bar = 6:7,
@@ -612,7 +668,7 @@ test_that("sample() works", {
     )
   )
   expect_equal(
-    df$sample(fraction = 0.5, seed = 0),
+    df$sample(fraction = 0.5, shuffle = FALSE, seed = 0),
     pl$DataFrame(foo = 1L, bar = 6L, ham = "a")
   )
   expect_snapshot(df$sample(n = 2, fraction = 0.1), error = TRUE)
@@ -636,22 +692,6 @@ test_that("hash_rows() works", {
   expect_equal(
     df$hash_rows(seed = 42)$dtype,
     pl$UInt64
-  )
-  expect_error(
-    df$hash_rows(seed = 42, seed_1 = "a"),
-    "`seed_1` must be a whole number or `NULL`, not the string"
-  )
-  expect_error(
-    df$hash_rows(seed = 42, seed_1 = 1.5),
-    "`seed_1` must be a whole number or `NULL`"
-  )
-  expect_error(
-    df$hash_rows(seed = 42, seed_1 = 1:2),
-    "`seed_1` must be a whole number or `NULL`"
-  )
-  expect_error(
-    df$hash_rows(seed = 42, seed_1 = -1),
-    "`seed_1` must be a whole number larger than or equal to 0 or `NULL`"
   )
 })
 

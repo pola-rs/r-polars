@@ -51,7 +51,7 @@ expr_list_max <- function() {
     wrap()
 }
 
-#' Compute the miminum value in every sub-list
+#' Compute the minimum value in every sub-list
 #'
 #' @inherit as_polars_expr return
 #'
@@ -101,7 +101,7 @@ expr_list_sort <- function(..., descending = FALSE, nulls_last = FALSE) {
 #' df <- pl$DataFrame(values = list(c(1, 2, 3, NA), c(2, 3), NA))
 #' df$with_columns(reverse = pl$col("values")$list$reverse())
 expr_list_reverse <- function() {
-  self$`_rexpr`$list_reverse() |>
+  self$eval(pl$element()$reverse()) |>
     wrap()
 }
 
@@ -118,7 +118,7 @@ expr_list_reverse <- function() {
 expr_list_unique <- function(..., maintain_order = FALSE) {
   wrap({
     check_dots_empty0(...)
-    self$`_rexpr`$list_unique(maintain_order)
+    self$eval(pl$element()$unique(maintain_order = maintain_order))
   })
 }
 
@@ -130,7 +130,7 @@ expr_list_unique <- function(..., maintain_order = FALSE) {
 #' df <- pl$DataFrame(values = list(c(2, 2, NA), c(1, 2, 3), NA))
 #' df$with_columns(unique = pl$col("values")$list$n_unique())
 expr_list_n_unique <- function() {
-  self$`_rexpr`$list_n_unique() |>
+  self$agg(pl$element()$n_unique()) |>
     wrap()
 }
 
@@ -160,6 +160,8 @@ expr_list_concat <- function(other) {
 #'
 #' This allows to extract one value per list only. To extract several values by
 #' index, use [`$list$gather()`][expr_list_gather].
+#' In R, out-of-bounds indices return `null` by default; pass
+#' `null_on_oob = FALSE` to raise an error.
 #'
 #' @param index An Expr or something coercible to an Expr, that must return a
 #'   single index. Values are 0-indexed (so index 0 would return the first item
@@ -293,7 +295,7 @@ expr_list_last <- function() {
 #' )
 #' df$with_columns(
 #'   with_expr = pl$col("a")$list$contains(pl$col("item")),
-#'   with_lit = pl$col("a")$list$contains(1)
+#'   with_lit = pl$col("a")$list$contains(1L)
 #' )
 expr_list_contains <- function(item, ..., nulls_equal = TRUE) {
   wrap({
@@ -306,6 +308,7 @@ expr_list_contains <- function(item, ..., nulls_equal = TRUE) {
 #'
 #' Join all string items in a sub-list and place a separator between them. This
 #' only works if the inner dtype is `String`.
+#' The default is to propagate null values.
 #'
 #' @param separator String to separate the items with. Can be an Expr. Strings
 #'   are *not* parsed as columns.
@@ -526,18 +529,21 @@ expr_list_eval <- function(expr) {
 
 #' Evaluate whether all boolean values in a sub-list are true
 #'
+#' @inheritParams rlang::args_dots_empty
+#' @inheritParams expr__all
+#'
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(
 #'   a = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), NA, c())
 #' )
 #' df$with_columns(all = pl$col("a")$list$all())
-expr_list_all <- function() {
-  self$`_rexpr`$list_all() |>
-    wrap()
-}
+expr_list_all <- expr_arr_all
 
 #' Evaluate whether any boolean value in a sub-list is true
+#'
+#' @inheritParams rlang::args_dots_empty
+#' @inheritParams expr__any
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -545,10 +551,7 @@ expr_list_all <- function() {
 #'   a = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), NA, c())
 #' )
 #' df$with_columns(any = pl$col("a")$list$any())
-expr_list_any <- function() {
-  self$`_rexpr`$list_any() |>
-    wrap()
-}
+expr_list_any <- expr_arr_any
 
 #' Compute the union of elements of a list and other elements
 #'
@@ -648,6 +651,11 @@ expr_list_explode <- expr__explode
 #' Sample values from every sub-list
 #'
 #' @inheritParams expr__sample
+#' @param n Number of items to return for each sub-list. Can be an Expr.
+#'  Strings are parsed as column names. Cannot be used with `fraction`.
+#'  Defaults to 1 if `fraction` is `NULL`.
+#' @param fraction Fraction of items to return for each sub-list. Can be an
+#'  Expr. Strings are parsed as column names. Cannot be used with `n`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -657,25 +665,33 @@ expr_list_explode <- expr__explode
 #' )
 #'
 #' df$with_columns(
-#'   sample = pl$col("values")$list$sample(n = pl$col("n"), seed = 1)
+#'   sample = pl$col("values")$list$sample(
+#'     n = pl$col("n"), seed = 1
+#'   )
 #' )
 expr_list_sample <- function(
   n = NULL,
   ...,
   fraction = NULL,
   with_replacement = FALSE,
-  shuffle = FALSE,
+  shuffle = NULL,
   seed = NULL
 ) {
   wrap({
     check_dots_empty0(...)
     if (!is.null(n) && !is.null(fraction)) {
       abort("Provide either `n` or `fraction`, not both.")
-    } else if (!is.null(n)) {
-      self$`_rexpr`$list_sample_n(as_polars_expr(n)$`_rexpr`, with_replacement, shuffle, seed)
-    } else {
+    } else if (!is.null(fraction)) {
       self$`_rexpr`$list_sample_frac(
-        as_polars_expr(fraction %||% 1)$`_rexpr`,
+        as_polars_expr(fraction)$`_rexpr`,
+        with_replacement,
+        shuffle,
+        seed
+      )
+    } else {
+      n <- n %||% 1
+      self$`_rexpr`$list_sample_n(
+        as_polars_expr(n)$`_rexpr`,
         with_replacement,
         shuffle,
         seed
@@ -752,101 +768,27 @@ expr_list_to_array <- function(width) {
 #' Convert the Series of type List to a Series of type Struct
 #'
 #' @details
-#' As of polars 1.3.0, the `n_field_strategy` argument is ignored and deprecated.
-#' The `fields` needs to be a character vector or the `upper_bound` is regarded as ground truth.
-#'
-#' If inferring field length is needed, [`<series>$list$to_struct()`][series_list_to_struct]
-#' can be used, which inspects the data at runtime.
+#' The field names must be supplied explicitly.
 #' @inherit as_polars_expr return
-#' @inheritParams expr_arr_to_struct
-#' @param n_field_strategy `r lifecycle::badge("deprecated")`
-#'   Ignored.
-#' @param upper_bound Single positive integer value or `NULL` (default).
-#'   A [polars expression][Expr] needs to be able to evaluate the output datatype at all
-#'   times, so the caller must provide an upper bound of the number of struct
-#'   fields that will be created if `fields` is not a character vector of field names.
+#' @param fields A character vector of field names.
 #' @seealso
 #' - [`<expr>$arr$to_struct()`][expr_arr_to_struct]
 #' - [`<series>$list$to_struct()`][series_list_to_struct]
 #' @examples
 #' df <- pl$DataFrame(n = list(c(0, 1), c(0, 1, 2)))
 #'
-#' # Convert list to struct with default field name assignment:
+#' # Convert list to struct with explicit field names:
 #'
-#' # This will become a struct with 2 fields.
-#' df$select(pl$col("n")$list$to_struct(upper_bound = 2))$unnest("n")
-#'
-#' # Convert list to struct with field name assignment by
-#' # function/index:
-#' df$select(
-#'   pl$col("n")$list$to_struct(
-#'     fields = \(idx) paste0("n", idx + 1),
-#'     upper_bound = 2
-#'   )
-#' )$unnest("n")
+#' df$select(pl$col("n")$list$to_struct(c("one", "two", "three")))$unnest("n")
 #'
 #' # Convert list to struct with field name assignment by
 #' # index from a list of names:
 #' df$select(pl$col("n")$list$to_struct(
 #'   fields = c("one", "two", "three"))
 #' )$unnest("n")
-expr_list_to_struct <- function(
-  n_field_strategy = deprecated(),
-  fields = NULL,
-  upper_bound = NULL
-) {
+expr_list_to_struct <- function(fields) {
   wrap({
-    if (is_present(n_field_strategy)) {
-      deprecate_warn(
-        c(
-          `!` = sprintf(
-            "%s with %s is deprecated and has no effect on execution.",
-            format_code("<expr>$list$to_struct()"),
-            format_arg("n_field_strategy")
-          )
-        )
-      )
-    }
-
-    check_number_whole(upper_bound, min = 1, allow_null = TRUE)
-
-    fields <- if (is_character(fields)) {
-      fields
-    } else {
-      if (is.null(upper_bound)) {
-        # Python Polars does not allow `upper_bound` to be empty,
-        # but avoiding breaking change for the API, this is needed.
-        deprecate_warn(
-          c(
-            `!` = sprintf(
-              "%s without %s is deprecated, automatically setting %s.",
-              format_code("<expr>$list$to_struct()"),
-              format_arg("upper_bound"),
-              format_code("upper_bound = 1L")
-            ),
-            i = sprintf(
-              "Either modify %s to be a vector or specify %s to suppress this warning.",
-              format_code("fields"),
-              format_code("upper_bound")
-            )
-          ),
-          always = TRUE
-        )
-        upper_bound <- 1L
-      }
-      idx <- seq(0L, upper_bound - 1L)
-
-      if (is.null(fields)) {
-        sprintf("field_%d", idx)
-      } else {
-        fields <- as_function(fields)
-        fields(idx)
-      }
-    }
-
-    if (anyNA(fields)) {
-      abort("`fields` must not contain `NA` values.")
-    }
+    check_character(fields, allow_na = FALSE, allow_null = FALSE)
     self$`_rexpr`$list_to_struct(fields)
   })
 }
@@ -867,7 +809,8 @@ expr_list_drop_nulls <- function() {
 
 #' Count how often a value produced occurs
 #'
-#' @param element An expression that produces a single value.
+#' @param element An expression that produces a single value. It must be a
+#' scalar, such as `pl$col("x")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples

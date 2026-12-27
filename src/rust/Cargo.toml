@@ -1,8 +1,8 @@
 [package]
 name = "r-polars"
-version = "1.9.0-rc.1"
+version = "2.3.0-rc.1"
 edition = "2024"
-rust-version = "1.89.0"
+rust-version = "1.97.0"
 publish = false
 
 [lib]
@@ -26,23 +26,24 @@ too_many_arguments = "allow"
 
 [dependencies]
 ciborium = "0.2"
-either = "1.15"
+either = "1.16"
 flume = "0.12"
-polars-core = { git = "https://github.com/pola-rs/polars.git", rev = "bb79993c3aa91d0db7d20be8f75c8075cad97067", default-features = false }
-polars-error = { git = "https://github.com/pola-rs/polars.git", rev = "bb79993c3aa91d0db7d20be8f75c8075cad97067", default-features = false }
-savvy = { version = "0.9", features = ["use-custom-error"] }
+polars-core = { git = "https://github.com/pola-rs/polars.git", rev = "08b2814ce6386c0efe0fea512912353f42a8b7b6", default-features = false }
+polars-error = { git = "https://github.com/pola-rs/polars.git", rev = "08b2814ce6386c0efe0fea512912353f42a8b7b6", default-features = false }
+polars-plan = { git = "https://github.com/pola-rs/polars.git", rev = "08b2814ce6386c0efe0fea512912353f42a8b7b6", default-features = false }
+savvy = { version = "0.11.0", features = ["use-custom-error"] }
 serde_json = "1"
 state = "0.6"
-strum = "0.27"
-strum_macros = "0.27"
+strum = "0.28"
+strum_macros = "0.28"
 thiserror = "2"
-parking_lot = "0.12"
+parking_lot = "0.13"
 
 # These features are enabled by default, but not supported on emscripten
 # <https://github.com/pola-rs/polars/blob/93ceaccdac6f05c9b07a5117f3a4a90c238dbd29/.github/workflows/test-pyodide.yml#L40-L45>
 [target.'cfg(not(target_os = "emscripten"))'.dependencies.polars]
 git = "https://github.com/pola-rs/polars.git"
-rev = "bb79993c3aa91d0db7d20be8f75c8075cad97067"
+rev = "08b2814ce6386c0efe0fea512912353f42a8b7b6"
 default-features = false
 features = [
     "aws",
@@ -60,25 +61,24 @@ features = [
 
 [target.'cfg(not(target_os = "emscripten"))'.dependencies.polars-lazy]
 git = "https://github.com/pola-rs/polars.git"
-rev = "bb79993c3aa91d0db7d20be8f75c8075cad97067"
+rev = "08b2814ce6386c0efe0fea512912353f42a8b7b6"
 default-features = false
-features = ["new_streaming"]
+features = ["streaming", "ffi_plugin"]
 
 [target.'cfg(not(target_os = "emscripten"))'.dependencies.polars-mem-engine]
 git = "https://github.com/pola-rs/polars.git"
-rev = "bb79993c3aa91d0db7d20be8f75c8075cad97067"
+rev = "08b2814ce6386c0efe0fea512912353f42a8b7b6"
 default-features = false
 features = ["csv", "ipc", "json", "parquet"]
 
 [dependencies.polars]
 git = "https://github.com/pola-rs/polars.git"
-rev = "bb79993c3aa91d0db7d20be8f75c8075cad97067"
+rev = "08b2814ce6386c0efe0fea512912353f42a8b7b6"
 default-features = false
 features = [
     "abs",
     "approx_unique",
     "arg_where",
-    "array_any_all",
     "array_count",
     "array_to_struct",
     "asof_join",
@@ -115,7 +115,6 @@ features = [
     "is_last_distinct",
     "is_unique",
     "lazy",
-    "list_any_all",
     "list_arithmetic",
     "list_count",
     "list_drop_nulls",
@@ -149,6 +148,7 @@ features = [
     "rolling_window_by",
     "round_series",
     "row_hash",
+    "scan_lines",
     "search_sorted",
     "semi_anti_join",
     "serde",
@@ -175,10 +175,18 @@ mimalloc = { version = "0.1", default-features = false }
 # tikv-jemallocator 0.6.1 cannot be built on some situations
 # https://github.com/tikv/jemallocator/issues/92
 # TODO: remove version pinning after the issue is resolved
-tikv-jemallocator = { version = "=0.6.0", features = [
+tikv-jemallocator = { version = "=0.8.0", features = [
     "disable_initial_exec_tls",
     "background_threads",
 ] }
 
 [target.'cfg(all(target_family = "unix", target_os = "macos", not(allocator = "mimalloc")))'.dependencies]
-tikv-jemallocator = { version = "=0.6.0", features = ["disable_initial_exec_tls"] }
+tikv-jemallocator = { version = "=0.8.0", features = ["disable_initial_exec_tls"] }
+
+# Mirrors upstream polars' [patch.crates-io]
+[patch.crates-io]
+# https://github.com/tikv/jemallocator/pull/168
+tikv-jemalloc-sys = { git = "https://github.com/pola-rs/jemallocator", rev = "0d683dfb157097e2075d5e0eaf25f71f514a7552" }
+
+# https://github.com/rust-lang/hashbrown/pull/727
+hashbrown = { git = "https://github.com/pola-rs/hashbrown", rev = "d76a6f81abd8f388676aff15068236a8d21c7e1a" }

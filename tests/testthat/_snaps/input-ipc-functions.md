@@ -6,7 +6,7 @@
       Error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! failed to retrieve first file schema (ipc): empty input: paths: [].: 'ipc scan': 'sink'
+      ! failed to retrieve first file schema (ipc): empty input: paths: [].
 
 ---
 
@@ -37,26 +37,6 @@
       ! Evaluation failed in `$scan_ipc()`.
       Caused by error:
       ! Argument `n_rows` must be numeric, not character
-
----
-
-    Code
-      pl$scan_ipc(tmpf, cache = 0L)
-    Condition
-      Error in `pl$scan_ipc()`:
-      ! Evaluation failed in `$scan_ipc()`.
-      Caused by error:
-      ! Argument `cache` must be logical, not integer
-
----
-
-    Code
-      pl$scan_ipc(tmpf, rechunk = list())
-    Condition
-      Error in `pl$scan_ipc()`:
-      ! Evaluation failed in `$scan_ipc()`.
-      Caused by error:
-      ! Argument `rechunk` must be logical, not list
 
 ---
 

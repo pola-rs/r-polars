@@ -32,38 +32,6 @@
       * ..1 = TRUE
       i Did you forget to name an argument?
 
-# by_dtype
-
-    Code
-      df$select(cs$by_dtype(a = pl$String))
-    Condition
-      Error in `df$select()`:
-      ! Evaluation failed in `$select()`.
-      Caused by error:
-      ! Evaluation failed in `$select()`.
-      Caused by error in `cs$by_dtype()`:
-      ! Evaluation failed in `$by_dtype()`.
-      Caused by error in `cs$by_dtype()`:
-      ! Arguments in `...` must be passed by position, not name.
-      x Problematic argument:
-      * a = pl$String
-
-# by_name
-
-    Code
-      df$select(cs$by_name(a = "foo"))
-    Condition
-      Error in `df$select()`:
-      ! Evaluation failed in `$select()`.
-      Caused by error:
-      ! Evaluation failed in `$select()`.
-      Caused by error in `cs$by_name()`:
-      ! Evaluation failed in `$by_name()`.
-      Caused by error in `cs$by_name()`:
-      ! Arguments in `...` must be passed by position, not name.
-      x Problematic argument:
-      * a = "foo"
-
 # contains
 
     Code

@@ -1,3 +1,65 @@
+.normalize_horizontal_concat <- function(how, strict) {
+  strict_is_present <- is_present(strict)
+
+  if (strict_is_present) {
+    deprecate_warn(
+      c(
+        `!` = sprintf(
+          "The argument %s of %s is deprecated as of %s 2.0.0.",
+          format_arg("strict"),
+          format_fn("pl$concat"),
+          format_pkg("polars")
+        ),
+        i = sprintf(
+          "Omit the %s argument. To pad shorter frames with nulls, use %s.",
+          format_arg("strict"),
+          format_code('how = "horizontal_extend"')
+        )
+      )
+    )
+  }
+
+  if (how == "horizontal") {
+    if (strict_is_present) {
+      check_bool(strict, call = caller_env())
+      if (!isTRUE(strict)) {
+        abort(
+          c(
+            `!` = sprintf(
+              "The argument %s cannot be %s when %s.",
+              format_arg("strict"),
+              format_code("FALSE"),
+              format_code('how = "horizontal"')
+            ),
+            i = sprintf(
+              "Use %s instead.",
+              format_code('how = "horizontal_extend"')
+            )
+          ),
+          call = caller_env()
+        )
+      }
+    }
+    return(TRUE)
+  }
+
+  if (how == "horizontal_extend") {
+    if (strict_is_present) {
+      abort(
+        sprintf(
+          "The argument %s must be omitted when %s.",
+          format_arg("strict"),
+          format_code('how = "horizontal_extend"')
+        ),
+        call = caller_env()
+      )
+    }
+    return(FALSE)
+  }
+
+  NULL
+}
+
 #' Combine multiple DataFrames, LazyFrames, or Series into a single object
 #'
 #' @param ... <[`dynamic-dots`][rlang::dyn-dots]> [DataFrames][DataFrame],
@@ -12,8 +74,10 @@
 #' * `"diagonal_relaxed"`: same as `"diagonal"`, but additionally coerces
 #'   columns to their common supertype if they are mismatched (eg: Int32 to
 #'   Int64);
-#' * `"horizontal"`: stacks Series from DataFrames horizontally and fills with
-#'   `null` if the lengths don’t match;
+#' * `"horizontal"`: stacks Series from DataFrames horizontally. All input
+#'   frames must have the same height; raises an error otherwise;
+#' * `"horizontal_extend"`: stacks Series from DataFrames horizontally and
+#'   fills with `null` if the lengths don't match;
 #' * `"align"`, `"align_full"`, `"align_left"`, `"align_right"`: Combines
 #'   frames horizontally, auto-determining the common key columns and aligning
 #'   rows using the same logic as `align_frames` (note that `"align"` is an
@@ -24,11 +88,12 @@
 #'   more control over this you should use a suitable `join` method directly).
 #'
 #' [Series] only support the `"vertical"` strategy.
+#' @param strict `r lifecycle::badge("deprecated")` Deprecated. `how =
+#'   "horizontal"` already requires equal heights. Use `how =
+#'   "horizontal_extend"` to pad shorter frames with null.
 #' @param rechunk Make sure that the result data is in contiguous memory.
 #' @param parallel Only relevant for [LazyFrames][LazyFrame]. This determines if the
 #' concatenated lazy computations may be executed in parallel.
-#' @param strict When `how = "horizontal"`, whether to require all DataFrames to be
-#'   the same height, raising an error if not.
 #' @return The same class (`polars_data_frame`, `polars_lazy_frame` or
 #' `polars_series`) as the input.
 #' @examples
@@ -44,7 +109,7 @@
 #'
 #' df_h1 <- pl$DataFrame(l1 = 1:2, l2 = 3:4)
 #' df_h2 <- pl$DataFrame(r1 = 5:6, r2 = 7:8, r3 = 9:10)
-#' pl$concat(df_h1, df_h2, how = "horizontal")
+#' pl$concat(df_h1, df_h2, how = "horizontal_extend")
 #'
 #' # use 'diagonal' strategy to fill empty column values with nulls
 #' df1 <- pl$DataFrame(a = 1L, b = 3L)
@@ -62,7 +127,7 @@ pl__concat <- function(
   how = "vertical",
   rechunk = FALSE,
   parallel = TRUE,
-  strict = FALSE
+  strict = deprecated()
 ) {
   check_dots_unnamed()
   dots <- list2(...)
@@ -74,6 +139,7 @@ pl__concat <- function(
       "diagonal",
       "diagonal_relaxed",
       "horizontal",
+      "horizontal_extend",
       "align",
       "align_full",
       "align_left",
@@ -85,11 +151,16 @@ pl__concat <- function(
     abort("`...` must not be empty.")
   }
 
+  strict <- .normalize_horizontal_concat(how, strict)
+
   first <- dots[[1]]
 
   if (
     length(dots) == 1 && (is_polars_df(first) || is_polars_series(first) || is_polars_lf(first))
   ) {
+    if (is_polars_series(first) && how != "vertical") {
+      abort('Series only supports `how = "vertical"`.')
+    }
     return(first)
   }
 
@@ -192,6 +263,12 @@ pl__concat <- function(
           concat_df_horizontal(strict = strict) |>
           wrap()
       },
+      horizontal_extend = {
+        dots |>
+          lapply(\(x) x$`_df`) |>
+          concat_df_horizontal(strict = strict) |>
+          wrap()
+      },
       abort("Unreachable")
     )
   } else if (is_polars_lf(first)) {
@@ -218,6 +295,11 @@ pl__concat <- function(
           )
       },
       horizontal = {
+        dots |>
+          lapply(\(x) x$`_ldf`) |>
+          concat_lf_horizontal(parallel = parallel, strict = strict)
+      },
+      horizontal_extend = {
         dots |>
           lapply(\(x) x$`_ldf`) |>
           concat_lf_horizontal(parallel = parallel, strict = strict)

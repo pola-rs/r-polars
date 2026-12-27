@@ -688,9 +688,13 @@ expr_dt_epoch <- function(time_unit = c("us", "ns", "ms", "s", "d")) {
       "ns" = self$`_rexpr`$dt_timestamp(time_unit),
       "s" = self$`_rexpr`$dt_epoch_seconds(),
       "d" = self$`_rexpr`$cast(
-        pl$Date$`_dt`, strict = TRUE, wrap_numerical = FALSE
+        as_polars_dtype_expr(pl$Date)$`_datatype_expr`,
+        strict = TRUE,
+        wrap_numerical = FALSE
       )$cast(
-        pl$Int32$`_dt`, strict = TRUE, wrap_numerical = FALSE
+        as_polars_dtype_expr(pl$Int32)$`_datatype_expr`,
+        strict = TRUE,
+        wrap_numerical = FALSE
       ),
       abort("Unreachable")
     )
@@ -719,27 +723,6 @@ expr_dt_timestamp <- function(time_unit = c("us", "ns", "ms")) {
   wrap({
     time_unit <- arg_match0(time_unit, values = c("us", "ns", "ms"))
     self$`_rexpr`$dt_timestamp(time_unit)
-  })
-}
-
-#' Set time unit of a Series of dtype Datetime or Duration
-#' @description
-#' `r lifecycle::badge("deprecated")`
-#' Cast to Int64 and then to Datetime instead.
-#'
-#' @inheritParams expr_dt_timestamp
-#' @inherit as_polars_expr return
-#' @keywords internal
-expr_dt_with_time_unit <- function(time_unit = c("ns", "us", "ms")) {
-  wrap({
-    deprecate_warn(
-      c(
-        `!` = "`$dt$with_time_unit()` is deprecated.",
-        i = "Cast to Int64 and then to Datetime with the desired time unit instead."
-      )
-    )
-    time_unit <- arg_match0(time_unit, values = c("ns", "us", "ms"))
-    self$`_rexpr`$dt_with_time_unit(time_unit)
   })
 }
 
@@ -1128,7 +1111,8 @@ expr_dt_date <- function() {
 #' (`c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE)`).
 #' If you wanted to count only Monday to Thursday, you would pass
 #' `c(TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE)`.
-#' @param holidays A [Date] class vector, representing the holidays to exclude from the count.
+#' @param holidays A [Date] class vector or a [polars expression][Expr],
+#'   representing the holidays to exclude from the count.
 #' @param roll What to do when the start date lands on a non-business day.
 #' Options are:
 #' * `"raise"`: raise an error;
@@ -1171,8 +1155,11 @@ expr_dt_add_business_days <- function(
     if (!(is_logical(week_mask, n = 7L) && !anyNA(week_mask))) {
       abort("`week_mask` must be a vector with 7 logical values, without any `NA`.")
     }
-    if (!(inherits(holidays, "Date") && !anyNA(holidays))) {
-      abort("`holidays` must be a Date vector without any `NA`.")
+    if (!is_polars_expr(holidays)) {
+      if (!inherits(holidays, "Date") || anyNA(holidays)) {
+        abort("`holidays` must be a Date vector without any `NA`, or a Polars expression.")
+      }
+      holidays <- as_polars_expr(as_polars_series(list(holidays), dtype = pl$List(pl$Date)))
     }
     roll <- arg_match0(roll, values = c("raise", "backward", "forward"))
 
@@ -1180,7 +1167,7 @@ expr_dt_add_business_days <- function(
       n <- as_polars_expr(n)$cast(pl$Int64)
     }
 
-    self$`_rexpr`$dt_add_business_days(n$`_rexpr`, week_mask, holidays, roll)
+    self$`_rexpr`$dt_add_business_days(n$`_rexpr`, week_mask, holidays$`_rexpr`, roll)
   })
 }
 
@@ -1198,7 +1185,7 @@ expr_dt_add_business_days <- function(
 #'
 #' @inherit as_polars_expr return
 #' @examples
-#' df = pl$DataFrame(
+#' df <- pl$DataFrame(
 #'   date = as.Date(c("2024-04-01", "2025-03-16")),
 #'   new_day = c(10, 15)
 #' )

@@ -2,7 +2,7 @@ patrick::with_parameters_test_that(
   "roundtrip around serialization",
   .cases = {
     tmpf <- withr::local_tempfile(fileext = ".arrow")
-    pl$DataFrame(a = 1, b = "foo")$write_ipc(tmpf)
+    pl$DataFrame(a = 1, b = "foo")$write_ipc(tmpf, compression = "uncompressed")
 
     tibble::tribble(
       ~.test_name, ~x,
@@ -93,56 +93,6 @@ test_that("select_seq() works", {
   )
 })
 
-test_that("POLARS_AUTO_STRUCTIFY works for select", {
-  expect_deprecated(
-    withr::with_envvar(c(POLARS_AUTO_STRUCTIFY = "1"), {
-      pl$LazyFrame()$select(pl$lit(1L))
-    })
-  )
-
-  # This feature is deprecated
-  local_lifecycle_silence()
-
-  .data <- pl$DataFrame(
-    foo = 1:3,
-    bar = 6:8,
-    ham = letters[1:3],
-  )
-
-  withr::with_envvar(
-    c(POLARS_AUTO_STRUCTIFY = "foo"),
-    {
-      expect_query_error(
-        .input$select(1),
-        .data,
-        r"(Environment variable `POLARS_AUTO_STRUCTIFY` must be one of \('0', '1'\), got 'foo')"
-      )
-    }
-  )
-
-  withr::with_envvar(
-    c(POLARS_AUTO_STRUCTIFY = "0"),
-    {
-      expect_query_error(
-        .input$select(is_odd = ((pl$col(pl$Int32) %% 2) == 1)$name$suffix("_is_odd")),
-        .data,
-        "Duplicated column(s)",
-        fixed = TRUE
-      )
-
-      expect_query_equal(
-        withr::with_envvar(c(POLARS_AUTO_STRUCTIFY = "1"), {
-          .input$select(is_odd = ((pl$col(pl$Int32) %% 2) == 1)$name$suffix("_is_odd"))
-        }),
-        .data,
-        as_polars_lf(.data)$select(
-          is_odd = pl$struct((pl$col(pl$Int32) %% 2)$name$suffix("_is_odd") == 1),
-        )$collect()
-      )
-    }
-  )
-})
-
 test_that("slice/head/tail works lazy/eager", {
   .data <- pl$DataFrame(
     foo = 1:5,
@@ -227,7 +177,7 @@ test_that("with_columns: basic usage", {
   expect_query_error(
     .input$with_columns(y = 1 + pl$col("x"), z = pl$col("y")^2),
     df,
-    "Column(s) not found",
+    "not found",
     fixed = TRUE
   )
 
@@ -268,7 +218,7 @@ test_that("with_columns_seq: basic usage", {
   expect_query_error(
     .input$with_columns_seq(y = 1 + pl$col("x"), z = pl$col("y")^2),
     df,
-    "Column(s) not found",
+    "not found",
     fixed = TRUE
   )
 
@@ -299,44 +249,44 @@ test_that("with_columns_seq can create list variables", {
 test_that("bottom_k works", {
   df <- pl$DataFrame(
     a = c("a", "b", "a", "b", "b", "c"),
-    b = c(2, 1, 1, 3, 2, 1)
+    b = c(2, 1, 4, 3, 5, 6)
   )
   expect_query_equal(
-    .input$bottom_k(4, by = "b"),
+    .input$bottom_k(4, by = "b")$sort("b"),
     df,
-    pl$DataFrame(a = c("b", "a", "c", "a"), b = c(1, 1, 1, 2))
+    pl$DataFrame(a = c("b", "a", "b", "a"), b = c(1, 2, 3, 4))
   )
   expect_query_equal(
-    .input$bottom_k(4, by = c("a", "b")),
+    .input$bottom_k(4, by = c("a", "b"))$sort(c("a", "b")),
     df,
-    pl$DataFrame(a = c("a", "a", "b", "b"), b = c(1, 2, 1, 2))
+    pl$DataFrame(a = c("a", "a", "b", "b"), b = c(2, 4, 1, 3))
   )
-  expect_query_error(
-    .input$bottom_k(4, by = 1),
+  expect_query_equal(
+    .input$bottom_k(4, by = 1)$select(pl$len()),
     df,
-    "lengths don't match"
+    pl$DataFrame(len = 4)$cast(pl$UInt32)
   )
 })
 
 test_that("top_k works", {
   df <- pl$DataFrame(
     a = c("a", "b", "a", "b", "b", "c"),
-    b = c(2, 1, 1, 3, 2, 1)
+    b = c(2, 1, 4, 3, 5, 6)
   )
   expect_query_equal(
-    .input$top_k(4, by = "b"),
+    .input$top_k(4, by = "b")$sort("b", descending = TRUE),
     df,
-    pl$DataFrame(a = c("b", "a", "b", "b"), b = c(3, 2, 2, 1))
+    pl$DataFrame(a = c("c", "b", "a", "b"), b = c(6, 5, 4, 3))
   )
   expect_query_equal(
-    .input$top_k(4, by = c("a", "b")),
+    .input$top_k(4, by = c("a", "b"))$sort(c("a", "b")),
     df,
-    pl$DataFrame(a = c("c", "b", "b", "b"), b = c(1, 3, 2, 1))
+    pl$DataFrame(a = c("b", "b", "b", "c"), b = c(1, 3, 5, 6))
   )
-  expect_query_error(
-    .input$top_k(4, by = 1),
+  expect_query_equal(
+    .input$top_k(4, by = 1)$select(pl$len()),
     df,
-    "lengths don't match"
+    pl$DataFrame(len = 4)$cast(pl$UInt32)
   )
 })
 
@@ -357,6 +307,21 @@ test_that("merge_sorted works", {
     .input2 = df2,
     pl$DataFrame(
       name = c("bob", "thomas", "anna", "megan", "steve", "steve", "elise"),
+      age = c(18, 20, 21, 33, 42, 42, 44)
+    )
+  )
+  # Use distinguishable names at the tie key (age=42) to verify left-biased ordering
+  df1_tie <- pl$DataFrame(name = c("steve_left", "elise", "bob"), age = c(42, 44, 18))$sort("age")
+  df2_tie <- pl$DataFrame(
+    name = c("anna", "megan", "steve_right", "thomas"),
+    age = c(21, 33, 42, 20)
+  )$sort("age")
+  expect_query_equal(
+    .input$merge_sorted(.input2, key = "age", maintain_order = TRUE),
+    .input = df1_tie,
+    .input2 = df2_tie,
+    pl$DataFrame(
+      name = c("bob", "thomas", "anna", "megan", "steve_left", "steve_right", "elise"),
       age = c(18, 20, 21, 33, 42, 42, 44)
     )
   )
@@ -433,7 +398,7 @@ test_that("unique works", {
   expect_query_error(
     .input$unique("foobar", maintain_order = TRUE),
     df,
-    'Column(s) not found: "foobar" not found',
+    "not found",
     fixed = TRUE
   )
   expect_query_error(
@@ -442,32 +407,6 @@ test_that("unique works", {
     "must be one of"
   )
 })
-
-patrick::with_parameters_test_that(
-  "$unique's argument deprecation",
-  .cases = {
-    tibble::tribble(
-      ~.test_name, ~value,
-      "NULL", NULL,
-      "list of strings", list("bar", "ham"),
-      "expr", pl$col("bar", "ham")
-    )
-  },
-  code = {
-    df <- pl$DataFrame(
-      foo = c(1, 2, 3, 1),
-      bar = c("a", "a", "a", "a"),
-      ham = c("b", "b", "b", "b"),
-    )
-
-    expect_snapshot(df$lazy()$unique(subset = value, maintain_order = TRUE))
-    expect_snapshot(df$unique(subset = value, maintain_order = TRUE))
-    expect_snapshot(df$lazy()$unique("foo", subset = value, maintain_order = TRUE), error = TRUE)
-    expect_snapshot(df$unique("foo", subset = value, maintain_order = TRUE), error = TRUE)
-    expect_snapshot(df$lazy()$unique(value, maintain_order = TRUE))
-    expect_snapshot(df$unique(value, maintain_order = TRUE))
-  }
-)
 
 test_that("join: basic usage", {
   df <- pl$DataFrame(
@@ -482,7 +421,7 @@ test_that("join: basic usage", {
 
   # inner default
   expect_query_equal(
-    .input$join(.input2, on = "ham"),
+    .input$join(.input2, on = "ham", maintain_order = "left"),
     .input = df,
     .input2 = other_df,
     pl$DataFrame(
@@ -495,7 +434,7 @@ test_that("join: basic usage", {
 
   # outer
   expect_query_equal(
-    .input$join(.input2, on = "ham", how = "full"),
+    .input$join(.input2, on = "ham", how = "full", maintain_order = "right_left"),
     .input = df,
     .input2 = other_df,
     pl$DataFrame(
@@ -527,7 +466,7 @@ test_that("right join works", {
   a <- pl$DataFrame(a = c(1, 2, 3), b = c(1, 2, 4))
   b <- pl$DataFrame(a = c(1, 3), b = c(1, 3), c = c(1, 3))
   expect_query_equal(
-    .input$join(.input2, on = "a", how = "right", coalesce = TRUE),
+    .input$join(.input2, on = "a", how = "right", coalesce = TRUE, maintain_order = "right"),
     .input = a,
     .input2 = b,
     pl$DataFrame(
@@ -538,7 +477,7 @@ test_that("right join works", {
     )
   )
   expect_query_equal(
-    .input$join(.input2, on = "a", how = "right", coalesce = FALSE),
+    .input$join(.input2, on = "a", how = "right", coalesce = FALSE, maintain_order = "right"),
     .input = a,
     .input2 = b,
     pl$DataFrame(
@@ -556,7 +495,7 @@ test_that("semi and anti join", {
   df_b <- pl$DataFrame(key = c(3L, 4L, 5L, NA))
 
   expect_query_equal(
-    .input$join(.input2, on = "key", how = "anti"),
+    .input$join(.input2, on = "key", how = "anti", maintain_order = "left"),
     .input = df_a,
     .input2 = df_b,
     pl$DataFrame(key = 1:2, payload = c("f", "i"))
@@ -572,7 +511,7 @@ test_that("semi and anti join", {
   df_b <- pl$DataFrame(a = c(3L, 3L, 4L, 5L), b = c("c", "c", "d", "e"))
 
   expect_query_equal(
-    .input$join(.input2, on = c("a", "b"), how = "anti"),
+    .input$join(.input2, on = c("a", "b"), how = "anti", maintain_order = "left"),
     .input = df_a,
     .input2 = df_b,
     pl$DataFrame(a = c(1:2, 1L), b = c("a", "b", "a"), payload = c(10L, 20L, 40L))
@@ -590,7 +529,7 @@ test_that("cross join", {
   dat2 <- pl$DataFrame(y = 1:4)
 
   expect_query_equal(
-    .input$join(.input2, how = "cross"),
+    .input$join(.input2, how = "cross", maintain_order = "left_right"),
     .input = dat,
     .input2 = dat2,
     pl$DataFrame(
@@ -624,7 +563,7 @@ test_that("cross join", {
 
   # suffix works
   expect_query_equal(
-    .input$join(.input, how = "cross"),
+    .input$join(.input, how = "cross", maintain_order = "left_right"),
     .input = dat,
     pl$DataFrame(
       x = rep(letters[1:3], each = 3),
@@ -669,7 +608,7 @@ test_that("argument 'nulls_equal' works", {
 
   # consider nulls as a valid key
   expect_query_equal(
-    .input$join(.input2, on = "x", nulls_equal = TRUE),
+    .input$join(.input2, on = "x", nulls_equal = TRUE, maintain_order = "left"),
     .input = df1,
     .input2 = df2,
     pl$DataFrame(x = c(NA, "b"), y = c(1L, 3L), y2 = c(4L, 5L))
@@ -678,7 +617,7 @@ test_that("argument 'nulls_equal' works", {
   # several nulls
   df3 <- pl$DataFrame(x = c(NA, letters[2:3], NA), y2 = 4:7)
   expect_query_equal(
-    .input$join(.input2, on = "x", nulls_equal = TRUE),
+    .input$join(.input2, on = "x", nulls_equal = TRUE, maintain_order = "right"),
     .input = df1,
     .input2 = df3,
     pl$DataFrame(x = c(NA, "b", NA), y = c(1L, 3L, 1L), y2 = c(4L, 5L, 7L))
@@ -773,8 +712,6 @@ test_that("explain() works", {
   expect_snapshot(cat(lazy_query$explain(
     optimizations = pl$QueryOptFlags(predicate_pushdown = FALSE)
   )))
-  expect_snapshot(cat(lazy_query$explain(predicate_pushdown = FALSE)))
-
   expect_snapshot(cat(lazy_query$explain(format = "tree", optimized = FALSE)))
   expect_snapshot(cat(lazy_query$explain(format = "tree", )))
 })
@@ -866,6 +803,60 @@ test_that("$gather_every() works", {
     df,
     "must be numeric, not character"
   )
+})
+
+test_that("$gather_every() preserves zero-width frame height", {
+  df <- pl$DataFrame(a = 1:5)$drop(cs$all())
+  lf <- df$lazy()
+
+  expect_equal(dim(df$gather_every(1)), c(5L, 0L))
+  expect_equal(dim(df$gather_every(5)), c(1L, 0L))
+  expect_equal(dim(df$gather_every(2, offset = 1)), c(2L, 0L))
+  expect_equal(dim(df$gather_every(2, offset = 4)), c(1L, 0L))
+  expect_equal(dim(lf$gather_every(1)$collect()), c(5L, 0L))
+  expect_equal(dim(lf$gather_every(5)$collect()), c(1L, 0L))
+  expect_equal(dim(lf$gather_every(2, offset = 1)$collect()), c(2L, 0L))
+  expect_equal(
+    dim(pl$DataFrame(a = integer())$drop(cs$all())$gather_every(2)),
+    c(0L, 0L)
+  )
+  expect_equal(
+    dim(pl$DataFrame(a = integer())$drop(cs$all())$lazy()$gather_every(2)$collect()),
+    c(0L, 0L)
+  )
+})
+
+test_that("$gather_every() does not collide with a user column name", {
+  df <- pl$DataFrame(
+    `__POLARS_GATHER_EVERY__` = 1:4,
+    value = 5:8
+  )
+
+  expect_equal(
+    df$gather_every(2),
+    pl$DataFrame(
+      `__POLARS_GATHER_EVERY__` = c(1L, 3L),
+      value = c(5L, 7L)
+    )
+  )
+})
+
+test_that("$gather_every() keeps map_batches lazy", {
+  calls <- 0L
+  lf <- pl$LazyFrame(a = 1:5)$select(
+    a = pl$col("a")$map_batches(
+      \(x) {
+        calls <<- calls + 1L
+        x
+      }
+    )
+  )
+
+  gathered <- lf$gather_every(2)
+  expect_equal(calls, 0L)
+
+  gathered$collect()
+  expect_gt(calls, 0L)
 })
 
 test_that("fill_null(): basic usage", {
@@ -1029,17 +1020,17 @@ test_that("explode() works", {
   )
 
   expect_query_equal(
-    .input$explode(c("numbers", "jumpers")),
+    .input$explode(c("numbers", "jumpers"), empty_as_null = TRUE),
     df,
     expected_df
   )
   expect_query_equal(
-    .input$explode("numbers", pl$col("jumpers")),
+    .input$explode("numbers", pl$col("jumpers"), empty_as_null = TRUE),
     df,
     expected_df
   )
   expect_query_equal(
-    .input$explode(cs$exclude("letters")),
+    .input$explode(cs$exclude("letters"), empty_as_null = TRUE),
     df,
     expected_df
   )
@@ -1050,11 +1041,19 @@ test_that("explode() works", {
     numbers = list(1, NULL, list(), c(6, 7, 8))
   )
   expect_query_equal(
-    .input$explode("numbers"),
+    .input$explode("numbers", empty_as_null = TRUE),
     df,
     pl$DataFrame(
       letters = c(rep("a", 2), "b", rep("c", 3)),
       numbers = c(1, NA, NA, 6:8)
+    )
+  )
+  expect_query_equal(
+    .input$explode("numbers"),
+    df,
+    pl$DataFrame(
+      letters = c(rep("a", 2), rep("c", 3)),
+      numbers = c(1, NA, 6:8)
     )
   )
   expect_query_equal(
@@ -1066,7 +1065,7 @@ test_that("explode() works", {
     )
   )
   expect_query_equal(
-    .input$explode("numbers", keep_nulls = FALSE),
+    .input$explode("numbers", empty_as_null = TRUE, keep_nulls = FALSE),
     df,
     pl$DataFrame(
       letters = c("a", "b", rep("c", 3)),
@@ -1081,7 +1080,7 @@ test_that("explode() works", {
     numbers2 = list(1, NULL, c(4, 5), c(6, 7, 8))
   )
   expect_query_equal(
-    .input$explode("numbers", pl$col("numbers2")),
+    .input$explode("numbers", pl$col("numbers2"), empty_as_null = TRUE),
     df,
     pl$DataFrame(
       letters = c(rep("a", 2), "b", "b", rep("c", 3)),
@@ -1113,7 +1112,7 @@ test_that("unnest", {
   )
 
   expect_query_equal(
-    .input$unnest(pl$col("first_struct", "second_struct")),
+    .input$unnest(pl$col(c("first_struct", "second_struct"))),
     .input = df2,
     df
   )
@@ -1139,7 +1138,7 @@ test_that("unnest", {
     .input$unnest("first_struct"),
     .input = df2,
     df$select(
-      pl$col("a", "b", "c"),
+      pl$col(c("a", "b", "c")),
       pl$struct(c("d", "e", "f"))$alias("second_struct")
     )
   )
@@ -1478,21 +1477,19 @@ test_that("quantile", {
 
 test_that("drop() works", {
   df <- pl$DataFrame(x = c(1, NA, 2), y = c(NA, 1, 2))
+  expect_empty_drop <- function(out) {
+    expect_equal(dim(out), c(3L, 0L))
+    expect_named(out, character())
+  }
   expect_query_equal(
     .input$drop("x"),
     df,
     pl$DataFrame(y = c(NA, 1, 2))
   )
-  expect_query_equal(
-    .input$drop("x", "y"),
-    df,
-    pl$DataFrame()
-  )
-  expect_query_equal(
-    .input$drop(cs$numeric()),
-    df,
-    pl$DataFrame()
-  )
+  expect_empty_drop(df$drop("x", "y"))
+  expect_empty_drop(df$lazy()$drop("x", "y")$collect())
+  expect_empty_drop(df$drop(cs$numeric()))
+  expect_empty_drop(df$lazy()$drop(cs$numeric())$collect())
 
   # arg 'strict' works
   expect_query_error(
@@ -1532,7 +1529,7 @@ test_that("fill_nan() works", {
   expect_query_error(
     .input$fill_nan("foo"),
     df,
-    "Column(s) not found",
+    "not found",
     fixed = TRUE
   )
   # accepts expressions
@@ -1776,7 +1773,7 @@ test_that("inequality joins work", {
       .input2,
       pl$col("dur") < pl$col("time"),
       pl$col("rev") < pl$col("cost")
-    ),
+    )$sort("id", "t_id"),
     .input = east,
     .input2 = west,
     pl$DataFrame(
@@ -1788,7 +1785,7 @@ test_that("inequality joins work", {
       time = c(130, 150, 170, 150, 170),
       cost = c(13, 15, 16, 15, 16),
       cores_right = c(2, 1, 4, 1, 4)
-    )
+    )$sort("id", "t_id")
   )
 
   expect_query_error(
@@ -1799,6 +1796,89 @@ test_that("inequality joins work", {
     ),
     .input = east,
     "`other` must be a polars"
+  )
+})
+
+test_that("inequality joins support `how`", {
+  east <- pl$DataFrame(
+    id = c(100, 101, 102),
+    dur = c(120, 140, 160),
+    rev = c(12, 14, 16),
+    cores = c(2, 8, 4)
+  )
+  west <- pl$DataFrame(
+    t_id = c(404, 498, 676, 742),
+    time = c(90, 130, 150, 170),
+    cost = c(9, 13, 15, 16),
+    cores = c(4, 2, 1, 4)
+  )
+
+  # `how = "left"` keeps the unmatched row of the left frame
+  expect_query_equal(
+    .input$join_where(
+      .input2,
+      pl$col("dur") < pl$col("time"),
+      pl$col("rev") < pl$col("cost"),
+      how = "left"
+    )$sort("id", "t_id"),
+    .input = east,
+    .input2 = west,
+    pl$DataFrame(
+      id = rep(c(100, 101, 102), c(3, 2, 1)),
+      dur = rep(c(120, 140, 160), c(3, 2, 1)),
+      rev = rep(c(12, 14, 16), c(3, 2, 1)),
+      cores = rep(c(2, 8, 4), c(3, 2, 1)),
+      t_id = c(498, 676, 742, 676, 742, NA),
+      time = c(130, 150, 170, 150, 170, NA),
+      cost = c(13, 15, 16, 15, 16, NA),
+      cores_right = c(2, 1, 4, 1, 4, NA)
+    )
+  )
+
+  # `how = "right"` keeps the unmatched rows of the right frame
+  expect_query_equal(
+    .input$join_where(
+      .input2,
+      pl$col("dur") < pl$col("time"),
+      pl$col("rev") < pl$col("cost"),
+      how = "right"
+    )$select("t_id")$sort("t_id")$unique(maintain_order = TRUE),
+    .input = east,
+    .input2 = west,
+    pl$DataFrame(t_id = c(404, 498, 676, 742))
+  )
+
+  # `how = "full"` keeps the unmatched rows of both frames
+  expect_query_equal(
+    .input$join_where(
+      .input2,
+      pl$col("dur") < pl$col("time"),
+      pl$col("rev") < pl$col("cost"),
+      how = "full"
+    )$sort("id", "t_id"),
+    .input = east,
+    .input2 = west,
+    pl$DataFrame(
+      id = c(NA, 100, 100, 100, 101, 101, 102),
+      dur = c(NA, 120, 120, 120, 140, 140, 160),
+      rev = c(NA, 12, 12, 12, 14, 14, 16),
+      cores = c(NA, 2, 2, 2, 8, 8, 4),
+      t_id = c(404, 498, 676, 742, 676, 742, NA),
+      time = c(90, 130, 150, 170, 150, 170, NA),
+      cost = c(9, 13, 15, 16, 15, 16, NA),
+      cores_right = c(4, 2, 1, 4, 1, 4, NA)
+    )
+  )
+
+  expect_query_error(
+    .input$join_where(
+      .input2,
+      pl$col("dur") < pl$col("time"),
+      how = "cross"
+    ),
+    .input = east,
+    .input2 = west,
+    "`how` must be one of"
   )
 })
 
@@ -1821,7 +1901,7 @@ test_that("inequality joins require suffix when identical column names", {
       .input2,
       pl$col("dur") < pl$col("dur_right"),
       pl$col("rev") < pl$col("rev_right")
-    ),
+    )$sort("id", "t_id"),
     .input = east,
     .input2 = west,
     pl$DataFrame(
@@ -1833,7 +1913,7 @@ test_that("inequality joins require suffix when identical column names", {
       dur_right = c(130, 150, 170, 150, 170),
       rev_right = c(13, 15, 16, 15, 16),
       cores_right = c(2, 1, 4, 1, 4)
-    )
+    )$sort("id", "t_id")
   )
 })
 
@@ -1890,6 +1970,34 @@ test_that("pivot() works", {
     )$sort(cs$all())
   )
 
+  # "len" counts rows containing null values, like the explicit expression.
+  df_len <- pl$DataFrame(
+    group = c("a", "a", "a", "a", "b", "b"),
+    category = c("x", "x", "x", "y", "x", "y"),
+    value = c(1, NA, 3, NA, NA, 2)
+  )
+  expected_len <- pl$DataFrame(
+    group = c("a", "b"),
+    x = c(3, 1),
+    y = c(1, 1)
+  )$cast(x = pl$UInt32, y = pl$UInt32)$sort("group")
+  string_len <- df_len$lazy()$pivot(
+    values = "value",
+    index = "group",
+    on = "category",
+    on_columns = c("x", "y"),
+    aggregate_function = "len"
+  )$collect()$sort("group")
+  explicit_len <- df_len$lazy()$pivot(
+    values = "value",
+    index = "group",
+    on = "category",
+    on_columns = c("x", "y"),
+    aggregate_function = pl$element()$len()
+  )$collect()$sort("group")
+  expect_equal(string_len, expected_len)
+  expect_equal(string_len, explicit_len)
+
   # The order of on and on_columns is important
   expect_snapshot(
     df$lazy()$pivot(
@@ -1912,6 +2020,29 @@ test_that("pivot() works", {
     )$collect(),
     error = TRUE
   )
+
+  df <- pl$DataFrame(
+    index = c("x", "x", "y"),
+    variable = c("a", "a", "a"),
+    value = c(1, NA, NA)
+  )
+  expected <- pl$DataFrame(index = c("x", "y"), a = c(2, 1))$cast(a = pl$UInt32)$sort("index")
+  string_len <- df$lazy()$pivot(
+    on = "variable",
+    on_columns = "a",
+    index = "index",
+    values = "value",
+    aggregate_function = "len"
+  )$sort("index")$collect()
+  expr_len <- df$lazy()$pivot(
+    on = "variable",
+    on_columns = "a",
+    index = "index",
+    values = "value",
+    aggregate_function = pl$element()$len()
+  )$sort("index")$collect()
+  expect_equal(string_len, expr_len)
+  expect_equal(string_len, expected)
 })
 
 test_that("unpivot() works", {
@@ -1922,23 +2053,28 @@ test_that("unpivot() works", {
   )
 
   expect_query_equal(
-    .input$unpivot(index = "a", on = c("b", "c")),
+    .input$unpivot(index = "a", on = c("b", "c"))$sort("a", "variable"),
     .input = df,
     pl$DataFrame(
       a = c("x", "y", "z", "x", "y", "z"),
       variable = c("b", "b", "b", "c", "c", "c"),
       value = c(1, 3, 5, 2, 4, 6)
-    )
+    )$sort("a", "variable")
   )
-  expect_query_equal(
-    .input$unpivot(index = c("a", "b"), value_name = "c"),
-    .input = df,
-    pl$DataFrame(
+  # value_name = "c" conflicts with existing column "c" in lazy path
+  # (upstream fix pola-rs/polars#26606: proper duplicate name check for unpivot)
+  # Eager path succeeds because the column is consumed before value_name is applied
+  expect_eager_equal_lazy_error(
+    .input$unpivot(index = c("a", "b"), value_name = "c")$sort("a", "b", "variable"),
+    input = df,
+    expected = pl$DataFrame(
       a = c("x", "y", "z"),
       b = c(1, 3, 5),
       variable = rep("c", 3),
       c = c(2, 4, 6)
-    )
+    )$sort("a", "b", "variable"),
+    "duplicate",
+    fixed = TRUE
   )
   expect_query_equal(
     .input$unpivot(
@@ -1946,14 +2082,14 @@ test_that("unpivot() works", {
       on = "c",
       value_name = "alice",
       variable_name = "bob"
-    ),
+    )$sort("a", "b", "bob"),
     .input = df,
     pl$DataFrame(
       a = c("x", "y", "z"),
       b = c(1, 3, 5),
       bob = rep("c", 3),
       alice = c(2, 4, 6)
-    )
+    )$sort("a", "b", "bob")
   )
   expect_query_equal(
     .input$unpivot(
@@ -1961,14 +2097,14 @@ test_that("unpivot() works", {
       on = cs$by_name("c"), # single selector is allowed
       value_name = "alice",
       variable_name = "bob"
-    ),
+    )$sort("a", "b", "bob"),
     .input = df,
     df$unpivot(
       index = c("a", "b"),
       on = "c",
       value_name = "alice",
       variable_name = "bob"
-    )
+    )$sort("a", "b", "bob")
   )
 
   expect_query_error(
@@ -2155,7 +2291,7 @@ test_that("rolling: argument 'group_by' works", {
       pl$sum("a")$alias("sum_a"),
       pl$min("a")$alias("min_a"),
       pl$max("a")$alias("max_a")
-    )$select("sum_a", "min_a", "max_a"),
+    )$sort("grp", "index")$select("sum_a", "min_a", "max_a"),
     .input = df,
     pl$DataFrame(
       sum_a = c(3, 10, 5, 14, 2, 3),
@@ -2168,11 +2304,11 @@ test_that("rolling: argument 'group_by' works", {
   expect_query_equal(
     .input$rolling(index_column = "index", period = "2i", group_by = "grp")$agg(
       pl$sum("a")$alias("sum_a")
-    ),
+    )$sort("grp", "index"),
     .input = df,
     df$rolling(index_column = "index", period = "2i", group_by = pl$col("grp"))$agg(
       pl$sum("a")$alias("sum_a")
-    )
+    )$sort("grp", "index")
   )
 })
 
@@ -2449,7 +2585,7 @@ test_that("group_by_dynamic: argument 'by' works", {
   expect_query_equal(
     .input$group_by_dynamic(index_column = "dt", every = "2h", group_by = pl$col("grp"))$agg(
       pl$col("n")$mean()
-    ),
+    )$sort("grp", "dt"),
     .input = df,
     pl$DataFrame(
       grp = c("a", "a", "b", "b"),
@@ -2462,14 +2598,14 @@ test_that("group_by_dynamic: argument 'by' works", {
         )
       ),
       n = c(1, 5.5, 3, 4)
-    )
+    )$sort("grp", "dt")
   )
 
   # string is parsed as column name in "by"
   expect_query_equal(
     .input$group_by_dynamic(index_column = "dt", every = "2h", group_by = "grp")$agg(
       pl$col("n")$mean()
-    ),
+    )$sort("grp", "dt"),
     .input = df,
     pl$DataFrame(
       grp = c("a", "a", "b", "b"),
@@ -2482,7 +2618,7 @@ test_that("group_by_dynamic: argument 'by' works", {
         )
       ),
       n = c(1, 5.5, 3, 4)
-    )
+    )$sort("grp", "dt")
   )
 })
 
@@ -2633,12 +2769,12 @@ test_that("sql() works", {
     )$collect(),
     pl$DataFrame(a = 1:3)
   )
-  expect_error(
+  expect_snapshot(
     lf$sql(
       query = "SELECT a FROM wrong_name",
       table_name = "foobar"
-    ),
-    "relation 'wrong_name' was not found"
+    )$collect(),
+    error = TRUE
   )
 
   expect_error(

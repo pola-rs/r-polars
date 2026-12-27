@@ -1,8 +1,8 @@
 test_that("read/scan: basic test", {
   tmpf <- withr::local_tempfile()
   write.csv(iris, tmpf, row.names = FALSE)
-  lf <- pl$scan_csv(tmpf)
-  df <- pl$read_csv(tmpf)
+  lf <- pl$scan_csv(tmpf, infer_schema_files = NULL)
+  df <- pl$read_csv(tmpf, infer_schema_files = NULL)
 
   iris_char <- iris
   iris_char$Species <- as.character(iris$Species)
@@ -22,7 +22,8 @@ test_that("read/scan: works with URLs", {
   skip_if_offline()
   # single URL
   out <- pl$read_csv(
-    "https://vincentarelbundock.github.io/Rdatasets/csv/AER/BenderlyZwick.csv"
+    "https://vincentarelbundock.github.io/Rdatasets/csv/AER/BenderlyZwick.csv",
+    infer_schema_files = NULL
   )
   expect_equal(dim(out), c(31, 6))
 
@@ -31,7 +32,8 @@ test_that("read/scan: works with URLs", {
     c(
       "https://vincentarelbundock.github.io/Rdatasets/csv/AER/BenderlyZwick.csv",
       "https://vincentarelbundock.github.io/Rdatasets/csv/AER/BenderlyZwick.csv"
-    )
+    ),
+    infer_schema_files = NULL
   )
   expect_equal(dim(out), c(62, 6))
 })
@@ -41,7 +43,12 @@ test_that("read/scan: args separator and eol work", {
   tmpf <- tempfile(fileext = ".csv")
   write.table(dat, tmpf, row.names = FALSE, sep = "|", eol = "#")
 
-  out <- pl$read_csv(tmpf, separator = "|", eol_char = "#")$with_columns(pl$col(
+  out <- pl$read_csv(
+    tmpf,
+    separator = "|",
+    eol_char = "#",
+    infer_schema_files = NULL
+  )$with_columns(pl$col(
     "Species"
   )$cast(pl$Categorical()))
   expect_equal(out, as_polars_df(iris))
@@ -52,11 +59,11 @@ test_that("read/scan: args skip_rows and skip_rows_after_header work", {
   tmpf <- withr::local_tempfile()
   write.csv(dat, tmpf, row.names = FALSE)
 
-  out <- pl$read_csv(tmpf, skip_rows = 25)
+  out <- pl$read_csv(tmpf, skip_rows = 25, infer_schema_files = NULL)
   expect_equal(nrow(out), 125L)
   expect_named(out, c("4.8", "3.4", "1.9", "0.2", "setosa"))
 
-  out <- pl$read_csv(tmpf, skip_rows_after_header = 25)
+  out <- pl$read_csv(tmpf, skip_rows_after_header = 25, infer_schema_files = NULL)
   expect_equal(nrow(out), 125L)
   expect_named(out, names(iris))
 })
@@ -66,10 +73,10 @@ test_that("read/scan: arg try_parse_date work", {
   tmpf <- withr::local_tempfile()
   write.csv(dat, tmpf, row.names = FALSE)
 
-  out <- pl$read_csv(tmpf)
+  out <- pl$read_csv(tmpf, infer_schema_files = NULL)
   expect_equal(out$schema, list(foo = pl$String))
 
-  out <- pl$read_csv(tmpf, try_parse_dates = TRUE)
+  out <- pl$read_csv(tmpf, try_parse_dates = TRUE, infer_schema_files = NULL)
   expect_equal(out$schema, list(foo = pl$Date))
 })
 
@@ -77,9 +84,66 @@ test_that("read/scan: arg raise_if_empty works", {
   tmpf <- withr::local_tempfile()
   writeLines("", tmpf)
 
-  expect_snapshot(pl$read_csv(tmpf), error = TRUE)
-  out <- pl$read_csv(tmpf, raise_if_empty = FALSE)
+  expect_snapshot(
+    pl$read_csv(tmpf, infer_schema_files = NULL),
+    error = TRUE
+  )
+  out <- pl$read_csv(tmpf, raise_if_empty = FALSE, infer_schema_files = NULL)
   expect_equal(dim(out), c(0L, 0L))
+})
+
+test_that("read/scan: CSV defaults use the 2.0 behavior", {
+  tmpf <- withr::local_tempfile()
+  writeLines("a\n1", tmpf)
+
+  expect_no_condition(pl$scan_csv(tmpf))
+  expect_no_condition(pl$scan_csv(tmpf, infer_schema_files = 10))
+  expect_no_condition(pl$read_csv(tmpf))
+
+  empty <- withr::local_tempfile()
+  file.create(empty)
+  scan_out <- expect_no_condition(
+    pl$scan_csv(
+      empty,
+      has_header = FALSE,
+      schema = list(a = pl$Int64),
+      infer_schema_files = NULL
+    )$collect()
+  )
+  expect_equal(dim(scan_out), c(0L, 1L))
+  expect_equal(scan_out$schema, list(a = pl$Int64))
+  expect_snapshot(
+    pl$scan_csv(
+      empty,
+      has_header = FALSE,
+      schema = list(a = pl$Int64),
+      raise_if_empty = TRUE,
+      infer_schema_files = NULL
+    )$collect(),
+    error = TRUE,
+    cnd_class = TRUE
+  )
+  out <- expect_no_condition(
+    pl$read_csv(
+      empty,
+      has_header = FALSE,
+      schema = list(a = pl$Int64),
+      infer_schema_files = NULL
+    )
+  )
+  expect_equal(dim(out), c(0L, 1L))
+  expect_equal(out$schema, list(a = pl$Int64))
+  expect_snapshot(
+    pl$read_csv(
+      empty,
+      has_header = FALSE,
+      schema = list(a = pl$Int64),
+      raise_if_empty = TRUE,
+      infer_schema_files = NULL
+    ),
+    error = TRUE,
+    cnd_class = TRUE
+  )
 })
 
 test_that("read/scan: arg glob works", {
@@ -91,29 +155,29 @@ test_that("read/scan: arg glob works", {
   writeLines("a\n2", file2)
 
   expect_equal(
-    pl$read_csv(paste0(tmpdir, "/*.csv"))$sort("a"),
+    pl$read_csv(paste0(tmpdir, "/*.csv"), infer_schema_files = NULL)$sort("a"),
     pl$DataFrame(a = 1:2)$cast(pl$Int64)
   )
   # Don't use snapshot because path printed in error message changes every time
   # and, on Windows, '*' is not a valid character in a path so the error message
   # is different
   expect_error(
-    pl$read_csv(paste0(tmpdir, "/*.csv"), glob = FALSE),
+    pl$read_csv(paste0(tmpdir, "/*.csv"), glob = FALSE, infer_schema_files = NULL),
     "os error"
   )
 })
 
-test_that("read/scan: arg missing_utf8_is_empty_string works", {
+test_that("read/scan: arg empty_string_is_null works", {
   tmpf <- withr::local_tempfile()
   writeLines("a,b\n1,a\n2,", tmpf)
 
-  out <- pl$read_csv(tmpf)
+  out <- pl$read_csv(tmpf, infer_schema_files = NULL)
   expect_equal(
     out$select("b"),
     pl$DataFrame(b = c("a", NA))
   )
 
-  out <- pl$read_csv(tmpf, missing_utf8_is_empty_string = TRUE)
+  out <- pl$read_csv(tmpf, empty_string_is_null = FALSE, infer_schema_files = NULL)
   expect_equal(
     out$select("b"),
     pl$DataFrame(b = c("a", ""))
@@ -124,7 +188,7 @@ test_that("read/scan: arg null_values works", {
   tmpf <- withr::local_tempfile()
   writeLines("a,b,c\n1.5,a,2\n2,,", tmpf)
 
-  out <- pl$read_csv(tmpf, null_values = c("a", "2"))
+  out <- pl$read_csv(tmpf, null_values = c("a", "2"), infer_schema_files = NULL)
   expect_equal(
     out,
     pl$DataFrame(
@@ -134,7 +198,7 @@ test_that("read/scan: arg null_values works", {
     )
   )
   expect_snapshot(
-    pl$read_csv(tmpf, null_values = 1:2),
+    pl$read_csv(tmpf, null_values = 1:2, infer_schema_files = NULL),
     error = TRUE
   )
 
@@ -147,11 +211,11 @@ test_that("read/scan: arg null_values works", {
     c = c(NA_character_, NA_character_)
   )
   expect_equal(
-    pl$read_csv(tmpf, null_values = c(b = "a", c = "2")),
+    pl$read_csv(tmpf, null_values = c(b = "a", c = "2"), infer_schema_files = NULL),
     expected
   )
   expect_equal(
-    pl$read_csv(tmpf, null_values = c(b = "a", c = 2)),
+    pl$read_csv(tmpf, null_values = c(b = "a", c = 2), infer_schema_files = NULL),
     expected
   )
 })
@@ -161,12 +225,17 @@ test_that("read/scan: args row_index_* work", {
   tmpf <- withr::local_tempfile()
   write.csv(dat, tmpf, row.names = FALSE)
 
-  out <- pl$read_csv(tmpf, row_index_name = "foo")$select("foo")
+  out <- pl$read_csv(tmpf, row_index_name = "foo", infer_schema_files = NULL)$select("foo")
   expect_equal(
     out,
     pl$DataFrame(foo = 0:31)$cast(pl$UInt32)
   )
-  out <- pl$read_csv(tmpf, row_index_name = "foo", row_index_offset = 1)$select("foo")
+  out <- pl$read_csv(
+    tmpf,
+    row_index_name = "foo",
+    row_index_offset = 1,
+    infer_schema_files = NULL
+  )$select("foo")
   expect_equal(
     out,
     pl$DataFrame(foo = 1:32)$cast(pl$UInt32)
@@ -179,7 +248,7 @@ test_that("read/scan: arg encoding works", {
   write.csv(dat, tmpf, row.names = FALSE)
 
   expect_snapshot(
-    pl$read_csv(tmpf, encoding = "foo"),
+    pl$read_csv(tmpf, encoding = "foo", infer_schema_files = NULL),
     error = TRUE
   )
 })
@@ -192,7 +261,9 @@ test_that("read/scan: multiple files works correctly if same schema", {
   write.csv(dat1, tmpf1, row.names = FALSE)
   write.csv(dat2, tmpf2, row.names = FALSE)
 
-  read <- pl$read_csv(c(tmpf1, tmpf2))$with_columns(pl$col("Species")$cast(pl$Categorical()))
+  read <- pl$read_csv(c(tmpf1, tmpf2), infer_schema_files = NULL)$with_columns(pl$col(
+    "Species"
+  )$cast(pl$Categorical()))
   expect_equal(read, as_polars_df(iris))
 })
 
@@ -205,15 +276,15 @@ test_that("read/scan: multiple files errors if different schema", {
   write.csv(dat2, tmpf2, row.names = FALSE)
 
   expect_snapshot(
-    pl$read_csv(c(tmpf1, tmpf2)),
+    pl$read_csv(c(tmpf1, tmpf2), infer_schema_files = NULL),
     error = TRUE
   )
 })
 
 test_that("read/scan: bad paths", {
-  expect_snapshot(pl$read_csv(character()), error = TRUE)
+  expect_snapshot(pl$read_csv(character(), infer_schema_files = NULL), error = TRUE)
   # Error message is platform dependent
-  expect_error(pl$read_csv("some invalid path"), "os error 2")
+  expect_error(pl$read_csv("some invalid path", infer_schema_files = NULL), "os error 2")
 })
 
 test_that("read/scan: scan_csv can include file path", {
@@ -222,7 +293,11 @@ test_that("read/scan: scan_csv can include file path", {
   write.csv(mtcars, temp_file_1)
   write.csv(mtcars, temp_file_2)
 
-  df <- pl$scan_csv(c(temp_file_1, temp_file_2), include_file_paths = "file_paths")$collect()
+  df <- pl$scan_csv(
+    c(temp_file_1, temp_file_2),
+    include_file_paths = "file_paths",
+    infer_schema_files = NULL
+  )$collect()
 
   # Due to https://github.com/pola-rs/polars/pull/26052,
   # the former uses `C:/Users/...`, but the latter `C:\\Users\\...`
@@ -238,19 +313,121 @@ test_that("read/scan: arg 'schema_overrides' works", {
   tmpf <- withr::local_tempfile()
   writeLines("a,b,c\n1.5,a,2\n2,,", tmpf)
   expect_equal(
-    pl$read_csv(tmpf, schema_overrides = list(b = pl$Categorical(), c = pl$Int32)),
+    pl$read_csv(
+      tmpf,
+      schema_overrides = list(b = pl$Categorical(), c = pl$Int32),
+      infer_schema_files = NULL
+    ),
     pl$DataFrame(a = c(1.5, 2), b = factor(c("a", NA)), c = c(2L, NA))
   )
   expect_snapshot(
-    pl$read_csv(tmpf, schema_overrides = list(b = 1, c = pl$Int32)),
+    pl$read_csv(tmpf, schema_overrides = list(b = 1, c = pl$Int32), infer_schema_files = NULL),
     error = TRUE
   )
 
-  # works with unnamed elements
-  writeLines("a,,c\n1.5,a,2\n2,,", tmpf)
+  # Unnamed overrides target every column by position.
+  writeLines("a,b,c\n1.5,a,2\n2,,", tmpf)
   expect_equal(
-    pl$read_csv(tmpf, schema_overrides = list(pl$Categorical())),
-    pl$DataFrame(a = c(1.5, 2), factor(c("a", NA)), c = c(2L, NA))$cast(c = pl$Int64)
+    pl$read_csv(
+      tmpf,
+      schema_overrides = list(pl$Float64, pl$Categorical(), pl$Int32),
+      infer_schema_files = NULL
+    ),
+    pl$DataFrame(a = c(1.5, 2), b = factor(c("a", NA)), c = c(2L, NA))
+  )
+  expect_snapshot(
+    pl$read_csv(
+      tmpf,
+      schema_overrides = list(pl$Categorical()),
+      infer_schema_files = NULL
+    ),
+    error = TRUE
+  )
+  # A non-NULL names attribute selects name-based overrides. This includes
+  # empty names, which are valid Polars column names.
+  writeLines("a,,c\n1,2,3\n2,4,5", tmpf)
+  empty_name_override <- setNames(list(pl$Int32), "")
+  out <- pl$read_csv(
+    tmpf,
+    schema_overrides = empty_name_override,
+    infer_schema_files = NULL
+  )
+  expect_named(out, c("a", "", "c"))
+  expect_equal(out$schema[[2]], pl$Int32)
+
+  mixed_empty_name <- list(a = pl$Float64, pl$Int32, c = pl$Int32)
+  expect_equal(
+    pl$read_csv(
+      tmpf,
+      schema_overrides = mixed_empty_name,
+      infer_schema_files = NULL
+    )$schema,
+    setNames(
+      list(pl$Float64, pl$Int32, pl$Int32),
+      c("a", "", "c")
+    )
+  )
+
+  mixed_na <- list(pl$Float64, pl$Int32)
+  names(mixed_na) <- c(NA_character_, "b")
+  expect_snapshot(
+    pl$read_csv(tmpf, schema_overrides = mixed_na, infer_schema_files = NULL),
+    error = TRUE
+  )
+})
+
+test_that("read/scan: arg 'extra_columns' works", {
+  tmpf <- withr::local_tempfile()
+  writeLines("a,b,c\n1,2,3", tmpf)
+  schema <- list(a = pl$Int32, b = pl$Int32)
+
+  expect_snapshot(
+    pl$read_csv(tmpf, schema = schema, infer_schema_files = NULL),
+    error = TRUE
+  )
+  expect_equal(
+    pl$read_csv(
+      tmpf,
+      schema = schema,
+      extra_columns = "ignore",
+      infer_schema_files = NULL
+    ),
+    pl$DataFrame(a = 1L, b = 2L)
+  )
+  expect_equal(
+    pl$scan_csv(
+      tmpf,
+      schema = schema,
+      extra_columns = "ignore",
+      infer_schema_files = NULL
+    )$collect(),
+    pl$DataFrame(a = 1L, b = 2L)
+  )
+
+  ragged <- withr::local_tempfile()
+  writeLines("a,b\n1,2,3", ragged)
+  expect_equal(
+    pl$read_csv(
+      ragged,
+      schema = schema,
+      extra_columns = "ignore",
+      infer_schema_files = NULL
+    ),
+    pl$DataFrame(a = 1L, b = 2L)
+  )
+  expect_snapshot(
+    pl$read_csv(
+      ragged,
+      schema = schema,
+      extra_columns = "ignore",
+      truncate_ragged_lines = FALSE,
+      infer_schema_files = NULL
+    ),
+    error = TRUE
+  )
+  expect_snapshot(
+    pl$read_csv(tmpf, extra_columns = "invalid", infer_schema_files = NULL),
+    error = TRUE
   )
 })
 
@@ -258,22 +435,50 @@ test_that("read/scan: arg 'schema' works", {
   tmpf <- withr::local_tempfile()
   writeLines("a,b,c\n1.5,a,2\n2,,", tmpf)
   expect_equal(
-    pl$read_csv(tmpf, schema = list(a = pl$Float32, b = pl$Categorical(), c = pl$Int32)),
+    pl$read_csv(
+      tmpf,
+      schema = list(a = pl$Float32, b = pl$Categorical(), c = pl$Int32),
+      infer_schema_files = NULL
+    ),
     pl$DataFrame(a = c(1.5, 2), b = factor(c("a", NA)), c = c(2L, NA))$cast(a = pl$Float32)
   )
 
-  # works with unnamed elements
+  # Schema fields must be named to match the CSV header.
   expect_equal(
-    pl$read_csv(tmpf, schema = list(a = pl$Float64, pl$Categorical(), c = pl$Int32)),
-    pl$DataFrame(a = c(1.5, 2), factor(c("a", NA)), c = c(2L, NA))
+    pl$read_csv(
+      tmpf,
+      schema = list(a = pl$Float64, b = pl$Categorical(), c = pl$Int32),
+      infer_schema_files = NULL
+    ),
+    pl$DataFrame(a = c(1.5, 2), b = factor(c("a", NA)), c = c(2L, NA))
   )
   expect_snapshot(
-    pl$read_csv(tmpf, schema = list(b = pl$Categorical(), c = pl$Int32)),
+    pl$read_csv(tmpf, schema = list(b = pl$Categorical(), c = pl$Int32), infer_schema_files = NULL),
     error = TRUE
   )
   expect_snapshot(
-    pl$read_csv(tmpf, schema = list(a = pl$Binary, b = pl$Categorical(), c = pl$Int32)),
+    pl$read_csv(
+      tmpf,
+      schema = list(a = pl$Binary, b = pl$Categorical(), c = pl$Int32),
+      infer_schema_files = NULL
+    ),
     error = TRUE
+  )
+})
+
+test_that("read/scan: schema matches columns by name", {
+  tmpf <- withr::local_tempfile()
+  writeLines("a,b\nA,B", tmpf)
+  schema <- list(b = pl$String, a = pl$String)
+
+  expected <- pl$DataFrame(b = "B", a = "A")
+  expect_equal(
+    pl$scan_csv(tmpf, schema = schema, infer_schema_files = NULL)$collect(),
+    expected
+  )
+  expect_equal(
+    pl$read_csv(tmpf, schema = schema, infer_schema_files = NULL),
+    expected
   )
 })
 
@@ -281,11 +486,11 @@ test_that("read/scan: arg 'schema' works", {
 test_that("read/scan: arg 'storage_options' throws basic errors", {
   tmpf <- withr::local_tempfile()
   expect_snapshot(
-    pl$read_csv(tmpf, storage_options = 1),
+    pl$read_csv(tmpf, storage_options = 1, infer_schema_files = NULL),
     error = TRUE
   )
   expect_snapshot(
-    pl$read_csv(tmpf, storage_options = list(a = "b", c = 1)),
+    pl$read_csv(tmpf, storage_options = list(a = "b", c = 1), infer_schema_files = NULL),
     error = TRUE
   )
 })
@@ -294,11 +499,11 @@ test_that("read/scan: arg 'decimal_comma' works", {
   tmpf <- withr::local_tempfile()
   writeLines("a|b|c\n1,5|a|2\n2||", tmpf)
   expect_equal(
-    pl$read_csv(tmpf, separator = "|"),
+    pl$read_csv(tmpf, separator = "|", infer_schema_files = NULL),
     pl$DataFrame(a = c("1,5", "2"), b = c("a", NA), c = c(2L, NA))$cast(c = pl$Int64)
   )
   expect_equal(
-    pl$read_csv(tmpf, separator = "|", decimal_comma = TRUE),
+    pl$read_csv(tmpf, separator = "|", decimal_comma = TRUE, infer_schema_files = NULL),
     pl$DataFrame(a = c(1.5, 2), b = c("a", NA), c = c(2L, NA))$cast(c = pl$Int64)
   )
 })
@@ -312,7 +517,62 @@ test_that("can read compressed CSV files", {
   data.table::fwrite(df, path, compress = "gzip")
 
   expect_equal(
-    pl$read_csv(path)$cast(col2 = pl$Int32),
+    pl$read_csv(path, infer_schema_files = NULL)$cast(col2 = pl$Int32),
     df_pl
+  )
+})
+
+test_that("arg 'missing_columns' works", {
+  tmpf <- withr::local_tempfile()
+  tmpf2 <- withr::local_tempfile()
+  writeLines("a,b,c\n1,2,3", tmpf)
+  writeLines("a,b\n1,2", tmpf2)
+
+  # default with different schemas is to error
+  expect_snapshot(
+    pl$read_csv(c(tmpf, tmpf2), infer_schema_files = NULL),
+    error = TRUE
+  )
+
+  # can combine schemas
+  expect_equal(
+    pl$read_csv(c(tmpf, tmpf2), missing_columns = "insert", infer_schema_files = NULL),
+    pl$DataFrame(a = c(1L, 1L), b = c(2L, 2L), c = c(3L, NA))$cast(pl$Int64)
+  )
+})
+
+test_that("read/scan: arg infer_schema_files works", {
+  tmpdir <- withr::local_tempdir()
+  for (i in seq_len(10)) {
+    writeLines(c("a", "1", "2"), file.path(tmpdir, sprintf("%02d.csv", i)))
+  }
+  writeLines(c("a", "x", "y"), file.path(tmpdir, "11.csv"))
+  glob <- file.path(tmpdir, "*.csv")
+
+  # The default uses the first 10 files for inference.
+  expect_equal(
+    pl$scan_csv(glob)$collect_schema(),
+    list(a = pl$Int64)
+  )
+
+  expect_equal(
+    pl$scan_csv(glob, infer_schema_files = NULL)$collect_schema(),
+    list(a = pl$String)
+  )
+
+  # Only using the first 10 files infers Int64.
+  expect_equal(
+    pl$scan_csv(glob, infer_schema_files = 10)$collect_schema(),
+    list(a = pl$Int64)
+  )
+
+  expect_equal(
+    pl$scan_csv(glob, infer_schema_files = 11)$collect_schema(),
+    list(a = pl$String)
+  )
+
+  expect_error(
+    pl$scan_csv(glob, infer_schema_files = 0),
+    "must be a whole number larger than or equal to 1"
   )
 })

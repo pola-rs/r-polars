@@ -102,3 +102,63 @@ test_that("struct$unnest", {
     )
   )
 })
+
+test_that("struct$drop", {
+  df <- pl$DataFrame(
+    aaa = c(1, 2),
+    bbb = c("ab", "cd"),
+    ccc = c(TRUE, NA)
+  )$select(struct_col = pl$struct("aaa", "bbb", "ccc"))
+
+  expect_equal(
+    df$select(pl$col("struct_col")$struct$drop("aaa"))$unnest("struct_col"),
+    pl$DataFrame(bbb = c("ab", "cd"), ccc = c(TRUE, NA))
+  )
+
+  # several fields at once
+  expect_equal(
+    df$select(pl$col("struct_col")$struct$drop(c("aaa", "ccc")))$unnest(
+      "struct_col"
+    ),
+    pl$DataFrame(bbb = c("ab", "cd"))
+  )
+
+  # unknown fields error by default, are ignored with `strict = FALSE`
+  expect_error(
+    df$select(pl$col("struct_col")$struct$drop("zzz")),
+    "field not found: zzz"
+  )
+  expect_equal(
+    df$select(pl$col("struct_col")$struct$drop("zzz", strict = FALSE)),
+    df
+  )
+
+  expect_error(
+    df$select(pl$col("struct_col")$struct$drop(1)),
+    "must be a character vector"
+  )
+  expect_error(
+    df$select(pl$col("struct_col")$struct$drop("aaa", TRUE)),
+    "`...` must be empty"
+  )
+})
+
+test_that("strict cast to Struct requires the same field names in the same order", {
+  df <- pl$DataFrame(s = data.frame(a = 1:2, b = c("x", "y")))
+
+  expect_snapshot(
+    df$select(pl$col("s")$cast(pl$Struct(b = pl$String, a = pl$Int64))),
+    error = TRUE
+  )
+  expect_snapshot(
+    df$cast(s = pl$Struct(a = pl$Int64, b = pl$String, c = pl$Int8)),
+    error = TRUE
+  )
+  # Non-strict casts match fields by name
+  expect_equal(
+    df$select(
+      pl$col("s")$cast(pl$Struct(b = pl$String, c = pl$Int8, a = pl$Int64), strict = FALSE)
+    )$unnest("s"),
+    pl$DataFrame(b = c("x", "y"), c = NA, a = 1:2)$cast(c = pl$Int8, a = pl$Int64)
+  )
+})

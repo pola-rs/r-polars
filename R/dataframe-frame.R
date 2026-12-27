@@ -101,8 +101,7 @@ pl__DataFrame <- function(..., .schema_overrides = NULL, .strict = TRUE) {
 # The env for storing dataframe methods
 polars_dataframe__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRDataFrame` <- function(x, ...) {
+new_polars_data_frame <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_df` <- x
 
@@ -139,7 +138,6 @@ dataframe__set_column_names <- function(names) {
 }
 
 # TODO: support json format
-# TODO: use nanoarrow instead of arrow in examples after <https://github.com/apache/arrow-nanoarrow/issues/743> is fixed # nolint
 #' Serialize the DataFrame to a binary format
 #'
 #' Serialize the DataFrame to a binary format.
@@ -162,8 +160,8 @@ dataframe__set_column_names <- function(names) {
 #' pl$deserialize_df(serialized)
 #'
 #' # Other Apache Arrow implementations may be able to read it.
-#' if (requireNamespace("arrow", quietly = TRUE)) {
-#'   arrow::read_ipc_stream(serialized, as_data_frame = FALSE)
+#' if (requireNamespace("nanoarrow", quietly = TRUE)) {
+#'   nanoarrow::read_nanoarrow(serialized)
 #' }
 dataframe__serialize <- function() {
   self$`_df`$serialize_binary() |>
@@ -810,9 +808,17 @@ dataframe__top_k <- function(k, ..., by, reverse = FALSE) {
 #' )$sort("age")
 #'
 #' df1$merge_sorted(df2, key = "age")
-dataframe__merge_sorted <- function(other, key) {
-  self$lazy()$merge_sorted(other$lazy(), key)$collect(optimizations = DEFAULT_EAGER_OPT_FLAGS) |>
-    wrap()
+dataframe__merge_sorted <- function(other, key, ..., maintain_order = FALSE) {
+  wrap({
+    check_dots_empty0(...)
+    self$lazy()$merge_sorted(
+      other$lazy(),
+      key,
+      maintain_order = maintain_order
+    )$collect(
+      optimizations = DEFAULT_EAGER_OPT_FLAGS
+    )
+  })
 }
 
 #' @inherit lazyframe__set_sorted title description params
@@ -844,18 +850,16 @@ dataframe__set_sorted <- function(column, ..., descending = FALSE) {
 #' )
 #' df$unique(maintain_order = TRUE)
 #'
-#' df$unique(subset = c("bar", "ham"), maintain_order = TRUE)
+#' df$unique(c("bar", "ham"), maintain_order = TRUE)
 #'
 #' df$unique(keep = "last", maintain_order = TRUE)
 dataframe__unique <- function(
   ...,
   keep = c("any", "none", "first", "last"),
-  maintain_order = FALSE,
-  subset = deprecated()
+  maintain_order = FALSE
 ) {
   self$lazy()$unique(
     ...,
-    subset = subset,
     keep = keep,
     maintain_order = maintain_order
   )$collect(optimizations = DEFAULT_EAGER_OPT_FLAGS) |>
@@ -1015,10 +1019,11 @@ dataframe__drop_nulls <- function(...) {
 #' )
 #'
 #' # Apply `<series>$str$json_decode()` to both the "a" and "b" columns
-#' df2$map_columns(c("a", "b"), \(s) s$str$json_decode())
+#' dtype <- pl$Struct(value = pl$Int64)
+#' df2$map_columns(c("a", "b"), \(s) s$str$json_decode(dtype))
 #'
 #' # Use a selector to apply the function to all columns
-#' df2$map_columns(cs$all(), \(s) s$str$json_decode())
+#' df2$map_columns(cs$all(), \(s) s$str$json_decode(dtype))
 dataframe__map_columns <- function(column_names, lambda) {
   wrap({
     lambda <- as_function(lambda)
@@ -1044,7 +1049,7 @@ dataframe__map_columns <- function(column_names, lambda) {
 #'
 #' df$gather_every(2, offset = 1)
 dataframe__gather_every <- function(n, offset = 0) {
-  self$select(pl$col("*")$gather_every(n, offset)) |>
+  self$lazy()$gather_every(n, offset)$collect(optimizations = DEFAULT_EAGER_OPT_FLAGS) |>
     wrap()
 }
 
@@ -1101,7 +1106,7 @@ dataframe__fill_null <- function(
 #' )
 #'
 #' df$explode("numbers")
-dataframe__explode <- function(..., empty_as_null = TRUE, keep_nulls = TRUE) {
+dataframe__explode <- function(..., empty_as_null = FALSE, keep_nulls = TRUE) {
   self$lazy()$explode(..., empty_as_null = empty_as_null, keep_nulls = keep_nulls)$collect(
     optimizations = DEFAULT_EAGER_OPT_FLAGS
   ) |>
@@ -1318,9 +1323,9 @@ dataframe__shift <- function(n = 1, ..., fill_value = NULL) {
 #' @description
 #' `r lifecycle::badge("experimental")`
 #'
-#' This performs an inner join, so only rows where all predicates are true are
-#' included in the result, and a row from either DataFrame may be included
-#' multiple times in the result.
+#' By default, this performs an inner join, so only rows where all predicates
+#' are true are included in the result, and a row from either DataFrame may be
+#' included multiple times in the result.
 #'
 #' Note that the row order of the input DataFrames is not preserved.
 #'
@@ -1352,11 +1357,17 @@ dataframe__shift <- function(n = 1, ..., fill_value = NULL) {
 dataframe__join_where <- function(
   other,
   ...,
+  how = c("inner", "left", "right", "full"),
   suffix = "_right"
 ) {
   wrap({
     check_polars_df(other)
-    self$lazy()$join_where(other$lazy(), ..., suffix = suffix)$collect(
+    self$lazy()$join_where(
+      other$lazy(),
+      ...,
+      how = how,
+      suffix = suffix
+    )$collect(
       optimizations = DEFAULT_EAGER_OPT_FLAGS
     )
   })
@@ -1558,11 +1569,13 @@ dataframe__pivot <- function(
   aggregate_function = NULL,
   maintain_order = TRUE,
   sort_columns = FALSE,
-  separator = "_"
+  separator = "_",
+  column_naming = c("auto", "combine")
 ) {
   wrap({
     check_dots_empty0(...)
     check_bool(sort_columns)
+    column_naming <- arg_match0(column_naming, values = c("auto", "combine"))
 
     on_columns <- if (is.null(on_columns)) {
       cols <- self$select(!!!c(on))$unique(maintain_order = TRUE)
@@ -1582,7 +1595,8 @@ dataframe__pivot <- function(
       values = values,
       aggregate_function = aggregate_function,
       maintain_order = maintain_order,
-      separator = separator
+      separator = separator,
+      column_naming = column_naming
     )$collect(optimizations = DEFAULT_EAGER_OPT_FLAGS)
   })
 }
@@ -1961,7 +1975,19 @@ dataframe__with_row_index <- function(name = "index", offset = 0) {
 
 #' Sample from this DataFrame
 #'
-#' @inheritParams expr__sample
+#' @inheritParams rlang::args_dots_empty
+#' @param n Number of items to return. Accepts a scalar value or a Series;
+#'   expressions are not supported. Values are parsed as literals. Cannot be
+#'   used with `fraction`. Defaults to 1 if `fraction` is `NULL`.
+#' @param fraction Fraction of items to return. Accepts a scalar value or a
+#'   Series; expressions are not supported. Values are parsed as literals.
+#'   Cannot be used with `n`.
+#' @param with_replacement Allow values to be sampled more than once.
+#' @param shuffle If `TRUE`, explicitly shuffle the sampled data points. If
+#'   `FALSE`, maintain their relative order. If `NULL` (default), use a
+#'   high-performance algorithm without guaranteeing an order.
+#' @param seed Seed for the random number generator. If `NULL` (default), a
+#'   random seed is generated for each sample operation.
 #' @inherit as_polars_df return
 #' @examples
 #' df <- pl$DataFrame(
@@ -1975,7 +2001,7 @@ dataframe__sample <- function(
   ...,
   fraction = NULL,
   with_replacement = FALSE,
-  shuffle = FALSE,
+  shuffle = NULL,
   seed = NULL
 ) {
   wrap({
@@ -2111,9 +2137,6 @@ dataframe__group_by_dynamic <- function(
 #' The hash value is of type [UInt64][polars_dtype].
 #'
 #' @param seed Random seed parameter. Defaults to 0.
-#' @param seed_1 Random seed parameter. Defaults to `seed` if not set.
-#' @param seed_2 Random seed parameter. Defaults to `seed` if not set.
-#' @param seed_3 Random seed parameter. Defaults to `seed` if not set.
 #'
 #' @details
 #' This implementation does not guarantee stable results across different
@@ -2126,19 +2149,10 @@ dataframe__group_by_dynamic <- function(
 #'   ham = c("a", "b", NA, "d")
 #' )
 #' df$hash_rows(seed = 42)
-dataframe__hash_rows <- function(seed = 0, seed_1 = NULL, seed_2 = NULL, seed_3 = NULL) {
+dataframe__hash_rows <- function(seed = 0) {
   wrap({
     check_number_whole(seed, min = 0)
-    check_number_whole(seed_1, min = 0, allow_null = TRUE)
-    check_number_whole(seed_2, min = 0, allow_null = TRUE)
-    check_number_whole(seed_3, min = 0, allow_null = TRUE)
-
-    self$`_df`$hash_rows(
-      seed,
-      seed_1 %||% seed,
-      seed_2 %||% seed,
-      seed_3 %||% seed
-    )
+    self$`_df`$hash_rows(seed)
   })
 }
 

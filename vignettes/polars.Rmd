@@ -248,7 +248,7 @@ dat$filter(pl$col("cyl") == 6)
 
 dat$filter(pl$col("cyl") == 6 & pl$col("am") == 1)
 
-dat$select(pl$col("mpg", "hp"))
+dat$select(pl$col(c("mpg", "hp")))
 ```
 
 Of course, we can chain those methods to create a pipeline:
@@ -257,7 +257,7 @@ Of course, we can chain those methods to create a pipeline:
 dat$filter(
   pl$col("cyl") == 6
 )$select(
-  pl$col("mpg", "hp", "cyl")
+  pl$col(c("mpg", "hp", "cyl"))
 )
 ```
 
@@ -284,7 +284,7 @@ For what it's worth, the previous query could have been written more concisely a
 
 ```{r}
 dat$with_columns(
-  pl$col("mpg", "hp")$sum()$over("cyl")$name$prefix("sum_")
+  pl$col(c("mpg", "hp"))$sum()$over("cyl")$name$prefix("sum_")
 )
 ```
 
@@ -294,7 +294,7 @@ by groups instead of modifying them. We need simply invoke the `$group_by()` and
 
 ```{r}
 dat$group_by("cyl", .maintain_order = TRUE)$agg(
-  pl$col("mpg", "hp")$sum()
+  pl$col(c("mpg", "hp"))$sum()
 )
 ```
 
@@ -418,7 +418,7 @@ LazyFrame.
 subset_query <- ldat$filter(
   pl$col("cyl") == 6
 )$select(
-  pl$col("mpg", "hp", "cyl")
+  pl$col(c("mpg", "hp", "cyl"))
 )
 
 subset_query
@@ -455,13 +455,13 @@ demonstrate using the `airquality` dataset that also comes bundled with base R.
 ```{r}
 write.csv(airquality, "airquality.csv", row.names = FALSE)
 
-pl$read_csv("airquality.csv")
+pl$read_csv("airquality.csv", infer_schema_files = 10)
 ```
 
 Again, however, the package works best if we take the lazy approach.
 
 ```{r}
-pl$scan_csv("airquality.csv")
+pl$scan_csv("airquality.csv", infer_schema_files = 10)
 ```
 
 We could obviously append a set of query operators to the above LazyFrame and
@@ -483,7 +483,7 @@ aq$filter(
 )$group_by(
   "Month"
 )$agg(
-  pl$col("Ozone", "Temp")$mean()
+  pl$col(c("Ozone", "Temp"))$mean()
 )$collect()
 ```
 
@@ -525,15 +525,37 @@ since it doesn't take advantage of Polars optimizations anymore. R functions are
 also typically slower, so we recommend using native Polars functions and
 expressions wherever possible.
 
-```{r, eval=purrr_parallel_available}
+```r
 mirai::daemons(4)
 ```
 
 ```{r, eval=purrr_parallel_available}
 #| include: false
-# Ensure load the package to the daemons
+# Normally, polars registers serialization hooks for mirai via register_serial()
+# in .onLoad (see R/integration-mirai.R), and users only need to call daemons(n).
+# However, register_serial() does not reliably propagate the config to daemons
+# in certain environments (observed in CI with mirai 2.6.0 / nanonext 1.8.0).
+# As a workaround, we pass serial_config() directly to daemons() here.
+# This should be revisited once the upstream issue is resolved.
+polars_serial <- mirai::serial_config(
+  class = c("polars_data_frame", "polars_lazy_frame", "polars_series"),
+  sfunc = list(\(x) x$serialize(), \(x) x$serialize(), \(x) x$serialize()),
+  ufunc = list(
+    \(x) polars::pl$deserialize_df(x),
+    \(x) polars::pl$deserialize_lf(x),
+    \(x) polars::pl$deserialize_series(x)
+  )
+)
+mirai::daemons(4, serial = polars_serial)
+
+# Ensure the package is loaded on each daemon so that polars S3 methods
+# (e.g. arithmetic operators for Series) are available.
 mirai::everywhere({
-  if (!rlang::is_installed("polars")) pkgload::load_all()
+  if (rlang::is_installed("polars")) {
+    library(polars)
+  } else {
+    pkgload::load_all()
+  }
 })
 ```
 

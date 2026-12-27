@@ -100,6 +100,10 @@ pl__any_horizontal <- function(...) {
 
 #' Compute the sum horizontally across columns
 #'
+#' The output data type is the same as that of [`$sum()`][expr__sum]:
+#' Int8, Int16, UInt8, and UInt16 are summed as Int64 to prevent overflow,
+#' and Boolean as UInt32.
+#'
 #' @inheritParams pl__min_horizontal
 #' @inherit as_polars_expr return
 #' @param ignore_nulls A logical.

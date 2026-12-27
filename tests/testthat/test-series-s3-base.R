@@ -5,6 +5,12 @@ test_that("Expr methods works for Series", {
   )
 })
 
+test_that("Series hash accepts a single seed", {
+  series <- as_polars_series(1:3)
+
+  expect_no_condition(series$hash(seed = 42))
+})
+
 test_that("Extract works for series struct namespace", {
   s <- as_polars_series(mtcars)
 

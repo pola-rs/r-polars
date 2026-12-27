@@ -13,6 +13,8 @@ test_that("QueryOptFlags", {
   opt_flags <- pl$QueryOptFlags()
 
   expect_snapshot(opt_flags)
+  expect_true(opt_flags@join_order)
+  expect_true(opt_flags@row_estimate)
   expect_snapshot(eager_opt_flags())
 
   # Validation
@@ -34,9 +36,16 @@ test_that("QueryOptFlags", {
 
   # dollar method
   expect_snapshot(opt_flags$type_coercion)
-  expect_snapshot(opt_flags$type, error = TRUE, cnd_class = TRUE)
+  expect_snapshot(
+    opt_flags$type,
+    error = TRUE,
+    cnd_class = TRUE
+  )
 
   expect_snapshot(opt_flags$no_optimizations())
+  no_optimizations <- opt_flags$no_optimizations()
+  expect_false(no_optimizations@join_order)
+  expect_false(no_optimizations@row_estimate)
 
   # Pre-defined
   expect_snapshot(DEFAULT_EAGER_OPT_FLAGS)
@@ -56,5 +65,27 @@ test_that("Rust side validation", {
     pl$collect_all(list(), optimizations = opt_flags),
     error = TRUE,
     cnd_class = TRUE
+  )
+})
+
+test_that("QueryOptFlags are passed to the query optimizer", {
+  lazy_query <- as_polars_lf(iris)$sort("Species")$filter(pl$col("Species") != "setosa")
+
+  default_plan <- lazy_query$explain()
+  expect_false(identical(
+    default_plan,
+    lazy_query$explain(optimizations = pl$QueryOptFlags(predicate_pushdown = FALSE))
+  ))
+  expect_false(identical(
+    default_plan,
+    lazy_query$explain(optimizations = pl$QueryOptFlags()$no_optimizations())
+  ))
+
+  # An object modified with `set_props()` is converted the same way as one built by the constructor
+  expect_identical(
+    lazy_query$explain(optimizations = pl$QueryOptFlags(predicate_pushdown = FALSE)),
+    lazy_query$explain(
+      optimizations = set_props(pl$QueryOptFlags(), predicate_pushdown = FALSE)
+    )
   )
 })

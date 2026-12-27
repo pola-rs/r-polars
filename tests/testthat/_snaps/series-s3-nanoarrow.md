@@ -15,16 +15,38 @@
 # the schema argument works partial struct
 
     Code
-      format(nanoarrow::infer_nanoarrow_schema(stream))
-    Output
-      [1] "<nanoarrow_schema struct<a: uint8>>"
+      nanoarrow::as_nanoarrow_array_stream(x, schema = target_schema)
+    Condition
+      Error in `nanoarrow::as_nanoarrow_array_stream()`:
+      ! Evaluation failed.
+      Caused by error:
+      ! Invalid operation: cast from `struct[2]` to `struct[1]` failed in column '': structs do not have the same number of fields: 2 vs 1
+      
+      A strict cast requires the output struct to have the same field names as the input, in the same order.
+      Use `strict=False` to match fields by name: output fields missing from the input become null, and extra input fields are dropped.
 
 # the schema argument works empty struct
 
     Code
-      format(nanoarrow::infer_nanoarrow_schema(stream))
-    Output
-      [1] "<nanoarrow_schema struct<>>"
+      nanoarrow::as_nanoarrow_array_stream(x, schema = target_schema)
+    Condition
+      Error in `nanoarrow::as_nanoarrow_array_stream()`:
+      ! Evaluation failed.
+      Caused by error:
+      ! Invalid operation: cast from `struct[2]` to `struct[0]` failed in column '': structs do not have the same number of fields: 2 vs 0
+      
+      A strict cast requires the output struct to have the same field names as the input, in the same order.
+      Use `strict=False` to match fields by name: output fields missing from the input become null, and extra input fields are dropped.
+
+# the schema argument works uint8 out of range
+
+    Code
+      nanoarrow::as_nanoarrow_array_stream(x, schema = target_schema)
+    Condition
+      Error in `nanoarrow::as_nanoarrow_array_stream()`:
+      ! Evaluation failed.
+      Caused by error:
+      ! Invalid operation: conversion from `i32` to `u8` failed in column '' for 1 out of 1 values: [256]
 
 # the polars_compat_level argument works NULL
 

@@ -1,6 +1,6 @@
 use crate::{PlRCategories, PlRExpr, PlRSeries, RPolarsErr, prelude::*};
 use polars::lazy::dsl;
-use polars_core::utils::{arrow::array::Array, try_get_supertype};
+use polars_core::utils::{polars_arrow::array::Array, try_get_supertype};
 use savvy::{
     EnvironmentSexp, ListSexp, NullSexp, NumericScalar, NumericSexp, OwnedListSexp, OwnedRealSexp,
     OwnedStringSexp, Result, Sexp, TypedSexp, savvy,
@@ -87,7 +87,7 @@ impl std::fmt::Display for PlRDataType {
                             if field.name().is_empty() {
                                 "".into()
                             } else {
-                                format!("`{}`=", &field.name())
+                                format!("`{}`=", field.name())
                             },
                             PlRDataType {
                                 dt: field.dtype().clone()
@@ -100,7 +100,7 @@ impl std::fmt::Display for PlRDataType {
             }
             DataType::Categorical(_, _) => {
                 // TODO: include categories
-                write!(f, "Categorical(ordering='lexical')")
+                write!(f, "Categorical()")
             }
             DataType::Enum(_, mapping) => {
                 let categories = unsafe {
@@ -113,7 +113,7 @@ impl std::fmt::Display for PlRDataType {
                     f,
                     "Enum(categories=c({}))",
                     categories
-                        .into_iter()
+                        .iter()
                         .filter_map(|opt_v| format!("'{}'", opt_v.unwrap()).into())
                         .collect::<Vec<String>>()
                         .join(", ")
@@ -165,6 +165,12 @@ impl PlRDataType {
 
     pub fn new_list(inner: &PlRDataType) -> Result<Self> {
         Ok(DataType::List(Box::new(inner.dt.clone())).into())
+    }
+
+    pub fn new_map(key: &PlRDataType, value: &PlRDataType) -> Result<Self> {
+        let dt = DataType::Map(Box::new(key.dt.clone()), Box::new(value.dt.clone()));
+        dt.ensure_valid_map_dtype().map_err(RPolarsErr::from)?;
+        Ok(dt.into())
     }
 
     pub fn new_array(inner: &PlRDataType, shape: NumericSexp) -> Result<Self> {
@@ -278,6 +284,7 @@ impl PlRDataType {
             DataType::List(_) => vec!["list", "nested"],
             DataType::Array(_, _) => vec!["array", "nested"],
             DataType::Struct(_) => vec!["struct", "nested"],
+            DataType::Map(_, _) => vec!["map", "nested"],
             // TODO: what is this? It does not seem supported by py-polars
             DataType::BinaryOffset => vec!["binary_offset"],
         }
@@ -350,11 +357,17 @@ impl PlRDataType {
                 let _ = out.set_name_and_value(0, "_fields", list);
                 Ok(out.into())
             }
+            DataType::Map(key, value) => {
+                let mut out = OwnedListSexp::new(2, true)?;
+                let key: Sexp = PlRDataType { dt: *key.clone() }.try_into()?;
+                let value: Sexp = PlRDataType { dt: *value.clone() }.try_into()?;
+                let _ = out.set_name_and_value(0, "_key", key);
+                let _ = out.set_name_and_value(1, "_value", value);
+                Ok(out.into())
+            }
             DataType::Categorical(_, _) => {
                 // TODO: return categories
-                let mut out = OwnedListSexp::new(1, true)?;
-                let ordering: Sexp = "lexical".try_into()?;
-                let _ = out.set_name_and_value(0, "ordering", ordering);
+                let out = OwnedListSexp::new(0, true)?;
                 Ok(out.into())
             }
             DataType::Enum(_, mapping) => {

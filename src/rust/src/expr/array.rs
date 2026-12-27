@@ -1,5 +1,5 @@
-use crate::{PlRExpr, prelude::*};
-use savvy::{FunctionSexp, NumericScalar, Result, savvy};
+use crate::{PlRExpr, conversion::strings_to_pl_smallstr, prelude::*};
+use savvy::{NumericScalar, Result, StringSexp, savvy};
 
 #[savvy]
 impl PlRExpr {
@@ -29,24 +29,12 @@ impl PlRExpr {
         Ok(self.inner.clone().arr().median().into())
     }
 
-    fn arr_unique(&self, maintain_order: bool) -> Result<Self> {
-        if maintain_order {
-            Ok(self.inner.clone().arr().unique_stable().into())
-        } else {
-            Ok(self.inner.clone().arr().unique().into())
-        }
+    fn arr_dot(&self, other: &PlRExpr) -> Result<Self> {
+        Ok(self.inner.clone().arr().dot(other.inner.clone()).into())
     }
 
     fn arr_to_list(&self) -> Result<Self> {
         Ok(self.inner.clone().arr().to_list().into())
-    }
-
-    fn arr_all(&self) -> Result<Self> {
-        Ok(self.inner.clone().arr().all().into())
-    }
-
-    fn arr_any(&self) -> Result<Self> {
-        Ok(self.inner.clone().arr().any().into())
     }
 
     fn arr_sort(&self, descending: bool, nulls_last: bool) -> Result<Self> {
@@ -60,10 +48,6 @@ impl PlRExpr {
                 ..Default::default()
             })
             .into())
-    }
-
-    fn arr_reverse(&self) -> Result<Self> {
-        Ok(self.inner.clone().arr().reverse().into())
     }
 
     fn arr_arg_min(&self) -> Result<Self> {
@@ -110,32 +94,13 @@ impl PlRExpr {
             .into())
     }
 
-    fn arr_to_struct(&self, name_gen: Option<FunctionSexp>) -> Result<Self> {
-        #[cfg(not(target_arch = "wasm32"))]
-        use crate::r_udf::RUdf;
-
-        #[cfg(not(target_arch = "wasm32"))]
-        let name_gen = name_gen.map(|lambda| RUdf::new(lambda).into());
-        #[cfg(target_arch = "wasm32")]
-        let name_gen = match name_gen {
-            Some(_) => {
-                return Err(crate::RPolarsErr::Other(
-                    "Specifying a function name generator is not supported in WASM".to_string(),
-                )
-                .into());
-            }
-            None => None,
-        };
-
-        Ok(self.inner.clone().arr().to_struct(name_gen).into())
+    fn arr_to_struct(&self, fields: Option<StringSexp>) -> Result<Self> {
+        let fields = fields.map(|fields| strings_to_pl_smallstr(fields).into());
+        Ok(self.inner.clone().arr().to_struct(fields).into())
     }
 
     fn arr_shift(&self, n: &PlRExpr) -> Result<Self> {
         Ok(self.inner.clone().arr().shift(n.inner.clone()).into())
-    }
-
-    fn arr_n_unique(&self) -> Result<Self> {
-        Ok(self.inner.clone().arr().n_unique().into())
     }
 
     fn arr_len(&self) -> Result<Self> {

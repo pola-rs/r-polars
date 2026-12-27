@@ -5,6 +5,7 @@ on:
     paths:
       - "**/*.R"
       - air.toml
+      - jarl.toml
       - .github/workflows/lint-r.yml
   push:
     branches:
@@ -12,6 +13,7 @@ on:
     paths:
       - "**/*.R"
       - air.toml
+      - jarl.toml
       - .github/workflows/lint-r.yml
   workflow_dispatch:
 
@@ -32,7 +34,7 @@ jobs:
   air-format:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Set up Air
         uses: posit-dev/setup-air@v1
@@ -43,15 +45,15 @@ jobs:
   jarl-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Set up jarl and check
-        uses: etiennebacher/setup-jarl@v0.1.0
+        uses: etiennebacher/setup-jarl@v0.1.1
 
   lintr-lint-package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Check for pre-built binary
         run: |
@@ -111,7 +113,7 @@ jobs:
 
       - name: Cache lintr
         id: cache-lintr
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: .cache/R/lintr
           key: lintr-${{ steps.lintr-version.outputs.version }}

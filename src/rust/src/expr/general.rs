@@ -1,9 +1,9 @@
 use super::selector::PlRSelector;
-use crate::{PlRDataType, PlRExpr, RPolarsErr, prelude::*};
+use crate::{PlRDataType, PlRExpr, RPolarsErr, expr::datatype::PlRDataTypeExpr, prelude::*};
 use polars::lazy::dsl;
 use polars::series::ops::NullBehavior;
 use polars_core::chunked_array::cast::CastOptions;
-use polars_core::series::IsSorted;
+use polars_plan::plans::AExprSorted;
 use savvy::{
     FunctionSexp, ListSexp, LogicalSexp, NumericScalar, NumericSexp, Result, Sexp, StringSexp,
     savvy,
@@ -42,6 +42,10 @@ impl PlRExpr {
 
     fn floor_div(&self, rhs: &PlRExpr) -> Result<Self> {
         Ok(dsl::binary_expr(self.inner.clone(), Operator::FloorDivide, rhs.inner.clone()).into())
+    }
+
+    fn trunc_div(&self, rhs: &PlRExpr) -> Result<Self> {
+        Ok(self.inner.clone().trunc_div(rhs.inner.clone()).into())
     }
 
     fn neg(&self) -> Result<Self> {
@@ -140,8 +144,8 @@ impl PlRExpr {
         Ok(self.inner.clone().sum().into())
     }
 
-    fn cast(&self, dtype: &PlRDataType, strict: bool, wrap_numerical: bool) -> Result<Self> {
-        let dt = dtype.dt.clone();
+    fn cast(&self, dtype: &PlRDataTypeExpr, strict: bool, wrap_numerical: bool) -> Result<Self> {
+        let dt = dtype.inner.clone();
 
         let options = if wrap_numerical {
             CastOptions::Overflowing
@@ -295,10 +299,16 @@ impl PlRExpr {
         Ok(self.inner.clone().all(ignore_nulls).into())
     }
 
-    fn map_batches(&self, lambda: FunctionSexp, output_type: Option<&PlRDataType>) -> Result<Self> {
+    fn map_batches(
+        &self,
+        lambda: FunctionSexp,
+        is_elementwise: bool,
+        returns_scalar: bool,
+        output_type: Option<&PlRDataTypeExpr>,
+    ) -> Result<Self> {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            crate::map::lazy::map_expr(self, lambda, output_type)
+            crate::map::lazy::map_expr(self, lambda, output_type, is_elementwise, returns_scalar)
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -326,10 +336,6 @@ impl PlRExpr {
         Ok(self.inner.clone().cum_count(reverse).into())
     }
 
-    fn agg_groups(&self) -> Result<Self> {
-        Ok(self.inner.clone().agg_groups().into())
-    }
-
     fn count(&self) -> Result<Self> {
         Ok(self.inner.clone().count().into())
     }
@@ -354,8 +360,8 @@ impl PlRExpr {
         Ok(self.inner.clone().unique_stable().into())
     }
 
-    fn implode(&self) -> Result<Self> {
-        Ok(self.inner.clone().implode().into())
+    fn implode(&self, maintain_order: bool) -> Result<Self> {
+        Ok(self.inner.clone().implode(maintain_order).into())
     }
 
     fn len(&self) -> Result<Self> {
@@ -557,18 +563,9 @@ impl PlRExpr {
         Ok(self.inner.clone().entropy(base, normalize).into())
     }
 
-    fn hash(
-        &self,
-        seed: NumericScalar,
-        seed_1: NumericScalar,
-        seed_2: NumericScalar,
-        seed_3: NumericScalar,
-    ) -> Result<Self> {
+    fn hash(&self, seed: NumericScalar) -> Result<Self> {
         let seed = <Wrap<u64>>::try_from(seed)?.0;
-        let seed_1 = <Wrap<u64>>::try_from(seed_1)?.0;
-        let seed_2 = <Wrap<u64>>::try_from(seed_2)?.0;
-        let seed_3 = <Wrap<u64>>::try_from(seed_3)?.0;
-        Ok(self.inner.clone().hash(seed, seed_1, seed_2, seed_3).into())
+        Ok(self.inner.clone().hash(seed).into())
     }
 
     fn pct_change(&self, n: &PlRExpr) -> Result<Self> {
@@ -636,15 +633,27 @@ impl PlRExpr {
         min_samples: NumericScalar,
         ignore_nulls: bool,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let options = EWMOptions {
             alpha,
             adjust,
             bias: false,
-            min_periods,
+            min_samples,
             ignore_nulls,
         };
         Ok(self.inner.clone().ewm_mean(options).into())
+    }
+
+    fn ewm_sum(&self, alpha: f64, min_samples: NumericScalar, ignore_nulls: bool) -> Result<Self> {
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
+        let options = EWMOptions {
+            alpha,
+            bias: false,
+            min_samples,
+            ignore_nulls,
+            ..Default::default()
+        };
+        Ok(self.inner.clone().ewm_sum(options).into())
     }
 
     fn ewm_mean_by(&self, times: &PlRExpr, half_life: &str) -> Result<Self> {
@@ -664,12 +673,12 @@ impl PlRExpr {
         min_samples: NumericScalar,
         ignore_nulls: bool,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let options = EWMOptions {
             alpha,
             adjust,
             bias,
-            min_periods,
+            min_samples,
             ignore_nulls,
         };
         Ok(self.inner.clone().ewm_std(options).into())
@@ -682,12 +691,12 @@ impl PlRExpr {
         min_samples: NumericScalar,
         ignore_nulls: bool,
     ) -> Result<Self> {
-        let min_periods = <Wrap<usize>>::try_from(min_samples)?.0;
+        let min_samples = <Wrap<usize>>::try_from(min_samples)?.0;
         let options = EWMOptions {
             alpha,
             adjust,
             bias,
-            min_periods,
+            min_samples,
             ignore_nulls,
         };
         Ok(self.inner.clone().ewm_var(options).into())
@@ -712,8 +721,12 @@ impl PlRExpr {
             .into())
     }
 
-    fn gather(&self, idx: &PlRExpr) -> Result<Self> {
-        Ok(self.inner.clone().gather(idx.inner.clone()).into())
+    fn gather(&self, idx: &PlRExpr, null_on_oob: bool) -> Result<Self> {
+        Ok(self
+            .inner
+            .clone()
+            .gather(idx.inner.clone(), null_on_oob)
+            .into())
     }
 
     fn get(&self, idx: &PlRExpr, null_on_oob: bool) -> Result<Self> {
@@ -738,14 +751,6 @@ impl PlRExpr {
             .into())
     }
 
-    fn rechunk(&self) -> Result<Self> {
-        Ok(self
-            .inner
-            .clone()
-            .map(|s| Ok(s.rechunk()), |_, f| Ok(f.clone()))
-            .into())
-    }
-
     fn round(&self, decimals: NumericScalar, mode: &str) -> Result<Self> {
         let decimals = <Wrap<u32>>::try_from(decimals)?.0;
         let mode = <Wrap<RoundMode>>::try_from(mode)?.0;
@@ -755,6 +760,11 @@ impl PlRExpr {
     fn round_sig_figs(&self, digits: NumericScalar) -> Result<Self> {
         let digits = digits.as_i32()?;
         Ok(self.inner.clone().round_sig_figs(digits).into())
+    }
+
+    fn truncate(&self, decimals: NumericScalar) -> Result<Self> {
+        let decimals = <Wrap<u32>>::try_from(decimals)?.0;
+        Ok(self.inner.clone().truncate(decimals).into())
     }
 
     fn floor(&self) -> Result<Self> {
@@ -913,8 +923,138 @@ impl PlRExpr {
             .into())
     }
 
-    fn reinterpret(&self, signed: bool) -> Result<Self> {
-        Ok(self.inner.clone().reinterpret(signed).into())
+    fn bin_intervals(
+        &self,
+        breaks: NumericSexp,
+        include_intervals: bool,
+        right_closed: bool,
+        labels: Option<StringSexp>,
+    ) -> Result<Self> {
+        let breaks = Series::new("breaks".into(), breaks.as_slice_f64());
+        let labels = labels.map(strings_to_pl_smallstr);
+        Ok(self
+            .inner
+            .clone()
+            .bin(BinOptions {
+                method: BinMethod::Intervals {
+                    spec: DslIntervalSpec::from_breaks(breaks),
+                    right_closed,
+                },
+                labels,
+                include_intervals,
+            })
+            .into())
+    }
+
+    fn bin_intervals_uniform(
+        &self,
+        n_bins: NumericScalar,
+        include_intervals: bool,
+        right_closed: bool,
+        labels: Option<StringSexp>,
+    ) -> Result<Self> {
+        let n_bins = <Wrap<usize>>::try_from(n_bins)?.0;
+        let labels = labels.map(strings_to_pl_smallstr);
+        let spec = DslIntervalSpec::from_count(n_bins).map_err(RPolarsErr::from)?;
+        Ok(self
+            .inner
+            .clone()
+            .bin(BinOptions {
+                method: BinMethod::Intervals { spec, right_closed },
+                labels,
+                include_intervals,
+            })
+            .into())
+    }
+
+    fn bin_quantiles(
+        &self,
+        quantiles: NumericSexp,
+        include_intervals: bool,
+        right_closed: bool,
+        labels: Option<StringSexp>,
+    ) -> Result<Self> {
+        let quantiles: Vec<f64> = quantiles.as_slice_f64().into();
+        let spec = FractionSpec::from_fractions(quantiles).map_err(RPolarsErr::from)?;
+        let labels = labels.map(strings_to_pl_smallstr);
+        Ok(self
+            .inner
+            .clone()
+            .bin(BinOptions {
+                method: BinMethod::Quantiles { spec, right_closed },
+                labels,
+                include_intervals,
+            })
+            .into())
+    }
+
+    fn bin_quantiles_uniform(
+        &self,
+        n_bins: NumericScalar,
+        include_intervals: bool,
+        right_closed: bool,
+        labels: Option<StringSexp>,
+    ) -> Result<Self> {
+        let n_bins = <Wrap<usize>>::try_from(n_bins)?.0;
+        let spec = FractionSpec::from_count(n_bins).map_err(RPolarsErr::from)?;
+        let labels = labels.map(strings_to_pl_smallstr);
+        Ok(self
+            .inner
+            .clone()
+            .bin(BinOptions {
+                method: BinMethod::Quantiles { spec, right_closed },
+                labels,
+                include_intervals,
+            })
+            .into())
+    }
+
+    fn bin_ranks(
+        &self,
+        ranks: NumericSexp,
+        include_intervals: bool,
+        labels: Option<StringSexp>,
+    ) -> Result<Self> {
+        let ranks: Vec<f64> = ranks.as_slice_f64().into();
+        let spec = FractionSpec::from_fractions(ranks).map_err(RPolarsErr::from)?;
+        let labels = labels.map(strings_to_pl_smallstr);
+        Ok(self
+            .inner
+            .clone()
+            .bin(BinOptions {
+                method: BinMethod::Ranks { spec },
+                labels,
+                include_intervals,
+            })
+            .into())
+    }
+
+    fn bin_ranks_uniform(
+        &self,
+        n_bins: NumericScalar,
+        include_intervals: bool,
+        labels: Option<StringSexp>,
+    ) -> Result<Self> {
+        let n_bins = <Wrap<usize>>::try_from(n_bins)?.0;
+        let spec = FractionSpec::from_count(n_bins).map_err(RPolarsErr::from)?;
+        let labels = labels.map(strings_to_pl_smallstr);
+        Ok(self
+            .inner
+            .clone()
+            .bin(BinOptions {
+                method: BinMethod::Ranks { spec },
+                labels,
+                include_intervals,
+            })
+            .into())
+    }
+
+    fn reinterpret(&self, signed: Option<bool>, dtype: Option<&PlRDataType>) -> Result<Self> {
+        Ok(self
+            .inner
+            .clone()
+            .reinterpret(signed, dtype.map(|x| x.dt.clone()))
+            .into())
     }
 
     fn repeat_by(&self, by: &PlRExpr) -> Result<Self> {
@@ -968,7 +1108,7 @@ impl PlRExpr {
         &self,
         n: &PlRExpr,
         with_replacement: bool,
-        shuffle: bool,
+        shuffle: Option<bool>,
         seed: Option<NumericScalar>,
     ) -> Result<Self> {
         let seed: Option<u64> = match seed {
@@ -986,7 +1126,7 @@ impl PlRExpr {
         &self,
         frac: &PlRExpr,
         with_replacement: bool,
-        shuffle: bool,
+        shuffle: Option<bool>,
         seed: Option<NumericScalar>,
     ) -> Result<Self> {
         let seed: Option<u64> = match seed {
@@ -1000,13 +1140,12 @@ impl PlRExpr {
             .into())
     }
 
-    fn set_sorted_flag(&self, descending: bool) -> Result<Self> {
-        let is_sorted = if descending {
-            IsSorted::Descending
-        } else {
-            IsSorted::Ascending
+    fn set_sorted_flag(&self, descending: bool, nulls_last: bool) -> Result<Self> {
+        let sorted = AExprSorted {
+            descending: Some(descending),
+            nulls_last: Some(nulls_last),
         };
-        Ok(self.inner.clone().set_sorted_flag(is_sorted).into())
+        Ok(self.inner.clone().set_sorted_flag(sorted).into())
     }
 
     fn to_physical(&self) -> Result<Self> {

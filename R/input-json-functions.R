@@ -1,10 +1,14 @@
-# Input (ND)JSON functions: scan_json, scan_ndjson, read_json, read_ndjson
+# Input (ND)JSON functions: scan_ndjson, read_json, read_ndjson
 
 #' Lazily read from a local or cloud-hosted NDJSON file(s)
 #'
 #' @inherit pl__scan_ipc description
 #' @inherit as_polars_lf return
 #' @inheritParams pl__scan_csv
+#' @param schema Provide a list of [datatypes][DataType] for the fields in the
+#'   NDJSON input. Named elements are matched by name.
+#' @param schema_overrides Overwrite dtypes during schema inference. This must
+#'   be a list of [datatypes][DataType]. Named elements are matched by name.
 #' @param batch_size Number of rows to read in each batch.
 #' @examplesIf requireNamespace("jsonlite", quietly = TRUE)
 #' ndjson_filename <- tempfile()
@@ -19,13 +23,10 @@ pl__scan_ndjson <- function(
   batch_size = 1024,
   n_rows = NULL,
   low_memory = FALSE,
-  rechunk = FALSE,
   row_index_name = NULL,
   row_index_offset = 0L,
   ignore_errors = FALSE,
   storage_options = NULL,
-  retries = 2,
-  file_cache_ttl = NULL,
   include_file_paths = NULL
 ) {
   check_dots_empty0(...)
@@ -35,6 +36,7 @@ pl__scan_ndjson <- function(
   }
   check_list_of_polars_dtype(schema, allow_null = TRUE)
   check_list_of_polars_dtype(schema_overrides, allow_null = TRUE)
+  check_character(storage_options, allow_null = TRUE)
 
   if (!is.null(schema)) {
     schema <- parse_into_list_of_datatypes(!!!schema)
@@ -49,13 +51,11 @@ pl__scan_ndjson <- function(
     batch_size = batch_size,
     n_rows = n_rows,
     low_memory = low_memory,
-    rechunk = rechunk,
+    rechunk = FALSE,
     row_index_name = row_index_name,
     row_index_offset = row_index_offset,
     ignore_errors = ignore_errors,
     storage_options = storage_options,
-    retries = retries,
-    file_cache_ttl = file_cache_ttl,
     include_file_paths = include_file_paths
   ) |>
     wrap()
@@ -78,13 +78,10 @@ pl__read_ndjson <- function(
   batch_size = 1024,
   n_rows = NULL,
   low_memory = FALSE,
-  rechunk = FALSE,
   row_index_name = NULL,
   row_index_offset = 0L,
   ignore_errors = FALSE,
   storage_options = NULL,
-  retries = 2,
-  file_cache_ttl = NULL,
   include_file_paths = NULL
 ) {
   check_dots_empty0(...)

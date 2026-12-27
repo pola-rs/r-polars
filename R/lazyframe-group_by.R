@@ -1,8 +1,7 @@
 # The env for storing lazygroupby methods
 polars_lazygroupby__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRLazyGroupBy` <- function(x, ...) {
+new_polars_lazy_group_by <- function(x) {
   self <- new.env(parent = emptyenv())
   self$lgb <- x
 

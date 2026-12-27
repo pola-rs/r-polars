@@ -225,6 +225,25 @@ patrick::with_parameters_test_that(
   }
 )
 
+test_that("Map conversion", {
+  skip_if_not_installed("vctrs")
+
+  series <- map_test_series()
+  expected <- vctrs::list_of(
+    data.frame(key = c("a", "b"), value = c(1L, 2L)),
+    NULL,
+    data.frame(key = character(), value = integer()),
+    .ptype = data.frame(key = character(), value = integer())
+  )
+  expect_identical(series$to_r_vector(), expected)
+  expect_equal(series$dtype, pl$Map(pl$String, pl$Int32))
+
+  with_mocked_bindings(
+    expect_snapshot(series$to_r_vector()),
+    is_vctrs_installed = \() FALSE
+  )
+})
+
 test_that("struct argument warning and error", {
   expect_error(
     as_polars_series(1)$to_r_vector(struct = TRUE),
@@ -295,7 +314,10 @@ patrick::with_parameters_test_that(
       "2212-01-01T12:34:56.123456789"
     )
 
-    series_naive_time <- as_polars_series(chr_vec)$cast(pl$Datetime(time_unit))
+    series_naive_time <- as_polars_series(chr_vec)$str$to_datetime(
+      time_unit = time_unit,
+      format = "%Y-%m-%dT%H:%M:%S%.f"
+    )
     series_zoned_time <- series_naive_time$dt$replace_time_zone("America/New_York")
     naive_time_vec <- clock::naive_time_parse(chr_vec, precision = precision)
     zoned_time_vec <- clock::as_zoned_time(naive_time_vec, "America/New_York")

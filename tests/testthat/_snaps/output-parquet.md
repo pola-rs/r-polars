@@ -48,7 +48,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: unable to find column "foo"; valid columns: ["mpg", "cyl", "disp", "hp", "drat", "wt", "qsec", "vs", "am", "gear", "carb"]
+      ! not found: unable to find column "foo"; valid columns: ["mpg", "cyl", "disp", "hp", "drat", "wt", "qsec", "vs", "am", "gear", "carb"]
+      
+      This error occurred in the following expression:
+      	col("foo")
 
 ---
 
@@ -62,5 +65,8 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: unable to find column ""; valid columns: ["mpg", "cyl", "disp", "hp", "drat", "wt", "qsec", "vs", "am", "gear", "carb"]
+      ! not found: unable to find column ""; valid columns: ["mpg", "cyl", "disp", "hp", "drat", "wt", "qsec", "vs", "am", "gear", "carb"]
+      
+      This error occurred in the following expression:
+      	col("")
 

@@ -1,3 +1,7 @@
+test_that("Map Series prints", {
+  expect_snapshot(map_test_series())
+})
+
 patrick::with_parameters_test_that(
   "roundtrip around serialization",
   .cases = {
@@ -48,6 +52,19 @@ test_that("flags work", {
   expect_identical(
     s$flags,
     c(SORTED_ASC = FALSE, SORTED_DESC = FALSE, FAST_EXPLODE = TRUE)
+  )
+})
+
+test_that("string conversion supports inferred and explicit schemas", {
+  strings <- as_polars_series(c("1.2", "3.45"))
+  expect_s3_class(strings$str$to_decimal(), "polars_series")
+  expect_s3_class(strings$str$to_decimal(scale = 2), "polars_series")
+
+  json <- as_polars_series(c('{"a": 1}', '{"a": 2}'))
+  expect_s3_class(json$str$json_decode(), "polars_series")
+  expect_s3_class(
+    json$str$json_decode(pl$Struct(a = pl$Int64)),
+    "polars_series"
   )
 })
 

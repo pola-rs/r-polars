@@ -2,7 +2,6 @@
 
 # nolint start: object_name_linter
 
-# exported in zzz.R
 #' Create a nanoarrow_array_stream from a Polars object
 #'
 #' @param x A polars object
@@ -57,6 +56,7 @@
 #'   nanoarrow::infer_nanoarrow_schema() |>
 #'   format()
 #' @rdname s3-as_nanoarrow_array_stream
+#' @exportS3Method NULL
 as_nanoarrow_array_stream.polars_series <- function(
   x,
   ...,
@@ -75,7 +75,7 @@ as_nanoarrow_array_stream.polars_series <- function(
       polars_compat_level <- arg_match_compat_level(polars_compat_level)
 
       pl_r_series <- if (!is.null(schema)) {
-        # Sinse polars does not support all Arrow types,
+        # Since polars does not support all Arrow types,
         # we cannot fully control the output schema
         # TODO: needs warnings? needs fallback to the default method (use `arrow` to cast)?
         target_dtype <- nanoarrow::basic_array_stream(list(), schema) |>

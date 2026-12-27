@@ -199,12 +199,14 @@ as_polars_series.polars_series <- function(x, name = NULL, ...) {
 #' @rdname as_polars_series
 #' @export
 as_polars_series.polars_data_frame <- function(x, name = NULL, ...) {
-  as_polars_df(x, ...)$to_struct(name = name %||% "")
+  as_polars_df(x)$to_struct(name = name %||% "")
 }
 
 #' @rdname as_polars_series
 #' @export
-as_polars_series.polars_lazy_frame <- as_polars_series.polars_data_frame
+as_polars_series.polars_lazy_frame <- function(x, name = NULL, ...) {
+  as_polars_df(x, ...)$to_struct(name = name %||% "")
+}
 
 # This is only used for showing the special error message.
 # So, this method is not documented.
@@ -467,7 +469,9 @@ as_polars_series.AsIs <- function(x, name = NULL, ...) {
 
 #' @rdname as_polars_series
 #' @export
-as_polars_series.data.frame <- as_polars_series.polars_data_frame
+as_polars_series.data.frame <- function(x, name = NULL, ...) {
+  as_polars_df(x, ...)$to_struct(name = name %||% "")
+}
 
 #' @rdname as_polars_series
 #' @export
@@ -627,7 +631,7 @@ as_polars_series.clock_duration <- function(x, name = NULL, ...) {
 
 #' @export
 as_polars_series.python.builtin.object <- function(x, name = NULL, ...) {
-  check_installed("nanoarrow", version = "0.7.0.9000") # TODO: update to 0.8.0 after the release
+  check_installed("nanoarrow", version = "0.8.0")
 
   nanoarrow::as_nanoarrow_array_stream(x) |>
     as_polars_series.nanoarrow_array_stream(name = name)

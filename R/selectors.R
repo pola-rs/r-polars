@@ -12,7 +12,7 @@
 #'   `"oo"` *and* end with `"t"` with `cs$contains("oo") & cs$ends_with("t")`;
 #' * `|` to combine conditions with OR, e.g. select columns that contain
 #'   `"oo"` *or* end with `"t"` with `cs$contains("oo") | cs$ends_with("t")`;
-#' * `-` to substract conditions, e.g. select all columns that have alphanumeric
+#' * `-` to subtract conditions, e.g. select all columns that have alphanumeric
 #'   names except those that contain `"a"` with
 #'   `cs$alphanumeric() - cs$contains("a")`;
 #' * `!` to invert the selection, e.g. select all columns that *are not* of data
@@ -20,9 +20,10 @@
 #'
 #' Note that Python Polars uses `~` instead of `!` to invert selectors.
 #'
-#' If we want to apply operators on the data instead of the selector sets,
-#' `<selector>$as_expr()` can be used to materialize the selector as a normal
-#' expression.
+#' Selector operators combine selectors as sets. When one operand is a normal
+#' expression, the selector is materialized automatically and the operation is
+#' applied element-wise to the selected values. `<selector>$as_expr()` can be
+#' used to materialize a selector explicitly.
 #'
 #' @examples
 #' cs
@@ -41,13 +42,13 @@
 #' df$select(!cs$boolean()$as_expr())
 #' @aliases polars_selector Selector
 #' @export
+#' @usage cs
 cs <- new.env(parent = emptyenv())
 
 # The env for storing selector methods
 polars_selector__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRSelector` <- function(x, ...) {
+new_polars_selector <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_rselector` <- x
   self$`_rexpr` <- PlRExpr$new_selector(x)
@@ -58,10 +59,6 @@ polars_selector__methods <- new.env(parent = emptyenv())
 
   class(self) <- c("polars_selector", "polars_expr", "polars_object")
   self
-}
-
-is_column <- function(obj) {
-  is_polars_expr(obj) && obj$meta$is_column()
 }
 
 selector__invert <- function() {
@@ -80,10 +77,6 @@ selector__sub <- function(other) {
 
 selector__or <- function(other) {
   wrap({
-    if (is_column(other)) {
-      # TODO: @2.0 remove? (check polars-python)
-      other <- cs__by_name(other$meta$output_name())
-    }
     if (is_polars_selector(other)) {
       self$`_rselector`$union(other$`_rselector`)
     } else {
@@ -94,11 +87,6 @@ selector__or <- function(other) {
 
 selector__and <- function(other) {
   wrap({
-    if (is_column(other)) {
-      # TODO: @2.0 remove? (check polars-python)
-      colname <- other$meta$output_name()
-      other <- cs__by_name(colname)
-    }
     if (is_polars_selector(other)) {
       self$`_rselector`$intersect(other$`_rselector`)
     } else {
@@ -109,10 +97,6 @@ selector__and <- function(other) {
 
 selector__xor <- function(other) {
   wrap({
-    if (is_column(other)) {
-      # TODO: @2.0 remove? (check polars-python)
-      other <- cs$by_name(other$meta$output_name())
-    }
     if (is_polars_selector(other)) {
       self$`_rselector`$exclusive_or(other$`_rselector`)
     } else {
@@ -147,9 +131,14 @@ selector__exclude <- function(...) {
     }
 
     if (length(exclude_dtypes) > 0L) {
-      self - cs__by_dtype(...)
+      self - cs__by_dtype(exclude_dtypes)
     } else {
-      self - cs__by_name(..., require_all = FALSE)
+      self -
+        cs__by_name(
+          as.character(exclude_cols),
+          require_all = FALSE,
+          expand_patterns = TRUE
+        )
     }
   })
 }
@@ -317,7 +306,8 @@ cs__boolean <- function() {
 
 #' Select all columns matching the given dtypes
 #'
-#' @param ... <[`dynamic-dots`][rlang::dyn-dots]> Data types to select.
+#' @param dtypes A Polars data type or list of Polars data types to select.
+#' @inheritParams rlang::args_dots_empty
 #'
 #' @inherit cs__empty return seealso
 #' @examples
@@ -328,17 +318,21 @@ cs__boolean <- function() {
 #' )
 #'
 #' # Select all columns with date or string dtypes:
-#' df$select(cs$by_dtype(pl$Date, pl$String))
+#' df$select(cs$by_dtype(c(pl$Date, pl$String)))
 #'
 #' # Select all columns that are not of date or string dtype:
-#' df$select(!cs$by_dtype(pl$Date, pl$String))
+#' df$select(!cs$by_dtype(c(pl$Date, pl$String)))
 #'
 #' # Group by string columns and sum the numeric columns:
 #' df$group_by(cs$string())$agg(cs$numeric()$sum())$sort("other")
-cs__by_dtype <- function(...) {
+cs__by_dtype <- function(dtypes, ...) {
   wrap({
-    check_dots_unnamed()
-    parse_into_list_of_datatypes(...) |>
+    check_dots_empty0(...)
+    selected <- dtypes
+    if (is_polars_dtype(selected)) {
+      selected <- list(selected)
+    }
+    parse_list_of_datatypes(selected) |>
       PlRSelector$by_dtype()
   })
 }
@@ -382,8 +376,11 @@ cs__by_index <- function(indices, ..., require_all = TRUE) {
 
 #' Select all columns matching the given names
 #'
-#' @param ... <[`dynamic-dots`][rlang::dyn-dots]> Column names to select.
+#' @param names A character vector of column names to select.
+#' @inheritParams rlang::args_dots_empty
 #' @param require_all Whether to match all names (the default) or any of the names.
+#' @param expand_patterns Whether to expand regex patterns (`^...$`) and
+#'   wildcards (`*`) in names. Default is `FALSE` (treat names as literals).
 #'
 #' @inherit cs__by_index details
 #' @inherit cs__empty return seealso
@@ -396,20 +393,20 @@ cs__by_index <- function(indices, ..., require_all = TRUE) {
 #' )
 #'
 #' # Select columns by name:
-#' df$select(cs$by_name("foo", "bar"))
+#' df$select(cs$by_name(c("foo", "bar")))
 #'
 #' # Match any of the given columns by name:
-#' df$select(cs$by_name("baz", "moose", "foo", "bear", require_all = FALSE))
+#' df$select(cs$by_name(c("baz", "moose", "foo", "bear"), require_all = FALSE))
 #'
 #' # Match all columns except for those given:
-#' df$select(!cs$by_name("foo", "bar"))
-cs__by_name <- function(..., require_all = TRUE) {
+#' df$select(!cs$by_name(c("foo", "bar")))
+cs__by_name <- function(names, ..., require_all = TRUE, expand_patterns = FALSE) {
   wrap({
-    check_dots_unnamed()
-    names <- list2(...)
-    check_list_of_string(names, arg = "...")
-
-    PlRSelector$by_name(as.character(names), require_all)
+    check_dots_empty0(...)
+    if (!is_character(names) || anyNA(names)) {
+      abort("`names` must be a character vector.")
+    }
+    PlRSelector$by_name(names, require_all, expand_patterns)
   })
 }
 
@@ -880,8 +877,8 @@ cs__exclude <- function(...) {
     }
 
     all_selected <- c(
-      cs__by_name(!!!col_names, require_all = FALSE),
-      cs__by_dtype(!!!dtypes),
+      cs__by_name(as.character(col_names), require_all = FALSE),
+      cs__by_dtype(dtypes),
       if (length(regexes) > 0L) {
         cs__matches(sprintf("(%s)", paste0(unlist(regexes), collapse = "|")))
       },
@@ -1068,8 +1065,8 @@ cs__matches <- function(pattern) {
         pattern <- substring(pattern, 1, nchar(pattern) - 2)
       }
 
-      pfx <- if (!startsWith(pattern, "^")) "^.*" else ""
-      sfx <- if (!endsWith(pattern, "$")) ".*$" else ""
+      pfx <- if (startsWith(pattern, "^")) "" else "^.*"
+      sfx <- if (endsWith(pattern, "$")) "" else ".*$"
       sprintf("%s%s%s", pfx, pattern, sfx) |>
         PlRSelector$matches()
     }

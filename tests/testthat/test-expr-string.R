@@ -186,7 +186,7 @@ test_that("str$len_bytes str$len_chars", {
   )
 })
 
-test_that("str$concat", {
+test_that("str$join", {
   df <- pl$DataFrame(x = c("1", "a", NA))
   expect_equal(
     df$select(pl$col("x")$str$join()),
@@ -200,15 +200,6 @@ test_that("str$concat", {
     df$select(pl$col("x")$str$join(ignore_nulls = FALSE)),
     pl$DataFrame(x = NA_character_)
   )
-  # deprecated
-  expect_warning(
-    expect_equal(
-      df$select(pl$col("x")$str$concat()),
-      pl$DataFrame(x = "1-a")
-    ),
-    "deprecated"
-  )
-
   df <- pl$DataFrame(x = list(c("a", "b", "c"), c("1", "2", "æ")))
   expect_equal(
     df$select(pl$col("x")$list$eval(pl$element()$str$join())$list$first()),
@@ -479,15 +470,6 @@ test_that("str$json_path", {
     actual$select(pl$col("json_val")$struct$unnest()),
     pl$DataFrame(a = c(1, NA, 2), b = c(TRUE, NA, FALSE))
   )
-
-  expect_snapshot(
-    df$select(pl$col("json_val")$str$json_decode(dtype, 1)),
-    error = TRUE
-  )
-  expect_snapshot(
-    df$select(pl$col("json_val")$str$json_decode()),
-    cnd_class = TRUE
-  )
 })
 
 
@@ -618,6 +600,16 @@ test_that("str$split", {
     error = TRUE
   )
 
+  expect_snapshot(
+    df$select(pl$col("x")$str$split(by = "foo", literal = 42)),
+    error = TRUE
+  )
+
+  expect_snapshot(
+    df$select(pl$col("x")$str$split(by = "foo", strict = 42)),
+    error = TRUE
+  )
+
   # with expression in "by" arg
   df <- pl$DataFrame(
     s = c("foo^bar", "foo_bar", "foo*bar*baz"),
@@ -626,6 +618,49 @@ test_that("str$split", {
   expect_equal(
     df$select(pl$col("s")$str$split(by = pl$col("by"))),
     pl$DataFrame(s = list("foo^bar", c("foo", "bar"), c("foo", "bar", "baz")))
+  )
+})
+
+test_that("str$split with regex", {
+  df <- pl$DataFrame(x = c("foo1bar", "foo99bar", "foo1bar2baz"))
+  expect_equal(
+    df$select(pl$col("x")$str$split(by = "\\d+", literal = FALSE)),
+    pl$DataFrame(x = list(c("foo", "bar"), c("foo", "bar"), c("foo", "bar", "baz")))
+  )
+  expect_equal(
+    df$select(pl$col("x")$str$split(by = "\\d+", literal = FALSE, inclusive = TRUE)),
+    pl$DataFrame(x = list(c("foo1", "bar"), c("foo99", "bar"), c("foo1", "bar2", "baz")))
+  )
+
+  # with expression in "by" arg
+  df <- pl$DataFrame(
+    x = c("foo1bar", "foo bar", "foo-bar baz"),
+    by = c("\\d", "\\s", "-")
+  )
+  expect_equal(
+    df$select(pl$col("x")$str$split(by = pl$col("by"), literal = FALSE)),
+    pl$DataFrame(x = list(c("foo", "bar"), c("foo", "bar"), c("foo", "bar baz")))
+  )
+  expect_equal(
+    df$select(pl$col("x")$str$split(by = pl$col("by"), literal = FALSE, inclusive = TRUE)),
+    pl$DataFrame(x = list(c("foo1", "bar"), c("foo ", "bar"), c("foo-", "bar baz")))
+  )
+
+  # invalid pattern
+  expect_snapshot(
+    df$select(pl$col("x")$str$split(by = "(", literal = FALSE)),
+    error = TRUE
+  )
+  expect_equal(
+    df$select(pl$col("x")$str$split(by = "(", literal = FALSE, strict = FALSE)),
+    pl$DataFrame(x = c(NA_character_, NA_character_, NA_character_))$cast(pl$List(pl$String))
+  )
+
+  # scalar string expr
+  df <- pl$DataFrame(by = c("\\d", "\\d+", "bar"))
+  expect_equal(
+    df$select(split = pl$lit("foo1bar2baz")$str$split(by = pl$col("by"), literal = FALSE)),
+    pl$DataFrame(split = list(c("foo", "bar", "baz"), c("foo", "bar", "baz"), c("foo1", "2baz")))
   )
 })
 
@@ -827,6 +862,33 @@ test_that("str$reverse", {
 
 test_that("str$contains_any", {
   dat <- pl$DataFrame(x = c("HELLO there", "hi there", "good bye", NA))
+
+  actual <- NULL
+  expect_no_condition(
+    actual <- dat$select(
+      pl$col("x")$str$contains_any(pl$lit(list(c("hi", "hello"))))
+    )
+  )
+  expect_equal(actual, pl$DataFrame(x = c(FALSE, TRUE, FALSE, NA)))
+
+  patterns <- pl$DataFrame(
+    x = "hi there",
+    patterns = list(c("hi", "hello"))
+  )
+  expect_equal(
+    patterns$select(pl$col("x")$str$contains_any(pl$col("patterns")$first())),
+    pl$DataFrame(x = TRUE)
+  )
+  # A string is parsed as a column name; patterns must be a scalar
+  expect_snapshot(
+    patterns$select(pl$col("x")$str$contains_any("patterns")),
+    error = TRUE
+  )
+
+  expect_no_condition(
+    pl$col("x")$str$contains_any(list(c("hi", "hello")))
+  )
+
   expect_equal(
     dat$with_columns(pl$col("x")$str$contains_any(list(c("hi", "hello")))),
     pl$DataFrame(x = c(FALSE, TRUE, FALSE, NA))
@@ -843,6 +905,36 @@ test_that("str$contains_any", {
 
 test_that("str$replace_many", {
   dat <- pl$DataFrame(x = c("HELLO there", "hi there", "good bye", NA))
+
+  actual <- NULL
+  expect_no_condition(
+    actual <- dat$select(
+      pl$col("x")$str$replace_many(
+        pl$lit(list(c("hello", "he"))),
+        list(c("foo"))
+      )
+    )
+  )
+  expect_equal(
+    actual,
+    pl$DataFrame(x = c("HELLO tfoore", "hi tfoore", "good bye", NA))
+  )
+
+  patterns <- pl$DataFrame(
+    x = "hello there",
+    patterns = list(c("hello", "he"))
+  )
+  expect_equal(
+    patterns$select(
+      pl$col("x")$str$replace_many(pl$col("patterns")$first(), list(c("X")))
+    ),
+    pl$DataFrame(x = "Xllo tXre")
+  )
+  # A string is parsed as a column name; patterns must be a scalar
+  expect_snapshot(
+    patterns$select(pl$col("x")$str$replace_many("patterns", list(c("X")))),
+    error = TRUE
+  )
 
   expect_equal(
     dat$select(
@@ -921,7 +1013,7 @@ patrick::with_parameters_test_that(
   }
 )
 
-test_that("str$strptime's deprecated operation", {
+test_that("str$strptime rejects timezone data without a format", {
   expect_snapshot(
     pl$select(pl$lit("2020-01-01T01:00:00+09:00")$str$strptime(pl$Datetime())),
     error = TRUE
@@ -966,6 +1058,7 @@ test_that("str$strptime's deprecated operation", {
 # })
 
 test_that("str$find works", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "quiet")
   test <- pl$DataFrame(s = c("AAA", "aAa", "aaa", "(?i)Aa"))
 
   expect_equal(
@@ -1006,6 +1099,82 @@ test_that("str$find works", {
   # combining "literal" and "strict"
   expect_silent(
     test$select(lit = pl$col("s")$str$find("(?iAa", strict = TRUE, literal = TRUE))
+  )
+})
+
+test_that("str$find and str$find_many return character offsets", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "quiet")
+  df <- pl$DataFrame(s = c("hello", "h\u00e9llo", NA))
+
+  expect_equal(
+    df$select(
+      find = pl$col("s")$str$find("l", literal = TRUE),
+      find_many = pl$col("s")$str$find_many(list("l"))
+    ),
+    pl$DataFrame(
+      find = c(2, 2, NA),
+      find_many = list(c(2, 3), c(2, 3), NULL)
+    )$cast(find = pl$UInt32, find_many = pl$List(pl$UInt32))
+  )
+})
+
+test_that("str$find returns character offsets for regex matches on non-ASCII strings", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "quiet")
+  # "\u00e9" is 2 bytes in UTF-8, "\u3042" is 3 bytes
+  df <- pl$DataFrame(s = c("\u00e9\u00e9abc", "\u3042x1", "e\u0301b", "none"))
+
+  expect_equal(
+    df$select(
+      regex = pl$col("s")$str$find("[a-z][0-9]|b"),
+      literal = pl$col("s")$str$find("b", literal = TRUE)
+    ),
+    pl$DataFrame(
+      regex = c(3, 1, 2, NA),
+      literal = c(3, NA, 2, NA)
+    )$cast(pl$UInt32)
+  )
+  # Byte offsets of literal substrings via Binary
+  expect_equal(
+    df$select(pl$col("s")$cast(pl$Binary)$bin$find(charToRaw("b"))),
+    pl$DataFrame(s = c(5, NA, 3, NA))$cast(pl$UInt32)
+  )
+})
+
+test_that("str$find and str$find_many warn about the change of offsets", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "verbose")
+  s <- as_polars_series(c("a", "b"))
+  expect_snapshot({
+    pl$col("s")$str$find("a")
+    pl$col("s")$str$find_many(list("a"))
+    # Series methods also warn
+    s$str$find("a")
+    s$str$find_many(list("a"))
+  })
+})
+
+test_that("str$find and str$find_many share one warning per session", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "default")
+  reset <- function() {
+    rlang::reset_warning_verbosity("polars_2_2_0_breaking_change_warning:str-find-offsets")
+  }
+  reset()
+  withr::defer(reset())
+
+  expect_snapshot({
+    pl$col("s")$str$find("a")
+    # Same change: not signaled again
+    pl$col("s")$str$find_many(list("a"))
+    as_polars_series("a")$str$find("a")
+  })
+})
+
+test_that("str$find warning can be suppressed by the version-specific class", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "verbose")
+  expect_snapshot(
+    suppressWarnings(
+      pl$col("s")$str$find("a"),
+      classes = "polars_2_2_0_breaking_change_warning"
+    )
   )
 })
 
@@ -1095,7 +1264,7 @@ test_that("$str$extract_many works", {
 
   expect_snapshot(
     pl$select(pl$lit("foo")$str$extract_many(
-      pl$lit("foo"),
+      pl$lit(list("foo")),
       overlapping = TRUE,
       leftmost = TRUE,
     )),
@@ -1119,10 +1288,6 @@ test_that("to_decimal", {
   )
   expect_snapshot(df$select(pl$col("x")$str$to_decimal(scale = 2)))
   expect_snapshot(df$select(pl$col("x")$str$to_decimal(scale = 4)))
-
-  # Deprecated usage
-  expect_snapshot(df$select(pl$col("x")$str$to_decimal()), cnd_class = TRUE)
-  expect_snapshot(df$select(pl$col("x")$str$to_decimal(inference_length = 0)), cnd_class = TRUE)
 })
 
 make_normalize_cases <- function() {
@@ -1148,6 +1313,7 @@ patrick::with_parameters_test_that(
 )
 
 test_that("str$find_many()", {
+  withr::local_options(polars.breaking_change_warning_verbosity = "quiet")
   df <- pl$DataFrame(values = "discontent")
   patterns <- pl$lit(list(c("winter", "onte", "nt")))
 
@@ -1178,7 +1344,7 @@ test_that("str$find_many()", {
 
   expect_snapshot(
     pl$select(pl$lit("foo")$str$find_many(
-      pl$lit("foo"),
+      pl$lit(list("foo")),
       overlapping = TRUE,
       leftmost = TRUE,
     )),

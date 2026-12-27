@@ -16,7 +16,7 @@
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams lazyframe__collect
 #' @param path A character. File path to which the file should be written.
-#' @param compression The compression method. Must be one of:
+#' @param compression The compression method. Defaults to `"lz4"`. Must be one of:
 #' * `"lz4"`: fast compression/decompression.
 #' * `"uncompressed"`
 #' * `"snappy"`: this guarantees that the parquet file will be compatible with
@@ -46,7 +46,6 @@
 #' is set to 1024^2 bytes.
 #' @param maintain_order Maintain the order in which data is processed. Setting
 #' this to `FALSE` will be slightly faster.
-#' @inheritParams lazyframe__collect
 #' @inheritParams pl__scan_parquet
 #' @param sync_on_close Sync to disk when before closing a file. Must be one of:
 #' * `"none"`: does not sync;
@@ -84,18 +83,10 @@ lazyframe__sink_parquet <- function(
   data_page_size = NULL,
   maintain_order = TRUE,
   storage_options = NULL,
-  retries = 2,
   sync_on_close = c("none", "data", "all"),
   mkdir = FALSE,
   engine = c("auto", "in-memory", "streaming"),
-  optimizations = pl$QueryOptFlags(),
-  type_coercion = deprecated(),
-  predicate_pushdown = deprecated(),
-  projection_pushdown = deprecated(),
-  simplify_expression = deprecated(),
-  slice_pushdown = deprecated(),
-  collapse_joins = deprecated(),
-  no_optimization = deprecated()
+  optimizations = pl$QueryOptFlags()
 ) {
   wrap({
     check_dots_empty0(...)
@@ -109,19 +100,11 @@ lazyframe__sink_parquet <- function(
       data_page_size = data_page_size,
       maintain_order = maintain_order,
       storage_options = storage_options,
-      retries = retries,
       sync_on_close = sync_on_close,
       mkdir = mkdir
     )$collect(
       engine = engine,
-      optimizations = optimizations,
-      type_coercion = type_coercion,
-      predicate_pushdown = predicate_pushdown,
-      projection_pushdown = projection_pushdown,
-      simplify_expression = simplify_expression,
-      slice_pushdown = slice_pushdown,
-      collapse_joins = collapse_joins,
-      no_optimization = no_optimization
+      optimizations = optimizations
     )
   })
   invisible(NULL)
@@ -138,12 +121,12 @@ lazyframe__lazy_sink_parquet <- function(
   data_page_size = NULL,
   maintain_order = TRUE,
   storage_options = NULL,
-  retries = 2,
   sync_on_close = c("none", "data", "all"),
   mkdir = FALSE
 ) {
   wrap({
     check_dots_empty0(...)
+    check_character(storage_options, allow_null = TRUE)
 
     target <- arg_to_sink_target(path)
     compression <- arg_match0(
@@ -187,8 +170,7 @@ lazyframe__lazy_sink_parquet <- function(
       maintain_order = maintain_order,
       sync_on_close = sync_on_close,
       mkdir = mkdir,
-      storage_options = storage_options,
-      retries = retries
+      storage_options = storage_options
     )
   })
 }
@@ -209,14 +191,14 @@ lazyframe__lazy_sink_parquet <- function(
 #'
 #' @return `NULL` invisibly.
 #' @examplesIf requireNamespace("withr", quietly = TRUE)
-#' dat = as_polars_df(mtcars)
+#' dat <- as_polars_df(mtcars)
 #'
 #' # write data to a single parquet file
-#' destination = withr::local_tempfile(fileext = ".parquet")
+#' destination <- withr::local_tempfile(fileext = ".parquet")
 #' dat$write_parquet(destination)
 #'
 #' # write data to folder with a hive-partitioned structure
-#' dest_folder = withr::local_tempdir()
+#' dest_folder <- withr::local_tempdir()
 #' dat$write_parquet(dest_folder, partition_by = c("gear", "cyl"))
 #' list.files(dest_folder, recursive = TRUE)
 dataframe__write_parquet <- function(
@@ -230,7 +212,6 @@ dataframe__write_parquet <- function(
   partition_by = NULL,
   partition_chunk_size_bytes = 4294967296,
   storage_options = NULL,
-  retries = 2,
   mkdir = FALSE
 ) {
   wrap({
@@ -258,7 +239,6 @@ dataframe__write_parquet <- function(
       row_group_size = row_group_size,
       data_page_size = data_page_size,
       storage_options = storage_options,
-      retries = retries,
       mkdir = mkdir,
       optimizations = DEFAULT_EAGER_OPT_FLAGS,
       engine = "in-memory"

@@ -78,3 +78,23 @@ test_that("pl$min_horizontal works", {
     pl$DataFrame(min = c(1, 2, 2, -Inf))
   )
 })
+
+test_that("sum_horizontal of small integers returns Int64 like $sum()", {
+  df <- pl$DataFrame(a = c(100L, 1L), b = c(100L, NA))$cast(pl$Int8)
+  expect_equal(
+    df$select(
+      sum = pl$sum_horizontal("a", "b"),
+      sum_one = pl$sum_horizontal("a"),
+      mean = pl$mean_horizontal("a", "b")
+    ),
+    pl$DataFrame(sum = c(200, 1), sum_one = c(100, 1), mean = c(100, 1))$cast(
+      sum = pl$Int64,
+      sum_one = pl$Int64
+    )
+  )
+  # Int32 (R integer) is unchanged
+  expect_equal(
+    pl$DataFrame(a = 1:2, b = 3:4)$select(pl$sum_horizontal("a", "b"))$schema,
+    list(a = pl$Int32)
+  )
+})

@@ -53,7 +53,7 @@ pl__element <- function() {
 #'
 #' df$with_columns(d = pl$coalesce("a", "b", "c", 10))
 #'
-#' df$with_columns(d = pl$coalesce(pl$col("a", "b", "c"), 10))
+#' df$with_columns(d = pl$coalesce(pl$col(c("a", "b", "c")), 10))
 pl__coalesce <- function(...) {
   check_dots_unnamed()
 
@@ -199,5 +199,30 @@ pl__explain_all <- function(
     lfs <- lapply(lazy_frames, \(x) x$`_ldf`)
 
     explain_all(lfs, optimizations)
+  })
+}
+
+#' Generate a row index
+#'
+#' @description
+#' `r lifecycle::badge("experimental")`
+#' The length of the returned sequence will match the context length. If you
+#' would like to generate sequences with custom offsets / length / step size /
+#' datatypes, it is recommended to use [`pl$int_range()`][pl__int_range] instead.
+#'
+#' @param name Name of the returned column.
+#'
+#' @inherit as_polars_expr return
+#' @examples
+#' df <- pl$DataFrame(x = c("A", "A", "B", "B", "B"))
+#' df$with_columns(pl$row_index(), pl$row_index("another_index"))
+#'
+#' df$group_by("x")$agg(pl$row_index())$sort("x")
+#'
+#' df$select(pl$row_index())
+pl__row_index <- function(name = "index") {
+  wrap({
+    check_string(name)
+    pl$int_range(pl$len(), dtype = pl$Int64)$alias(name)
   })
 }

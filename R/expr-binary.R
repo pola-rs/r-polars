@@ -37,6 +37,94 @@ expr_bin_contains <- function(literal) {
     wrap()
 }
 
+#' Return the byte offset of the first occurrence of a binary substring
+#'
+#' `r lifecycle::badge("experimental")`
+#' The returned offset is zero-based and counted in bytes.
+#' If the substring is not found, returns `null`.
+#' Only literal (non-regex) substrings are supported.
+#'
+#' To get the byte offset of a substring in String values (the behavior of
+#' [`$str$find()`][expr_str_find] before polars 2.2.0), cast them to Binary
+#' first. Unlike `$str$find()`, regular expressions are not supported.
+#'
+#' @inheritParams expr_bin_contains
+#'
+#' @inherit as_polars_expr return
+#' @seealso
+#' - [`$bin$contains()`][expr_bin_contains]: Check if the binary substring
+#'   exists anywhere.
+#' - [`$str$find()`][expr_str_find]: Return the character offset of a
+#'   substring in a string.
+#' @examples
+#' df <- pl$DataFrame(txt = c("hello", "héllo", "world", NA))
+#' df$with_columns(
+#'   str_find = pl$col("txt")$str$find("l", literal = TRUE),
+#'   bin_find = pl$col("txt")$cast(pl$Binary)$bin$find(as.raw(0x6c))
+#' )
+expr_bin_find <- function(literal) {
+  as_polars_expr(literal, as_lit = TRUE)$`_rexpr` |>
+    self$`_rexpr`$bin_find() |>
+    wrap()
+}
+
+#' Use the Aho-Corasick algorithm to find many matches in binary values
+#'
+#' `r lifecycle::badge("experimental")`
+#' The function will return the zero-based byte offset of the start of each
+#' match. The return type will be List(UInt32).
+#' This method supports matching on literals only, and does not support
+#' regular expression matching.
+#'
+#' @inheritParams rlang::args_dots_empty
+#' @param patterns Binary patterns to search. Can be an Expr of dtype
+#' `List(Binary)`.
+#' @param ascii_case_insensitive Enable ASCII-aware case insensitive matching.
+#' When this option is enabled, searching will be performed without respect to
+#' case for ASCII letters (a-z and A-Z) only.
+#' @param overlapping Whether matches can overlap.
+#' @param leftmost Guarantees in case there are overlapping matches that the
+#' leftmost match is used. In case there are multiple candidates for the
+#' leftmost match the pattern which comes first in patterns is used. Cannot be
+#' used together with `overlapping = TRUE`.
+#'
+#' @inherit as_polars_expr return
+#' @seealso
+#' - [`$str$find_many()`][expr_str_find_many]: Return the character offsets of
+#'   many matches in strings.
+#' @examples
+#' df <- pl$DataFrame(values = c("discontent", "rhapsody"))$cast(pl$Binary)
+#' patterns <- pl$lit(
+#'   as_polars_series(list(c("winter", "disco", "onte", "discontent")))$cast(
+#'     pl$List(pl$Binary)
+#'   )
+#' )
+#'
+#' df$with_columns(
+#'   matches = pl$col("values")$bin$find_many(patterns),
+#'   matches_overlapping = pl$col("values")$bin$find_many(
+#'     patterns,
+#'     overlapping = TRUE
+#'   )
+#' )
+expr_bin_find_many <- function(
+  patterns,
+  ...,
+  ascii_case_insensitive = FALSE,
+  overlapping = FALSE,
+  leftmost = FALSE
+) {
+  wrap({
+    check_dots_empty0(...)
+    self$`_rexpr`$bin_find_many(
+      as_polars_expr(patterns, as_lit = FALSE)$`_rexpr`,
+      ascii_case_insensitive = ascii_case_insensitive,
+      overlapping = overlapping,
+      leftmost = leftmost
+    )
+  })
+}
+
 #' Check if string values end with a binary substring
 #'
 #' @param suffix Suffix substring.
@@ -211,5 +299,29 @@ expr_bin_reinterpret <- function(..., dtype, endianness = c("little", "big")) {
     dtype <- as_polars_dtype_expr(dtype)
     endianness <- arg_match0(endianness, values = c("little", "big"))
     self$`_rexpr`$bin_reinterpret(dtype = dtype$`_datatype_expr`, kind = endianness)
+  })
+}
+
+#' Get the byte value at the given index
+#'
+#' For example, index `0` would return the first byte of every binary value
+#' and index `-1` would return the last byte of every binary value.
+#'
+#' @inheritParams rlang::args_dots_empty
+#' @inheritParams expr__get
+#' @param index Index to return per binary value.
+#'
+#' @inherit as_polars_expr return
+#'
+#' @examples
+#' df <- pl$DataFrame(x = c("\x01\x02\x03", "", "\x04\x05"))$cast(pl$Binary)
+#'
+#' df$with_columns(
+#'   get = pl$col("x")$bin$get(0, null_on_oob = TRUE)
+#' )
+expr_bin_get <- function(index, ..., null_on_oob = FALSE) {
+  wrap({
+    check_dots_empty0(...)
+    self$`_rexpr`$bin_get(as_polars_expr(index)$`_rexpr`, null_on_oob)
   })
 }

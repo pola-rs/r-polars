@@ -38,17 +38,18 @@
     Output
       SINK_MULTIPLE
         PLAN 0:
-           WITH_COLUMNS:
-           [col("mpg").sqrt().alias("sqrt_mpg")] 
-            FILTER [(col("cyl")) == (4.0)]
-            FROM
-              DF ["mpg", "cyl", "disp", "hp", ...]; PROJECT */11 COLUMNS
+          FILTER col("cyl") == 4.0
+          FROM
+            CACHE[id: <cache-1>]
+               WITH_COLUMNS:
+               [col("mpg").sqrt().alias("sqrt_mpg")] 
+                FILTER (col("cyl") >= 4.0) & (col("cyl") <= 6.0)
+                FROM
+                  DF ["mpg", "cyl", "disp", "hp", ...]; PROJECT */11 COLUMNS
         PLAN 1:
-           WITH_COLUMNS:
-           [col("mpg").sqrt().alias("sqrt_mpg")] 
-            FILTER [(col("cyl")) == (6.0)]
-            FROM
-              DF ["mpg", "cyl", "disp", "hp", ...]; PROJECT */11 COLUMNS
+          FILTER col("cyl") == 6.0
+          FROM
+            CACHE[id: <cache-1>]
       END SINK_MULTIPLE
 
 ---
@@ -68,6 +69,20 @@
     Condition
       Error in `pl$explain_all()`:
       ! Evaluation failed in `$explain_all()`.
+      Caused by error in `withCallingHandlers()`:
+      ! `optimizations` must be a <polars::QueryOptFlags>, not a <double>.
+
+# pl$row_index() works
+
+    Code
+      df$select(pl$row_index(1))
+    Condition
+      Error in `df$select()`:
+      ! Evaluation failed in `$select()`.
       Caused by error:
-      ! `optimizations` must be a <polars::QueryOptFlags>, not a <double>
+      ! Evaluation failed in `$select()`.
+      Caused by error in `pl$row_index()`:
+      ! Evaluation failed in `$row_index()`.
+      Caused by error in `pl$row_index()`:
+      ! `name` must be a single string, not the number 1.
 

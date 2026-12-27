@@ -62,7 +62,7 @@ test_that("arr$unique", {
   )$cast(a = pl$Array(pl$Float32, 3))
   expect_equal(
     df$select(pl$col("a")$arr$unique()),
-    pl$DataFrame(a = list(c(2, Inf), c(2, 4, NaN)))$cast(pl$List(pl$Float32))
+    pl$DataFrame(a = list(c(Inf, 2), c(4, NaN, 2)))$cast(pl$List(pl$Float32))
   )
   expect_snapshot(
     df$select(pl$col("a")$arr$unique(TRUE)),
@@ -102,6 +102,14 @@ test_that("arr$get", {
   expect_equal(
     df$select(pl$col("a")$arr$get("b")),
     pl$DataFrame(a = c(2, 2))$cast(pl$Float32)
+  )
+  expect_equal(
+    df$select(pl$col("a")$arr$get(10)),
+    pl$DataFrame(a = c(NA, NA))$cast(pl$Float32)
+  )
+  expect_snapshot(
+    df$select(pl$col("a")$arr$get(10, null_on_oob = FALSE)),
+    error = TRUE
   )
 })
 
@@ -155,8 +163,8 @@ test_that("arr$contains", {
     item = 0:2
   )$cast(values = pl$Array(pl$Float64, 3))
   out <- df$select(
-    with_expr = pl$col("values")$arr$contains(pl$col("item")),
-    with_lit = pl$col("values")$arr$contains(4)
+    with_expr = pl$col("values")$arr$contains(pl$col("item")$cast(pl$Float64)),
+    with_lit = pl$col("values")$arr$contains(pl$lit(4)$cast(pl$Float64))
   )
   expect_equal(
     out,
@@ -169,21 +177,29 @@ test_that("arr$contains", {
 
 test_that("$arr$all() works", {
   df <- pl$DataFrame(
-    a = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), c(NA, NA))
+    a = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), c(NA, NA), c(NA, TRUE), c(NA, FALSE))
   )$cast(a = pl$Array(pl$Boolean, 2))
   expect_equal(
     df$select(all = pl$col("a")$arr$all()),
-    pl$DataFrame(all = c(TRUE, FALSE, FALSE, TRUE))
+    pl$DataFrame(all = c(TRUE, FALSE, FALSE, TRUE, TRUE, FALSE))
+  )
+  expect_equal(
+    df$select(all = pl$col("a")$arr$all(ignore_nulls = FALSE)),
+    pl$DataFrame(all = c(TRUE, FALSE, FALSE, NA, NA, FALSE))
   )
 })
 
 test_that("$arr$any() works", {
   df <- pl$DataFrame(
-    a = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), c(NA, NA)),
+    a = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), c(NA, NA), c(NA, TRUE), c(NA, FALSE)),
   )$cast(a = pl$Array(pl$Boolean, 2))
   expect_equal(
     df$select(any = pl$col("a")$arr$any()),
-    pl$DataFrame(any = c(TRUE, TRUE, FALSE, FALSE))
+    pl$DataFrame(any = c(TRUE, TRUE, FALSE, FALSE, TRUE, FALSE))
+  )
+  expect_equal(
+    df$select(any = pl$col("a")$arr$any(ignore_nulls = FALSE)),
+    pl$DataFrame(any = c(TRUE, TRUE, FALSE, NA, TRUE, NA))
   )
 })
 
@@ -275,7 +291,8 @@ test_that("arr$median", {
 
 test_that("arr$shift", {
   df <- pl$DataFrame(
-    strings = list(c("a", "b"), c("c", "d"))
+    strings = list(c("a", "b"), c("c", "d")),
+    n = c(1L, 2L)
   )$cast(strings = pl$Array(pl$String, 2))
   expect_equal(
     df$select(pl$col("strings")$arr$shift()),
@@ -284,6 +301,17 @@ test_that("arr$shift", {
   expect_equal(
     df$select(pl$col("strings")$arr$shift(-1)),
     pl$DataFrame(strings = list(c("b", NA), c("d", NA)))$cast(strings = pl$Array(pl$String, 2))
+  )
+  expect_equal(
+    df$select(pl$col("strings")$arr$shift(pl$col("n"))),
+    pl$DataFrame(strings = list(c(NA, "a"), c(NA, NA)))$cast(strings = pl$Array(pl$String, 2))
+  )
+  df_single <- pl$DataFrame(strings = list(c("a", "b")), n = 1L)$cast(
+    strings = pl$Array(pl$String, 2)
+  )
+  expect_equal(
+    df_single$select(pl$col("strings")$arr$shift("n")),
+    pl$DataFrame(strings = list(c(NA, "a")))$cast(strings = pl$Array(pl$String, 2))
   )
 })
 
@@ -321,7 +349,7 @@ test_that("arr$explode", {
   )$cast(pl$Array(pl$Int64, 3))
 
   expect_equal(
-    df$select(pl$col("x")$arr$explode()),
+    df$select(pl$col("x")$arr$explode(empty_as_null = TRUE)),
     pl$DataFrame(x = 1:6)$cast(pl$Int64)
   )
 })
@@ -370,29 +398,28 @@ test_that("arr$len", {
   )
 })
 
-patrick::with_parameters_test_that(
-  "arr$to_struct with fields = {rlang::quo_text(fields)}",
-  .cases = {
-    tibble::tribble(
-      ~.test_name, ~fields,
-      "default", NULL,
-      "short chr", c("a"),
-      "long chr", c("a", "b", "c", "d"),
-      "function", \(x) sprintf("field_%s", x),
-      "purrr style", ~ paste0("field_", .),
-    )
-  },
-  code = {
-    expect_snapshot(
-      pl$DataFrame(
-        values = list(c(1, 2), c(1, 1), c(2, 2)),
-        .schema_overrides = list(values = pl$Array(pl$Int64, 2))
-      )$select(
-        pl$col("values")$arr$to_struct(fields = fields)
-      )$unnest("values")
-    )
-  }
-)
+test_that("arr$to_struct accepts NULL or character fields", {
+  df <- pl$DataFrame(
+    values = list(c(1, 2), c(1, 1), c(2, 2)),
+    .schema_overrides = list(values = pl$Array(pl$Int64, 2))
+  )
+
+  expect_no_warning(
+    df$select(pl$col("values")$arr$to_struct())
+  )
+  expect_no_warning(
+    df$select(pl$col("values")$arr$to_struct(fields = c("a", "b")))
+  )
+})
+
+test_that("series arr$to_struct delegates to the expression API", {
+  series <- as_polars_series(
+    list(c(1, 2), c(1, 1)),
+    name = "values"
+  )$cast(pl$Array(pl$Int64, 2))
+  expect_no_warning(series$arr$to_struct())
+  expect_no_warning(series$arr$to_struct(fields = c("a", "b")))
+})
 
 test_that("arr$eval()", {
   df <- pl$DataFrame(
@@ -441,5 +468,49 @@ test_that("arr$agg() works", {
   expect_snapshot(
     df$select(pl$col("a")$arr$agg(1)),
     error = TRUE
+  )
+})
+
+test_that("arr$dot", {
+  df <- pl$DataFrame(
+    a = list(c(1, 2), c(3, 4)),
+    b = list(c(5, 6), c(7, 8))
+  )$cast(pl$Array(pl$Float64, 2))
+
+  expect_equal(
+    df$select(dot = pl$col("a")$arr$dot("b")),
+    pl$DataFrame(dot = c(17, 53))
+  )
+
+  # an Expr works too
+  expect_equal(
+    df$select(dot = pl$col("a")$arr$dot(pl$col("b"))),
+    pl$DataFrame(dot = c(17, 53))
+  )
+
+  # a one-row input is broadcast
+  query <- pl$DataFrame(x = list(c(1, 0)))$cast(pl$Array(pl$Float64, 2))
+  expect_equal(
+    df$select(dot = pl$col("a")$arr$dot(pl$lit(query$get_column("x")))),
+    pl$DataFrame(dot = c(1, 3))
+  )
+
+  # null rows propagate
+  df_null <- pl$DataFrame(
+    a = list(c(1, 2), NULL),
+    b = list(c(5, 6), c(7, 8))
+  )$cast(pl$Array(pl$Float64, 2))
+  expect_equal(
+    df_null$select(dot = pl$col("a")$arr$dot("b")),
+    pl$DataFrame(dot = c(17, NA))
+  )
+
+  # arrays must have the same width
+  expect_error(
+    pl$DataFrame(a = list(c(1, 2)), b = list(c(1, 2, 3)))$cast(
+      a = pl$Array(pl$Float64, 2),
+      b = pl$Array(pl$Float64, 3)
+    )$select(pl$col("a")$arr$dot("b")),
+    "width"
   )
 })

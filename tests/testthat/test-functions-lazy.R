@@ -10,7 +10,7 @@ test_that("pl$coalesce()", {
     pl$DataFrame(a = c(1, 2, 3, 10))
   )
   expect_equal(
-    df$select(pl$coalesce(pl$col("a", "b", "c"), 10)),
+    df$select(pl$coalesce(pl$col(c("a", "b", "c")), 10)),
     pl$DataFrame(a = c(1, 2, 3, 10))
   )
   expect_error(
@@ -89,10 +89,43 @@ test_that("pl$explain_all() works", {
   cyl_4 <- lf$filter(pl$col("cyl") == 4)
   cyl_6 <- lf$filter(pl$col("cyl") == 6)
 
-  expect_snapshot(cat(pl$explain_all(list(cyl_4, cyl_6))))
+  expect_snapshot(
+    cat(pl$explain_all(list(cyl_4, cyl_6))),
+    transform = normalize_cache_ids
+  )
   expect_snapshot(pl$explain_all(1), error = TRUE)
   expect_snapshot(
     pl$explain_all(list(cyl_4, cyl_6), optimizations = 1),
+    error = TRUE
+  )
+})
+
+test_that("pl$row_index() works", {
+  df <- pl$DataFrame(x = c("A", "A", "B", "B", "B"))
+  expect_query_equal(
+    .input$with_columns(pl$row_index(), pl$row_index("another_index")),
+    .input = df,
+    pl$DataFrame(x = c("A", "A", "B", "B", "B"), index = 0:4, another_index = 0:4)$cast(
+      index = pl$Int64,
+      another_index = pl$Int64
+    )
+  )
+  expect_query_equal(
+    .input$group_by("x")$agg(pl$row_index())$sort("x"),
+    .input = df,
+    pl$DataFrame(x = c("A", "B"), index = list(c(0, 1), c(0, 1, 2)))$cast(
+      index = pl$List(pl$Int64)
+    )
+  )
+  expect_query_equal(
+    .input$select(pl$row_index()),
+    .input = df,
+    pl$DataFrame(index = 0:4)$cast(
+      index = pl$Int64
+    )
+  )
+  expect_snapshot(
+    df$select(pl$row_index(1)),
     error = TRUE
   )
 })

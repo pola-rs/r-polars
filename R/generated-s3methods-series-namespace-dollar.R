@@ -10,9 +10,7 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_series_arr_methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr_arr_methods[[name]]
     expr_wrap_function_factory(fn, x, "arr")
@@ -44,9 +42,7 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_series_bin_methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr_bin_methods[[name]]
     expr_wrap_function_factory(fn, x, "bin")
@@ -78,9 +74,7 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_series_cat_methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr_cat_methods[[name]]
     expr_wrap_function_factory(fn, x, "cat")
@@ -112,9 +106,7 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_series_dt_methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr_dt_methods[[name]]
     expr_wrap_function_factory(fn, x, "dt")
@@ -146,9 +138,7 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_series_list_methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr_list_methods[[name]]
     expr_wrap_function_factory(fn, x, "list")
@@ -180,9 +170,7 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_series_str_methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr_str_methods[[name]]
     expr_wrap_function_factory(fn, x, "str")
@@ -214,9 +202,7 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- polars_series_struct_methods[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr_struct_methods[[name]]
     expr_wrap_function_factory(fn, x, "struct")

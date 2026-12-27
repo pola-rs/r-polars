@@ -11,7 +11,7 @@
 #' Polars supports a variety of data types that fall broadly under the following categories:
 #'
 #' - Numeric data types: signed integers, unsigned integers, floating point numbers, and decimals.
-#' - Nested data types: lists, structs, and arrays.
+#' - Nested data types: lists, structs, arrays, and maps.
 #' - Temporal: dates, datetimes, times, and time deltas.
 #' - Miscellaneous: strings, binary data, Booleans, categoricals, and enums.
 #'
@@ -38,11 +38,18 @@
 #' | `Duration`                                     | Represents a time duration.                                                     |
 #' | `Array`                                        | Arrays with a known, fixed shape per series; akin to numpy arrays.              |
 #' | `List`                                         | Homogeneous 1D container with variable length.                                  |
+#' | `Map`                                          | Key/value entries; their types are exposed through `$key` and `$value`.        |
 #' | `Categorical`                                  | Efficient encoding of string data where the categories are inferred at runtime. |
 #' | `Enum` `r lifecycle::badge("experimental")`    | Efficient ordered encoding of a set of predetermined string categories.         |
 #' | `Struct`                                       | Composite product type that can store multiple fields.                          |
 #' | `Null`                                         | Represents null values.                                                         |
 # nolint end
+#'
+#' ## Maps
+#'
+#' Use `pl$Map(key, value)` to define a Map data type. To create a Map Series from R
+#' values, first create a compatible `List(Struct)` Series and explicitly cast it to
+#' the Map type. Ordinary R lists are not implicitly inferred as Map values.
 #' @name polars_dtype
 #' @aliases DataType
 #' @examples
@@ -65,6 +72,7 @@
 #' pl$Duration()
 #' pl$Array(pl$Int32, c(2, 3))
 #' pl$List(pl$Int32)
+#' pl$Map(pl$String, pl$Int64)
 #' pl$Categorical()
 #' pl$Enum(c("a", "b", "c"))
 #' pl$Struct(a = pl$Int32, b = pl$String)
@@ -75,8 +83,7 @@ NULL
 # The env for storing data type methods
 polars_datatype__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRDataType` <- function(x, ...) {
+new_polars_dtype <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_dt` <- x
   dtype_names <- x$`_get_dtype_names`()
@@ -108,6 +115,24 @@ polars_datatype__methods <- new.env(parent = emptyenv())
       },
       self
     )
+  }
+
+  ## Map key and value are pointers to data types too
+  for (field in c("key", "value")) {
+    private_field <- paste0("_", field)
+    if (exists(private_field, envir = self)) {
+      makeActiveBinding(
+        field,
+        local({
+          private_field <- private_field
+          function() {
+            .savvy_wrap_PlRDataType(self[[private_field]]) |>
+              wrap()
+          }
+        }),
+        self
+      )
+    }
   }
 
   class(self) <- c(dtype_names, "polars_dtype", "polars_object")
@@ -149,25 +174,6 @@ on_load({
 #' @param scale Single integer. Number of digits to the right of the decimal point
 #'   in each number. The default is `0`.
 pl__Decimal <- function(precision = 38L, scale = 0L) {
-  if (is.null(precision)) {
-    deprecate_warn(
-      c(
-        `!` = sprintf("%s should not be %s.", format_arg("precision"), format_code("NULL")),
-        `i` = "Use an integer between 1 and 38 instead."
-      )
-    )
-    precision <- 38L
-  }
-  if (is.null(scale)) {
-    deprecate_warn(
-      c(
-        `!` = sprintf("%s should not be %s.", format_arg("scale"), format_code("NULL")),
-        `i` = sprintf("Use an integer between 0 and %s instead.", format_arg("precision"))
-      )
-    )
-    scale <- 0L
-  }
-
   PlRDataType$new_decimal(scale = scale, precision = precision) |>
     wrap()
 }
@@ -193,27 +199,9 @@ pl__Duration <- function(time_unit = c("us", "ns", "ms")) {
 }
 
 #' @rdname polars_dtype
-#' @param ordering `r lifecycle::badge("deprecated")`
-#'   One of `"lexical"` or `"physical"`.
-#'   This argument is deprecated and ignored.
-#'   Always behaves as if `"lexical"` was passed.
-pl__Categorical <- function(ordering = deprecated()) {
+pl__Categorical <- function() {
   wrap({
-    categories <- if (is_present(ordering)) {
-      deprecate_warn(
-        c(
-          `!` = sprintf("Specifying %s is deprecated.", format_arg("ordering")),
-          `i` = 'Always behaves as if "lexical" was passed in the past versions.'
-        )
-      )
-      ordering <- arg_match0(ordering, c("lexical", "physical"))
-      PlRCategories$global_categories()
-    } else {
-      # TODO: hidden pattern, Categories object is passed
-      PlRCategories$global_categories()
-    }
-
-    PlRDataType$new_categorical(categories)
+    PlRDataType$new_categorical(PlRCategories$global_categories())
   })
 }
 
@@ -252,6 +240,17 @@ pl__List <- function(inner) {
   wrap({
     check_polars_dtype(inner)
     PlRDataType$new_list(inner$`_dt`)
+  })
+}
+
+#' @rdname polars_dtype
+#' @param key A polars data type for the Map keys. Keys cannot have the `Null` type.
+#' @param value A polars data type for the Map values.
+pl__Map <- function(key, value) {
+  wrap({
+    check_polars_dtype(key)
+    check_polars_dtype(value)
+    PlRDataType$new_map(key$`_dt`, value$`_dt`)
   })
 }
 

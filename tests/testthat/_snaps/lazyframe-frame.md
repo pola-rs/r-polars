@@ -3,10 +3,10 @@
     Code
       serialized
     Output
-        [1] 44 53 4c 5f 56 45 52 53 49 4f 4e 18 00 00 00 65 36 33 61 65 64 35 36 33 38
-       [26] 37 61 37 33 36 65 39 30 64 61 61 31 65 35 32 64 36 35 65 38 38 66 37 31 66
-       [51] 33 65 32 37 39 38 65 63 64 36 64 63 66 32 61 39 39 61 31 38 61 33 31 30 31
-       [76] 35 61 32 63 83 a4 72 6f 6f 74 82 a3 69 64 78 01 a7 76 65 72 73 69 6f 6e 01
+        [1] 44 53 4c 5f 56 45 52 53 49 4f 4e 18 00 00 00 33 35 32 35 63 36 63 37 36 39
+       [26] 63 30 37 39 65 39 33 31 66 34 61 62 39 39 66 35 30 37 36 36 63 31 62 39 31
+       [51] 35 62 39 62 36 66 37 64 61 32 34 61 64 36 62 38 35 36 34 65 35 63 63 36 65
+       [76] 38 63 39 37 83 a4 72 6f 6f 74 82 a3 69 64 78 01 a7 76 65 72 73 69 6f 6e 01
       [101] aa 64 61 74 61 66 72 61 6d 65 73 92 82 a5 76 61 6c 75 65 c0 a7 76 65 72 73
       [126] 69 6f 6e 00 82 a5 76 61 6c 75 65 91 dc 00 80 cc ff cc ff cc ff cc ff 70 00
       [151] 00 00 04 00 00 00 cc f2 cc ff cc ff cc ff 14 00 00 00 04 00 01 00 00 00 0a
@@ -17,18 +17,19 @@
       [276] 00 cc ff cc ff cc ff cc ff 00 00 00 00 a7 76 65 72 73 69 6f 6e 01 a9 64 73
       [301] 6c 5f 70 6c 61 6e 73 92 82 a5 76 61 6c 75 65 c0 a7 76 65 72 73 69 6f 6e 00
       [326] 82 a5 76 61 6c 75 65 81 ad 44 61 74 61 46 72 61 6d 65 53 63 61 6e 82 a2 64
-      [351] 66 82 a3 69 64 78 01 a7 76 65 72 73 69 6f 6e 01 a6 73 63 68 65 6d 61 81 a6
-      [376] 66 69 65 6c 64 73 80 a7 76 65 72 73 69 6f 6e 01
+      [351] 66 82 a3 69 64 78 01 a7 76 65 72 73 69 6f 6e 01 a6 73 63 68 65 6d 61 82 a6
+      [376] 66 69 65 6c 64 73 80 a8 6d 65 74 61 64 61 74 61 c0 a7 76 65 72 73 69 6f 6e
+      [401] 01
 
 # roundtrip around serialization dataframe
 
     Code
       serialized
     Output
-        [1] 44 53 4c 5f 56 45 52 53 49 4f 4e 18 00 00 00 65 36 33 61 65 64 35 36 33 38
-       [26] 37 61 37 33 36 65 39 30 64 61 61 31 65 35 32 64 36 35 65 38 38 66 37 31 66
-       [51] 33 65 32 37 39 38 65 63 64 36 64 63 66 32 61 39 39 61 31 38 61 33 31 30 31
-       [76] 35 61 32 63 83 a4 72 6f 6f 74 82 a3 69 64 78 01 a7 76 65 72 73 69 6f 6e 01
+        [1] 44 53 4c 5f 56 45 52 53 49 4f 4e 18 00 00 00 33 35 32 35 63 36 63 37 36 39
+       [26] 63 30 37 39 65 39 33 31 66 34 61 62 39 39 66 35 30 37 36 36 63 31 62 39 31
+       [51] 35 62 39 62 36 66 37 64 61 32 34 61 64 36 62 38 35 36 34 65 35 63 63 36 65
+       [76] 38 63 39 37 83 a4 72 6f 6f 74 82 a3 69 64 78 01 a7 76 65 72 73 69 6f 6e 01
       [101] aa 64 61 74 61 66 72 61 6d 65 73 92 82 a5 76 61 6c 75 65 c0 a7 76 65 72 73
       [126] 69 6f 6e 00 82 a5 76 61 6c 75 65 91 dc 02 48 cc ff cc ff cc ff cc ff cc e8
       [151] 00 00 00 04 00 00 00 cc f2 cc ff cc ff cc ff 14 00 00 00 04 00 01 00 00 00
@@ -59,8 +60,9 @@
       [776] a7 76 65 72 73 69 6f 6e 01 a9 64 73 6c 5f 70 6c 61 6e 73 92 82 a5 76 61 6c
       [801] 75 65 c0 a7 76 65 72 73 69 6f 6e 00 82 a5 76 61 6c 75 65 81 ad 44 61 74 61
       [826] 46 72 61 6d 65 53 63 61 6e 82 a2 64 66 82 a3 69 64 78 01 a7 76 65 72 73 69
-      [851] 6f 6e 01 a6 73 63 68 65 6d 61 81 a6 66 69 65 6c 64 73 82 a1 61 a5 49 6e 74
-      [876] 33 32 a1 62 a6 53 74 72 69 6e 67 a7 76 65 72 73 69 6f 6e 01
+      [851] 6f 6e 01 a6 73 63 68 65 6d 61 82 a6 66 69 65 6c 64 73 82 a1 61 a5 49 6e 74
+      [876] 33 32 a1 62 a6 53 74 72 69 6e 67 a8 6d 65 74 61 64 61 74 61 c0 a7 76 65 72
+      [901] 73 69 6f 6e 01
 
 # Can't serialize lazyframe includes map function
 
@@ -126,272 +128,12 @@
         p1[label="TABLE\nπ 1/11"]
       }
 
-# $unique's argument deprecation NULL
-
-    Code
-      df$lazy()$unique(subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-    Output
-      <polars_lazy_frame>
-
----
-
-    Code
-      df$unique(subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-    Output
-      shape: (3, 3)
-      ┌─────┬─────┬─────┐
-      │ foo ┆ bar ┆ ham │
-      │ --- ┆ --- ┆ --- │
-      │ f64 ┆ str ┆ str │
-      ╞═════╪═════╪═════╡
-      │ 1.0 ┆ a   ┆ b   │
-      │ 2.0 ┆ a   ┆ b   │
-      │ 3.0 ┆ a   ┆ b   │
-      └─────┴─────┴─────┘
-
----
-
-    Code
-      df$lazy()$unique("foo", subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-      Error:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! `...` must be empty.
-      x Problematic argument:
-      * ..1 = "foo"
-      i Did you forget to name an argument?
-
----
-
-    Code
-      df$unique("foo", subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-      Error in `df$unique()`:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! `...` must be empty.
-      x Problematic argument:
-      * ..1 = "foo"
-      i Did you forget to name an argument?
-
----
-
-    Code
-      df$lazy()$unique(value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! Passing `NULL` to the first argument of `$unique()` is deprecated as of polars 1.1.0.
-      i Passing `cs$all()` to `...` instead.
-    Output
-      <polars_lazy_frame>
-
----
-
-    Code
-      df$unique(value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! Passing `NULL` to the first argument of `$unique()` is deprecated as of polars 1.1.0.
-      i Passing `cs$all()` to `...` instead.
-    Output
-      shape: (3, 3)
-      ┌─────┬─────┬─────┐
-      │ foo ┆ bar ┆ ham │
-      │ --- ┆ --- ┆ --- │
-      │ f64 ┆ str ┆ str │
-      ╞═════╪═════╪═════╡
-      │ 1.0 ┆ a   ┆ b   │
-      │ 2.0 ┆ a   ┆ b   │
-      │ 3.0 ┆ a   ┆ b   │
-      └─────┴─────┴─────┘
-
-# $unique's argument deprecation list of strings
-
-    Code
-      df$lazy()$unique(subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-    Output
-      <polars_lazy_frame>
-
----
-
-    Code
-      df$unique(subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-    Output
-      shape: (1, 3)
-      ┌─────┬─────┬─────┐
-      │ foo ┆ bar ┆ ham │
-      │ --- ┆ --- ┆ --- │
-      │ f64 ┆ str ┆ str │
-      ╞═════╪═════╪═════╡
-      │ 1.0 ┆ a   ┆ b   │
-      └─────┴─────┴─────┘
-
----
-
-    Code
-      df$lazy()$unique("foo", subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-      Error:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! `...` must be empty.
-      x Problematic argument:
-      * ..1 = "foo"
-      i Did you forget to name an argument?
-
----
-
-    Code
-      df$unique("foo", subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-      Error in `df$unique()`:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! `...` must be empty.
-      x Problematic argument:
-      * ..1 = "foo"
-      i Did you forget to name an argument?
-
----
-
-    Code
-      df$lazy()$unique(value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! Passing a list to the first argument of `$unique()` is deprecated as of polars 1.1.0.
-      i Passing `!!!my_list` to `...` instead.
-    Output
-      <polars_lazy_frame>
-
----
-
-    Code
-      df$unique(value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! Passing a list to the first argument of `$unique()` is deprecated as of polars 1.1.0.
-      i Passing `!!!my_list` to `...` instead.
-    Output
-      shape: (1, 3)
-      ┌─────┬─────┬─────┐
-      │ foo ┆ bar ┆ ham │
-      │ --- ┆ --- ┆ --- │
-      │ f64 ┆ str ┆ str │
-      ╞═════╪═════╪═════╡
-      │ 1.0 ┆ a   ┆ b   │
-      └─────┴─────┴─────┘
-
-# $unique's argument deprecation expr
-
-    Code
-      df$lazy()$unique(subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-    Output
-      <polars_lazy_frame>
-
----
-
-    Code
-      df$unique(subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-    Output
-      shape: (1, 3)
-      ┌─────┬─────┬─────┐
-      │ foo ┆ bar ┆ ham │
-      │ --- ┆ --- ┆ --- │
-      │ f64 ┆ str ┆ str │
-      ╞═════╪═════╪═════╡
-      │ 1.0 ┆ a   ┆ b   │
-      └─────┴─────┴─────┘
-
----
-
-    Code
-      df$lazy()$unique("foo", subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-      Error:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! `...` must be empty.
-      x Problematic argument:
-      * ..1 = "foo"
-      i Did you forget to name an argument?
-
----
-
-    Code
-      df$unique("foo", subset = value, maintain_order = TRUE)
-    Condition
-      Warning:
-      ! The `subset` argument of `$unique()` is deprecated and replaced by `...` as of polars 1.1.0.
-      Error in `df$unique()`:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! Evaluation failed in `$unique()`.
-      Caused by error:
-      ! `...` must be empty.
-      x Problematic argument:
-      * ..1 = "foo"
-      i Did you forget to name an argument?
-
----
-
-    Code
-      df$lazy()$unique(value, maintain_order = TRUE)
-    Output
-      <polars_lazy_frame>
-
----
-
-    Code
-      df$unique(value, maintain_order = TRUE)
-    Output
-      shape: (1, 3)
-      ┌─────┬─────┬─────┐
-      │ foo ┆ bar ┆ ham │
-      │ --- ┆ --- ┆ --- │
-      │ f64 ┆ str ┆ str │
-      ╞═════╪═════╪═════╡
-      │ 1.0 ┆ a   ┆ b   │
-      └─────┴─────┴─────┘
-
 # explain() works
 
     Code
       cat(lazy_query$explain(optimized = FALSE))
     Output
-      FILTER [(col("Species")) != ("setosa")]
+      FILTER col("Species") != "setosa"
       FROM
         SORT BY [col("Species")]
           DF ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width", ...]; PROJECT */5 COLUMNS
@@ -402,7 +144,7 @@
       cat(lazy_query$explain())
     Output
       SORT BY [col("Species")]
-        FILTER [(col("Species")) != ("setosa")]
+        FILTER col("Species") != "setosa"
         FROM
           DF ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width", ...]; PROJECT */5 COLUMNS
 
@@ -411,21 +153,7 @@
     Code
       cat(lazy_query$explain(optimizations = pl$QueryOptFlags(predicate_pushdown = FALSE)))
     Output
-      FILTER [(col("Species")) != ("setosa")]
-      FROM
-        SORT BY [col("Species")]
-          DF ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width", ...]; PROJECT */5 COLUMNS
-
----
-
-    Code
-      cat(lazy_query$explain(predicate_pushdown = FALSE))
-    Condition
-      Warning:
-      ! `predicate_pushdown` is deprecated.
-      i Use `optimizations` instead.
-    Output
-      FILTER [(col("Species")) != ("setosa")]
+      FILTER (col("Species") != "setosa")
       FROM
         SORT BY [col("Species")]
           DF ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width", ...]; PROJECT */5 COLUMNS
@@ -435,53 +163,53 @@
     Code
       cat(lazy_query$explain(format = "tree", optimized = FALSE))
     Output
-                             0                            1                                               2
-         ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                          0                         1                                               2
+         ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
          │
-         │               ╭────────╮
-       0 │               │ FILTER │
-         │               ╰───┬┬───╯
-         │                   ││
-         │                   │╰───────────────────────────╮
-         │                   │                            │
-         │  ╭────────────────┴─────────────────╮     ╭────┴────╮
-         │  │ predicate:                       │     │ FROM:   │
-       1 │  │ [(col("Species")) != ("setosa")] │     │ SORT BY │
-         │  ╰──────────────────────────────────╯     ╰────┬┬───╯
-         │                                                ││
-         │                                                │╰──────────────────────────────────────────────╮
-         │                                                │                                               │
-         │                                        ╭───────┴────────╮  ╭───────────────────────────────────┴────────────────────────────────────╮
-         │                                        │ expression:    │  │ DF ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width", ...] │
-       2 │                                        │ col("Species") │  │ PROJECT */5 COLUMNS                                                    │
-         │                                        ╰────────────────╯  ╰────────────────────────────────────────────────────────────────────────╯
+         │            ╭────────╮
+       0 │            │ FILTER │
+         │            ╰───┬┬───╯
+         │                ││
+         │                │╰────────────────────────╮
+         │                │                         │
+         │  ╭─────────────┴──────────────╮     ╭────┴────╮
+         │  │ predicate:                 │     │ FROM:   │
+       1 │  │ col("Species") != "setosa" │     │ SORT BY │
+         │  ╰────────────────────────────╯     ╰────┬┬───╯
+         │                                          ││
+         │                                          │╰──────────────────────────────────────────────╮
+         │                                          │                                               │
+         │                                  ╭───────┴────────╮  ╭───────────────────────────────────┴────────────────────────────────────╮
+         │                                  │ expression:    │  │ DF ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width", ...] │
+       2 │                                  │ col("Species") │  │ PROJECT */5 COLUMNS                                                    │
+         │                                  ╰────────────────╯  ╰────────────────────────────────────────────────────────────────────────╯
 
 ---
 
     Code
       cat(lazy_query$explain(format = "tree", ))
     Output
-                    0                            1                                                        2
-         ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                    0                         1                                                     2
+         ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
          │
          │     ╭─────────╮
        0 │     │ SORT BY │
          │     ╰────┬┬───╯
          │          ││
-         │          │╰───────────────────────────╮
-         │          │                            │
-         │  ╭───────┴────────╮                   │
-         │  │ expression:    │               ╭───┴────╮
-       1 │  │ col("Species") │               │ FILTER │
-         │  ╰────────────────╯               ╰───┬┬───╯
-         │                                       ││
-         │                                       │╰───────────────────────────────────────────────────────╮
-         │                                       │                                                        │
-         │                      ╭────────────────┴─────────────────╮  ╭───────────────────────────────────┴────────────────────────────────────╮
-         │                      │ predicate:                       │  │ FROM:                                                                  │
-       2 │                      │ [(col("Species")) != ("setosa")] │  │ DF ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width", ...] │
-         │                      ╰──────────────────────────────────╯  │ PROJECT */5 COLUMNS                                                    │
-         │                                                            ╰────────────────────────────────────────────────────────────────────────╯
+         │          │╰────────────────────────╮
+         │          │                         │
+         │  ╭───────┴────────╮                │
+         │  │ expression:    │            ╭───┴────╮
+       1 │  │ col("Species") │            │ FILTER │
+         │  ╰────────────────╯            ╰───┬┬───╯
+         │                                    ││
+         │                                    │╰────────────────────────────────────────────────────╮
+         │                                    │                                                     │
+         │                      ╭─────────────┴──────────────╮  ╭───────────────────────────────────┴────────────────────────────────────╮
+         │                      │ predicate:                 │  │ FROM:                                                                  │
+       2 │                      │ col("Species") != "setosa" │  │ DF ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width", ...] │
+         │                      ╰────────────────────────────╯  │ PROJECT */5 COLUMNS                                                    │
+         │                                                      ╰────────────────────────────────────────────────────────────────────────╯
 
 # pivot() works
 
@@ -492,11 +220,11 @@
       Error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: `pivot` has mismatching column names between `on` and `on_columns`.
+      ! `pivot` has mismatching column names between `on` and `on_columns`.
       
       Resolved plan until failure:
       
-      	---> FAILED HERE RESOLVING 'sink' <---
+      	---> FAILED HERE RESOLVING THIS_NODE <---
       DF ["index", "variable", "value"]; PROJECT */3 COLUMNS
 
 ---
@@ -614,6 +342,20 @@
       │ 75%        ┆ null │
       │ max        ┆ zz   │
       └────────────┴──────┘
+
+# sql() works
+
+    Code
+      lf$sql(query = "SELECT a FROM wrong_name", table_name = "foobar")$collect()
+    Condition
+      Error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! relation 'wrong_name' was not found
+      
+      SQL at line 1, column 15:
+      LINE 1: SELECT a FROM wrong_name
+                            ^
 
 # error and warning from collect engines
 

@@ -37,8 +37,7 @@ polars_namespaces_expr <- new.env(parent = emptyenv())
 # The env storing expr methods
 polars_expr__methods <- new.env(parent = emptyenv())
 
-#' @export
-`wrap.polars::PlRExpr` <- function(x, ...) {
+new_polars_expr <- function(x) {
   self <- new.env(parent = emptyenv())
   self$`_rexpr` <- x
 
@@ -97,7 +96,7 @@ expr__add <- function(other) {
   })
 }
 
-#' Substract two expressions
+#' Subtract two expressions
 #'
 #' Method equivalent of subtraction operator `expr - other`.
 #' @inheritParams expr__true_div
@@ -243,6 +242,35 @@ expr__floor_div <- function(other) {
 
 #' @rdname expr__floor_div
 expr__floordiv <- expr__floor_div
+
+#' Divide two expressions, rounding the quotient toward zero
+#'
+#' Unlike [`<Expr>$floor_div()`][expr__floor_div], which rounds down, this
+#' rounds a negative quotient up, as integer division does in C and Rust.
+#' The result has the same data type as `$floor_div()`'s.
+#' `$truncdiv()` is an alias for `$trunc_div()`, which exists for compatibility
+#' with Python Polars.
+#' @inheritParams expr__true_div
+#' @inherit as_polars_expr return
+#' @seealso
+#' - [`<Expr>$floor_div()`][expr__floor_div]
+#' - [`<Expr>$true_div()`][expr__true_div]
+#' @examples
+#' df <- pl$DataFrame(x = c(-5L, -4L, 4L, 5L))
+#'
+#' df$with_columns(
+#'   `x%/%2` = pl$col("x")$floor_div(2L),
+#'   `trunc_div(x, 2)` = pl$col("x")$trunc_div(2L)
+#' )
+expr__trunc_div <- function(other) {
+  wrap({
+    other <- as_polars_expr(other, as_lit = TRUE)
+    self$`_rexpr`$trunc_div(other$`_rexpr`)
+  })
+}
+
+#' @rdname expr__trunc_div
+expr__truncdiv <- expr__trunc_div
 
 expr__neg <- function() {
   self$`_rexpr`$neg() |>
@@ -667,9 +695,13 @@ expr__sum <- function() {
 #' Cast between DataType
 #'
 #' @inheritParams rlang::args_dots_empty
-#' @param dtype DataType to cast to.
+#' @param dtype DataType or DataTypeExpr to cast to. A DataTypeExpr can refer
+#' to the dtype of another expression.
 #' @param strict If `TRUE` (default), an error will be thrown if cast failed at
-#' resolve time.
+#' resolve time. For a cast to a Struct type, a strict cast requires the output
+#' fields to have the same names as the input fields, in the same order. With
+#' `strict = FALSE`, fields are matched by name: output fields missing from the
+#' input become null, and extra input fields are dropped.
 #' @param wrap_numerical If `TRUE`, numeric casts wrap overflowing values
 #' instead of marking the cast as invalid.
 #'
@@ -698,9 +730,9 @@ expr__sum <- function() {
 expr__cast <- function(dtype, ..., strict = TRUE, wrap_numerical = FALSE) {
   wrap({
     check_dots_empty0(...)
-    check_polars_dtype(dtype)
+    dtype <- as_polars_dtype_expr(dtype)
 
-    self$`_rexpr`$cast(dtype$`_dt`, strict, wrap_numerical)
+    self$`_rexpr`$cast(dtype$`_datatype_expr`, strict, wrap_numerical)
   })
 }
 
@@ -840,8 +872,10 @@ expr__reverse <- function() {
 #'
 #' @param offset Numeric or expression, zero-indexed. Indicates where to start
 #' the slice. A negative value is one-indexed and starts from the end.
+#' An expression must be a scalar, such as `pl$col("n")$first()`.
 #' @param length Maximum number of elements contained in the slice. If `NULL`
 #' (default), all rows starting at the offset will be selected.
+#' An expression must be a scalar, such as `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -863,11 +897,19 @@ expr__slice <- function(offset, length = NULL) {
     as_polars_expr(
       offset,
       as_lit = TRUE
-    )$`_rexpr`$cast(pl$Int64$`_dt`, strict = FALSE, wrap_numerical = TRUE),
+    )$`_rexpr`$cast(
+      as_polars_dtype_expr(pl$Int64)$`_datatype_expr`,
+      strict = FALSE,
+      wrap_numerical = TRUE
+    ),
     as_polars_expr(
       length,
       as_lit = TRUE
-    )$`_rexpr`$cast(pl$Int64$`_dt`, strict = FALSE, wrap_numerical = TRUE)
+    )$`_rexpr`$cast(
+      as_polars_dtype_expr(pl$Int64)$`_datatype_expr`,
+      strict = FALSE,
+      wrap_numerical = TRUE
+    )
   ) |>
     wrap()
 }
@@ -875,6 +917,7 @@ expr__slice <- function(offset, length = NULL) {
 #' Get the first n elements
 #'
 #' @param n Number of elements to take.
+#' If an expression, it must be a scalar, such as `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -1058,12 +1101,21 @@ expr__filter <- function(...) {
 #'
 #' The output of this custom function is presumed to be either a Series, or an
 #' R vector that will be converted into a Series by [as_polars_series()].
+#' By default, the function is applied to the complete Series, rather than
+#' element by element. Set `is_elementwise` to `TRUE` when the function can be
+#' safely applied element by element.
 #' @inheritParams rlang::args_dots_empty
 #' @param lambda Function to apply.
-#' @param return_dtype Dtype of the output Series.
+#' @param return_dtype Dtype of the output Series. Can be a [DataType][polars_dtype]
+#'   or a DataTypeExpr, such as one returned by [`pl$dtype_of()`][pl__dtype_of].
 #'   It is recommended to set this whenever possible. If this is `NULL`, it tries
 #'   to infer the datatype by calling the function with dummy data and looking at
 #'   the output.
+#' @param is_elementwise Whether the function can be applied element by element.
+#'   If `TRUE`, the function may be optimized by the query engine. Defaults to
+#'   `FALSE`.
+#' @param returns_scalar Whether the function returns a single scalar value.
+#'   Defaults to `FALSE`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -1090,18 +1142,28 @@ expr__filter <- function(...) {
 expr__map_batches <- function(
   lambda,
   return_dtype = NULL,
-  ...
+  ...,
+  is_elementwise = FALSE,
+  returns_scalar = FALSE
 ) {
   wrap({
     check_dots_empty0(...)
-    check_polars_dtype(return_dtype, allow_null = TRUE)
+    return_dtype <- if (is.null(return_dtype)) {
+      NULL
+    } else {
+      as_polars_dtype_expr(return_dtype)
+    }
+    check_bool(is_elementwise)
+    check_bool(returns_scalar)
     lambda <- as_function(lambda)
 
     self$`_rexpr`$map_batches(
       lambda = function(series) {
         as_polars_series(lambda(wrap(.savvy_wrap_PlRSeries(series))))$`_s`
       },
-      output_type = return_dtype$`_dt`
+      is_elementwise = is_elementwise,
+      returns_scalar = returns_scalar,
+      output_type = return_dtype$`_datatype_expr`
     )
   })
 }
@@ -1244,7 +1306,11 @@ expr__reshape <- function(dimensions) {
 
 #' Check if any boolean value in a column is true
 #'
-#' @inheritParams expr__all
+#' @inheritParams rlang::args_dots_empty
+#' @param ignore_nulls If `TRUE` (default), ignore null values. If `FALSE`,
+#' [Kleene logic](https://en.wikipedia.org/wiki/Three-valued_logic) is used to
+#' deal with nulls: if the column contains any null values and no `TRUE` values,
+#' the output is null.
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(
@@ -1273,7 +1339,7 @@ expr__any <- function(..., ignore_nulls = TRUE) {
 #' @inheritParams rlang::args_dots_empty
 #' @param ignore_nulls If `TRUE` (default), ignore null values. If `FALSE`,
 #' [Kleene logic](https://en.wikipedia.org/wiki/Three-valued_logic) is used to
-#' deal with nulls: if the column contains any null values and no `TRUE` values,
+#' deal with nulls: if the column contains any null values and no `FALSE` values,
 #' the output is null.
 #'
 #' @inherit as_polars_expr return
@@ -1302,7 +1368,7 @@ expr__all <- function(..., ignore_nulls = TRUE) {
 #' Return the cumulative sum computed at every element.
 #'
 #' @inheritParams rlang::args_dots_empty
-#' @param reverse If `TRUE`, start with the total sum of elements and substract
+#' @param reverse If `TRUE`, start with the total sum of elements and subtract
 #' each row one by one.
 #'
 #' @inherit as_polars_expr return
@@ -1423,21 +1489,6 @@ expr__cumulative_eval <- function(expr, ..., min_samples = 1) {
   })
 }
 
-#' Get the group indexes of the group by operation
-#'
-#' Should be used in aggregation context only.
-#' @inherit as_polars_expr return
-#' @examples
-#' df <- pl$DataFrame(
-#'   group = rep(c("one", "two"), each = 3),
-#'   value = c(94, 95, 96, 97, 97, 99)
-#' )
-#'
-#' df$group_by("group", maintain_order = TRUE)$agg(pl$col("value")$agg_groups())
-expr__agg_groups <- function() {
-  self$`_rexpr`$agg_groups() |>
-    wrap()
-}
 
 #' Get the index of the maximal value
 #'
@@ -1497,13 +1548,19 @@ expr__count <- function() {
 
 #' Aggregate values into a list
 #'
+#' @inheritParams rlang::args_dots_empty
+#' @param maintain_order Whether to preserve the order of elements in the list.
+#'   Setting this to `FALSE` can improve performance, especially within
+#'   `$group_by()`.
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(a = 1:3, b = 4:6)
 #' df$with_columns(pl$col("a")$implode())
-expr__implode <- function() {
-  self$`_rexpr`$implode() |>
-    wrap()
+expr__implode <- function(..., maintain_order = TRUE) {
+  wrap({
+    check_dots_empty0(...)
+    self$`_rexpr`$implode(maintain_order)
+  })
 }
 
 #' Return the number of elements in the column
@@ -1532,7 +1589,8 @@ expr__product <- function() {
 
 #' Get quantile value(s)
 #'
-#' @param quantile Quantile between 0.0 and 1.0.
+#' @param quantile Quantile between 0.0 and 1.0. If an expression, it must be
+#' a scalar, such as `pl$col("q")$first()`.
 #' @param interpolation Interpolation method. Must be one of `"nearest"`,
 #' `"higher"`, `"lower"`, `"midpoint"`, `"linear"`.
 #'
@@ -2029,8 +2087,6 @@ expr__log1p <- function() {
 #' Hash elements
 #'
 #' @param seed Integer, random seed parameter. Defaults to 0.
-#' @param seed_1,seed_2,seed_3 Integer, random seed parameters. Default to
-#' `seed` if not set.
 #' @inherit as_polars_expr return
 #'
 #' @details
@@ -2040,13 +2096,11 @@ expr__log1p <- function() {
 #'
 #' @examples
 #' df <- pl$DataFrame(a = c(1, 2, NA), b = c("x", NA, "z"))
-#' df$with_columns(pl$all()$hash(10, 20, 30, 40))
-expr__hash <- function(seed = 0, seed_1 = NULL, seed_2 = NULL, seed_3 = NULL) {
+#' df$with_columns(pl$all()$hash(seed = 10))
+expr__hash <- function(seed = 0) {
   wrap({
-    seed_1 <- seed_1 %||% seed
-    seed_2 <- seed_2 %||% seed
-    seed_3 <- seed_3 %||% seed
-    self$`_rexpr`$hash(seed, seed_1, seed_2, seed_3)
+    check_number_whole(seed, min = 0)
+    self$`_rexpr`$hash(seed)
   })
 }
 
@@ -2089,7 +2143,8 @@ expr__null_count <- function() {
 #' element. By default it computes the change from the previous row.
 #'
 #' @param n Integer or Expr indicating the number of periods to shift for
-#' forming percent change.
+#' forming percent change. An expression must be a scalar, such as
+#' `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -2376,7 +2431,7 @@ expr__sign <- function() {
 #' than 0.
 #'
 #' @inheritParams rlang::args_dots_empty
-#' @param element Expression or scalar value.
+#' @param element Expression or scalar value. Strings are parsed as literals.
 #' @param side Must be one of the following:
 #' * `"any"`: the index of the first suitable location found is given;
 #' * `"left"`: the index of the leftmost suitable location found is given;
@@ -2399,7 +2454,7 @@ expr__search_sorted <- function(
   wrap({
     check_dots_empty0(...)
     side <- arg_match0(side, values = c("any", "left", "right"))
-    self$`_rexpr`$search_sorted(as_polars_expr(element)$`_rexpr`, side, descending)
+    self$`_rexpr`$search_sorted(as_polars_expr(element, as_lit = TRUE)$`_rexpr`, side, descending)
   })
 }
 
@@ -2628,6 +2683,7 @@ expr__rolling_sum <- function(
 #' Apply a rolling quantile over values
 #'
 #' @inherit expr__rolling_max description params details
+#' @param quantile Quantile between 0.0 and 1.0.
 #' @inheritParams expr__quantile
 #'
 #' @inherit as_polars_expr return
@@ -3001,8 +3057,7 @@ expr__rolling <- function(
 #' (which may not be 24 hours, due to daylight savings). Similarly for
 #' "calendar week", "calendar month", "calendar quarter", and "calendar year".
 #' @param min_samples The number of values in the window that should be
-#' non-null before computing a result. If `NULL` (default), it will be set
-#' equal to `window_size`.
+#'   non-null before computing a result. Defaults to 1.
 #' @param closed Define which sides of the interval are closed (inclusive).
 #' Default is `"right"`.
 #'
@@ -3061,6 +3116,8 @@ expr__rolling_max_by <- function(
 #' Apply a rolling min based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param min_samples The number of values in the window that should be
+#'   non-null before computing a result. Defaults to 1.
 #' @inherit as_polars_expr return
 #' @examples
 #' df_temporal <- pl$select(
@@ -3111,6 +3168,8 @@ expr__rolling_min_by <- function(
 #' Apply a rolling mean based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param min_samples The number of values in the window that should be
+#'   non-null before computing a result. Defaults to 1.
 #' @inherit as_polars_expr return
 #' @examples
 #' df_temporal <- pl$select(
@@ -3161,6 +3220,8 @@ expr__rolling_mean_by <- function(
 #' Apply a rolling median based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param min_samples The number of values in the window that should be
+#'   non-null before computing a result. Defaults to 1.
 #' @inherit as_polars_expr return
 #' @examples
 #' df_temporal <- pl$select(
@@ -3211,6 +3272,8 @@ expr__rolling_median_by <- function(
 #' Apply a rolling sum based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param min_samples The number of values in the window that should be
+#'   non-null before computing a result. Defaults to 0.
 #' @inherit as_polars_expr return
 #' @examples
 #' df_temporal <- pl$select(
@@ -3243,7 +3306,7 @@ expr__rolling_sum_by <- function(
   by,
   window_size,
   ...,
-  min_samples = 1,
+  min_samples = 0,
   closed = c("right", "both", "left", "none")
 ) {
   wrap({
@@ -3261,6 +3324,9 @@ expr__rolling_sum_by <- function(
 #' Apply a rolling quantile based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param quantile Quantile between 0.0 and 1.0.
+#' @param min_samples The number of values in the window that should be
+#'   non-null before computing a result. Defaults to 1.
 #' @inherit as_polars_expr return
 #' @inheritParams expr__quantile
 #' @examples
@@ -3322,6 +3388,8 @@ expr__rolling_quantile_by <- function(
 #' Apply a rolling standard deviation based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param min_samples The number of values in the window that should be
+#'   non-null before computing a result. Defaults to 1.
 #' @inheritParams expr__std
 #' @inherit as_polars_expr return
 #' @examples
@@ -3375,6 +3443,8 @@ expr__rolling_std_by <- function(
 #' Apply a rolling variance based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param min_samples The number of values in the window that should be
+#'   non-null before computing a result. Defaults to 1.
 #' @inheritParams expr__var
 #' @inherit as_polars_expr return
 #' @examples
@@ -3428,6 +3498,8 @@ expr__rolling_var_by <- function(
 #' Apply a rolling rank based on another column
 #'
 #' @inherit expr__rolling_max_by description params details
+#' @param min_samples The number of values in the window that should be
+#'   non-null before computing a result. Defaults to 1.
 #' @inheritParams expr__rolling_rank
 #'
 #' @inherit as_polars_expr return
@@ -3606,6 +3678,42 @@ expr__ewm_mean <- function(
   })
 }
 
+#' Compute exponentially-weighted moving sum
+#'
+#' `r lifecycle::badge("experimental")`
+#'
+#' @inheritParams rlang::args_dots_empty
+#' @inheritParams expr__ewm_var
+#' @param min_samples Minimum number of non-null observations required before
+#' returning a result.
+#' @param ignore_nulls Ignore missing values when calculating weights. If `FALSE`
+#' (default), weights are based on absolute positions. If `TRUE`, weights are based
+#' on the relative positions of non-null values.
+#'
+#' @inherit as_polars_expr return
+#' @examples
+#' df <- pl$DataFrame(a = 1:3)
+#' df$select(pl$col("a")$ewm_sum(alpha = 0.5))
+expr__ewm_sum <- function(
+  ...,
+  com = NULL,
+  span = NULL,
+  half_life = NULL,
+  alpha = NULL,
+  min_samples = 1,
+  ignore_nulls = FALSE
+) {
+  wrap({
+    check_dots_empty0(...)
+    alpha <- prepare_alpha(com, span, half_life, alpha)
+    self$`_rexpr`$ewm_sum(
+      alpha = alpha,
+      min_samples = min_samples,
+      ignore_nulls = ignore_nulls
+    )
+  })
+}
+
 #' Compute time-based exponentially weighted moving average
 #'
 #' Given observations \eqn{x_0}, \eqn{x_1}, \ldots, \eqn{x_{n-1}} at times
@@ -3725,6 +3833,7 @@ expr__forward_fill <- function(limit = NULL) {
 #' \eqn{O(n)}.
 #'
 #' @param k Number of elements to return.
+#' If an expression, it must be a scalar, such as `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -3957,6 +4066,7 @@ expr__drop_nulls <- function() {
 #' @inherit as_polars_expr return
 #' @inheritParams rlang::args_dots_empty
 #' @param empty_as_null Indicates to explode an empty list/array into a `null`.
+#' Defaults to `FALSE`.
 #' @param keep_nulls Indicates to explode a `null` list/array into a `null`.
 #' @examples
 #' df <- pl$DataFrame(
@@ -3965,7 +4075,7 @@ expr__drop_nulls <- function() {
 #' )
 #'
 #' df$select(pl$col("values")$explode())
-expr__explode <- function(..., empty_as_null = TRUE, keep_nulls = TRUE) {
+expr__explode <- function(..., empty_as_null = FALSE, keep_nulls = TRUE) {
   wrap({
     check_dots_empty0(...)
     self$`_rexpr`$explode(empty_as_null = empty_as_null, keep_nulls = keep_nulls)
@@ -3976,29 +4086,13 @@ expr__explode <- function(..., empty_as_null = TRUE, keep_nulls = TRUE) {
 # The document is in expr-array.R
 expr_arr_explode <- expr__explode
 
-#' Flatten a list or string column
-#'
-#' This is an alias for [$explode()][expr__explode].
-#'
-#' @inherit as_polars_expr return
-#' @examples
-#' df <- pl$DataFrame(
-#'   group = c("a", "b", "b"),
-#'   values = list(1:2, 2:3, 4)
-#' )
-#'
-#' df$group_by("group")$agg(pl$col("values")$flatten())
-expr__flatten <- function() {
-  wrap({
-    self$explode()
-  })
-}
 
 #' Extend the Series with `n` copies of a value
 #'
 #' @param value A constant literal value or a unit expression with which to
 #' extend the expression result Series. This can be `NA` to extend with nulls.
 #' @param n The number of additional values that will be added.
+#' An expression must be a scalar, such as `pl$col("n")$first()`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -4067,6 +4161,8 @@ expr__fill_null <- function(value = NULL, strategy = NULL, limit = NULL) {
 
 #' Take values by index
 #'
+#' @inheritParams rlang::args_dots_empty
+#' @inheritParams expr__get
 #' @param indices An expression that leads to a UInt32 dtyped Series.
 #'
 #' @inherit as_polars_expr return
@@ -4075,12 +4171,16 @@ expr__fill_null <- function(value = NULL, strategy = NULL, limit = NULL) {
 #'   group = c("one", "one", "one", "two", "two", "two"),
 #'   value = c(1, 98, 2, 3, 99, 4)
 #' )
-#' df$group_by("group", maintain_order = TRUE)$agg(
+#' df$group_by("group", .maintain_order = TRUE)$agg(
 #'   pl$col("value")$gather(c(2, 1))
 #' )
-expr__gather <- function(indices) {
+expr__gather <- function(indices, ..., null_on_oob = FALSE) {
   wrap({
-    self$`_rexpr`$gather(as_polars_expr(indices)$cast(pl$Int64, strict = TRUE)$`_rexpr`)
+    check_dots_empty0(...)
+    self$`_rexpr`$gather(
+      as_polars_expr(indices)$cast(pl$Int64, strict = TRUE)$`_rexpr`,
+      null_on_oob = null_on_oob
+    )
   })
 }
 
@@ -4089,6 +4189,7 @@ expr__gather <- function(indices) {
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @param index An expression that leads to a UInt32 dtyped Series.
+#' It must be a scalar, such as `pl$col("i")$first()`.
 #' @param null_on_oob If `TRUE`, return `null` if an index is out of bounds.
 #'   Otherwise, raise an error.
 #' @inherit as_polars_expr return
@@ -4097,7 +4198,7 @@ expr__gather <- function(indices) {
 #'   group = c("one", "one", "one", "two", "two", "two"),
 #'   value = c(1, 98, 2, 3, 99, 4)
 #' )
-#' df$group_by("group", maintain_order = TRUE)$agg(
+#' df$group_by("group", .maintain_order = TRUE)$agg(
 #'   pl$col("value")$get(1)
 #' )
 expr__get <- function(index, ..., null_on_oob = FALSE) {
@@ -4208,10 +4309,15 @@ expr__upper_bound <- function() {
 
 #' Bin continuous values into discrete categories
 #'
-#' `r lifecycle::badge("experimental")`
+#' `r lifecycle::badge("deprecated")`
+#'
+#' Deprecated in Polars 2.0.0 in favor of [`$bin_intervals()`][expr__bin_intervals]. Set
+#' `right_closed = TRUE` to keep the same interval closure. The replacement is
+#' experimental and requires `labels`; use `labels = NULL` for `UInt32` bin
+#' indices.
 #'
 #' @inheritParams rlang::args_dots_empty
-#' @param breaks List of unique cut points.
+#' @param breaks Numeric vector of unique cut points.
 #' @param labels Names of the categories. The number of labels must be equal to
 #' the number of cut points plus one.
 #' @param left_closed Set the intervals to be left-closed instead of
@@ -4241,6 +4347,19 @@ expr__cut <- function(
 ) {
   wrap({
     check_dots_empty0(...)
+    deprecate_warn(
+      c(
+        `!` = sprintf(
+          "The method %s is deprecated as of %s 2.0.0.",
+          format_fn("<expr>$cut"),
+          format_pkg("polars")
+        ),
+        i = sprintf(
+          "Use the method %s instead.",
+          format_fn("<expr>$bin_intervals")
+        )
+      )
+    )
     self$`_rexpr`$cut(
       breaks = breaks,
       labels = labels,
@@ -4252,7 +4371,14 @@ expr__cut <- function(
 
 #' Bin continuous values into discrete categories based on their quantiles
 #'
-#' `r lifecycle::badge("experimental")`
+#' `r lifecycle::badge("deprecated")`
+#'
+#' Deprecated in Polars 2.0.0 in favor of [`$bin_quantiles()`][expr__bin_quantiles]
+#' or [`$bin_ranks()`][expr__bin_ranks].
+#' Both replacements are experimental and require `labels`; use `labels = NULL`
+#' for `UInt32` bin indices. [`$bin_quantiles()`][expr__bin_quantiles] keeps
+#' equal values together, while [`$bin_ranks()`][expr__bin_ranks] can split
+#' equal values across bins.
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams expr__cut
@@ -4293,6 +4419,20 @@ expr__qcut <- function(
 ) {
   wrap({
     check_dots_empty0(...)
+    deprecate_warn(
+      c(
+        `!` = sprintf(
+          "The method %s is deprecated as of %s 2.0.0.",
+          format_fn("<expr>$qcut"),
+          format_pkg("polars")
+        ),
+        i = sprintf(
+          "Use the methods %s or %s instead.",
+          format_fn("<expr>$bin_quantiles"),
+          format_fn("<expr>$bin_ranks")
+        )
+      )
+    )
     if (is_scalar_integerish(quantiles)) {
       self$`_rexpr`$qcut_uniform(
         n_bins = quantiles,
@@ -4313,41 +4453,221 @@ expr__qcut <- function(
   })
 }
 
-#' Create a single chunk of memory for this Series
+
+#' Bin values into discrete intervals delimited by breakpoints
+#'
+#' `r lifecycle::badge("experimental")`
+#'
+#' @inheritParams rlang::args_dots_empty
+#' @param intervals Explicit numeric breakpoints for the bin boundaries.
+#' @param n_bins Number of equal-width bins. Supply exactly one of `intervals`
+#'   and `n_bins`.
+#' @param labels Names of the bins. The number of labels must equal the number
+#'   of bins. Use `NULL` to return `UInt32` bin indices.
+#' @param include_intervals Return a struct with the bin and its left and right
+#'   boundaries.
+#' @param right_closed Use right-closed `(left, right]` bins instead of
+#'   left-closed `[left, right)` bins.
 #'
 #' @inherit as_polars_expr return
 #' @examples
-#' df <- pl$DataFrame(a = c(1, 1, 2))
+#' df <- pl$DataFrame(foo = -2:2)
+#' df$select(bin = pl$col("foo")$bin_intervals(
+#'   intervals = c(-1, 1), labels = c("low", "mid", "high"), right_closed = TRUE
+#' ))
 #'
-#' # Create a Series with 3 nulls, append column a then rechunk
-#' df$select(pl$repeat_(NA, 3)$append(pl$col("a"))$rechunk())
-expr__rechunk <- function() {
+#' # A single integer is a breakpoint; use n_bins for equal-width bins.
+#' df$select(bin = pl$col("foo")$bin_intervals(intervals = 2L, labels = NULL))
+#' df$select(bin = pl$col("foo")$bin_intervals(n_bins = 3, labels = NULL))
+expr__bin_intervals <- function(
+  intervals = NULL,
+  ...,
+  n_bins = NULL,
+  labels = NULL,
+  include_intervals = FALSE,
+  right_closed = FALSE
+) {
   wrap({
-    self$`_rexpr`$rechunk()
+    check_dots_empty0(...)
+    argument <- check_exclusive(intervals, n_bins)
+    if (
+      (identical(argument, "intervals") && is.null(intervals)) ||
+        (identical(argument, "n_bins") && is.null(n_bins))
+    ) {
+      abort(sprintf("`%s` must not be `NULL`.", argument))
+    }
+    if (identical(argument, "intervals")) {
+      self$`_rexpr`$bin_intervals(
+        breaks = intervals,
+        labels = labels,
+        include_intervals = include_intervals,
+        right_closed = right_closed
+      )
+    } else {
+      self$`_rexpr`$bin_intervals_uniform(
+        n_bins = n_bins,
+        labels = labels,
+        include_intervals = include_intervals,
+        right_closed = right_closed
+      )
+    }
   })
 }
 
-#' Reinterpret the underlying bits as a signed/unsigned integer
+#' Bin values into discrete intervals delimited by their quantiles
 #'
-#' This operation is only allowed for 64-bit integers. For lower bits integers,
-#' you can safely use the [$cast()][expr__cast] operation.
+#' `r lifecycle::badge("experimental")`
 #'
 #' @inheritParams rlang::args_dots_empty
-#' @param signed If `TRUE` (default), reinterpret as pl$Int64. Otherwise,
-#' reinterpret as pl$UInt64.
+#' @param quantiles Explicit non-decreasing quantile probabilities in `[0, 1]`.
+#' @param n_bins Number of bins based on evenly spaced quantile fractions.
+#'   Supply exactly one of `quantiles` and `n_bins`.
+#' @param labels Names of the bins. The number of labels must equal the number
+#'   of bins. Use `NULL` to return `UInt32` bin indices.
+#' @param include_intervals Return a struct with the bin and its left and right
+#'   boundaries.
+#' @param right_closed Use right-closed `(left, right]` bins instead of
+#'   left-closed `[left, right)` bins.
+#'
+#' @inherit as_polars_expr return
+#' @examples
+#' df <- pl$DataFrame(foo = -2:2)
+#' df$select(bin = pl$col("foo")$bin_quantiles(
+#'   quantiles = c(0.25, 0.75), labels = c("low", "mid", "high")
+#' ))
+#' df$select(bin = pl$col("foo")$bin_quantiles(n_bins = 3, labels = NULL))
+expr__bin_quantiles <- function(
+  quantiles = NULL,
+  ...,
+  n_bins = NULL,
+  labels = NULL,
+  include_intervals = FALSE,
+  right_closed = FALSE
+) {
+  wrap({
+    check_dots_empty0(...)
+    argument <- check_exclusive(quantiles, n_bins)
+    if (
+      (identical(argument, "quantiles") && is.null(quantiles)) ||
+        (identical(argument, "n_bins") && is.null(n_bins))
+    ) {
+      abort(sprintf("`%s` must not be `NULL`.", argument))
+    }
+    if (identical(argument, "quantiles")) {
+      self$`_rexpr`$bin_quantiles(
+        quantiles = quantiles,
+        labels = labels,
+        include_intervals = include_intervals,
+        right_closed = right_closed
+      )
+    } else {
+      self$`_rexpr`$bin_quantiles_uniform(
+        n_bins = n_bins,
+        labels = labels,
+        include_intervals = include_intervals,
+        right_closed = right_closed
+      )
+    }
+  })
+}
+
+#' Bin values by their position in sorted order
+#'
+#' `r lifecycle::badge("experimental")`
+#'
+#' @inheritParams rlang::args_dots_empty
+#' @param ranks Explicit non-decreasing cumulative fractions in `[0, 1]`.
+#' @param n_bins Number of near-equal-sized bins. Supply exactly one of
+#'   `ranks` and `n_bins`.
+#' @param labels Names of the bins. The number of labels must equal the number
+#'   of bins. Use `NULL` to return `UInt32` bin indices.
+#' @param include_intervals Return a struct with the bin and its left and right
+#'   boundaries.
+#'
+#' @inherit as_polars_expr return
+#' @examples
+#' df <- pl$DataFrame(foo = -2:2)
+#' df$select(bin = pl$col("foo")$bin_ranks(
+#'   ranks = c(0.25, 0.75), labels = c("low", "mid", "high")
+#' ))
+#' df$select(bin = pl$col("foo")$bin_ranks(n_bins = 3, labels = NULL))
+expr__bin_ranks <- function(
+  ranks = NULL,
+  ...,
+  n_bins = NULL,
+  labels = NULL,
+  include_intervals = FALSE
+) {
+  wrap({
+    check_dots_empty0(...)
+    argument <- check_exclusive(ranks, n_bins)
+    if (
+      (identical(argument, "ranks") && is.null(ranks)) ||
+        (identical(argument, "n_bins") && is.null(n_bins))
+    ) {
+      abort(sprintf("`%s` must not be `NULL`.", argument))
+    }
+    if (identical(argument, "ranks")) {
+      self$`_rexpr`$bin_ranks(
+        ranks = ranks,
+        labels = labels,
+        include_intervals = include_intervals
+      )
+    } else {
+      self$`_rexpr`$bin_ranks_uniform(
+        n_bins = n_bins,
+        labels = labels,
+        include_intervals = include_intervals
+      )
+    }
+  })
+}
+
+
+#' Reinterpret the underlying bits of a same-size numeric type.
+#'
+#' This operation is only allowed between numeric types of the same size. To
+#' convert between types of different sizes, use [`<expr>$cast()`][expr__cast]
+#' instead.
+#'
+#' A Decimal can also be reinterpreted to and from Int128, its unscaled integer
+#' representation: `1.23` as `Decimal(5, 2)` becomes `123`. Reinterpreting an
+#' Int128 raises an error if the value doesn't fit the precision of the target
+#' Decimal.
+#'
+#' @inheritParams rlang::args_dots_empty
+#' @param signed Whether to reinterpret as a signed or unsigned integer of the
+#'   same width as the input. Must specify exactly one of `signed` and `dtype`.
+#' @param dtype Target data type for the reinterpretation. Must specify exactly
+#'   one of `signed` and `dtype`.
 #'
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(a = c(1, 1, 2))$cast(pl$UInt64)
 #'
-#' # Create a Series with 3 nulls, append column a then rechunk
+#' # Reinterpret column a as Int64
 #' df$with_columns(
-#'   reinterpreted = pl$col("a")$reinterpret()
+#'   reinterpreted = pl$col("a")$reinterpret(dtype = pl$Int64)
 #' )
-expr__reinterpret <- function(..., signed = TRUE) {
+#'
+#' # Reinterpret a Decimal as its unscaled Int128 representation
+#' df2 <- pl$DataFrame(a = c(1.23, -4.5))$cast(pl$Decimal(5, 2))
+#' df2$with_columns(
+#'   reinterpreted = pl$col("a")$reinterpret(dtype = pl$Int128)
+#' )
+expr__reinterpret <- function(..., signed = NULL, dtype = NULL) {
   wrap({
     check_dots_empty0(...)
-    self$`_rexpr`$reinterpret(signed)
+    check_null_exclusive(signed, dtype)
+
+    if (is.null(signed)) {
+      check_polars_dtype(dtype)
+      dtype <- dtype$`_dt`
+    } else {
+      check_bool(signed)
+    }
+
+    self$`_rexpr`$reinterpret(signed, dtype)
   })
 }
 
@@ -4562,11 +4882,16 @@ expr__rle_id <- function() {
 #' Sample from this expression
 #'
 #' @inheritParams rlang::args_dots_empty
-#' @param n Number of items to return. Cannot be used with `fraction.` Defaults
-#' to 1 if `fraction` is `NULL`.
-#' @param fraction Fraction of items to return. Cannot be used with `n`.
+#' @param n Number of items to return. Can be an Expr. Strings are parsed as
+#'  column names. Cannot be used with `fraction`. Defaults to 1 if `fraction`
+#'  is `NULL`. An expression must be a scalar, such as `pl$col("n")$first()`.
+#' @param fraction Fraction of items to return. Can be an Expr. Strings are
+#'  parsed as column names. Cannot be used with `n`. An expression must be a
+#'  scalar, such as `pl$col("frac")$first()`.
 #' @param with_replacement Allow values to be sampled more than once.
-#' @param shuffle Shuffle the order of sampled data points.
+#' @param shuffle If `TRUE`, explicitly shuffle the sampled data points. If
+#'   `FALSE`, maintain their relative order. If `NULL` (default), use a
+#'   high-performance algorithm without guaranteeing an order.
 #' @param seed Seed for the random number generator. If `NULL` (default), a
 #' random seed is generated for each sample operation.
 #'
@@ -4581,7 +4906,7 @@ expr__sample <- function(
   ...,
   fraction = NULL,
   with_replacement = FALSE,
-  shuffle = FALSE,
+  shuffle = NULL,
   seed = NULL
 ) {
   wrap({
@@ -4591,7 +4916,7 @@ expr__sample <- function(
         abort("Can't specify both `n` and `fraction`.")
       }
       self$`_rexpr`$sample_frac(
-        as_polars_expr(fraction, as_lit = TRUE)$`_rexpr`,
+        as_polars_expr(fraction)$`_rexpr`,
         with_replacement = with_replacement,
         shuffle = shuffle,
         seed = seed
@@ -4601,7 +4926,7 @@ expr__sample <- function(
         n <- 1
       }
       self$`_rexpr`$sample_n(
-        as_polars_expr(n, as_lit = TRUE)$`_rexpr`,
+        as_polars_expr(n)$`_rexpr`,
         with_replacement = with_replacement,
         shuffle = shuffle,
         seed = seed
@@ -4613,9 +4938,27 @@ expr__sample <- function(
 #' Round underlying floating point data by decimals digits
 #'
 #' @param decimals Number of decimals to round by.
-#' @param mode Rounding mode. One of the following:
-#' * `"half_to_even"` (default): round to the nearest even number;
-#' * `"half_away_from_zero"`: round to the nearest number away from zero.
+#' @param mode The rounding strategy used. A "rounded value" is a value with at
+#' most `decimals` decimal places (e.g. integers when `decimals=0`, multiples
+#' of 0.1 when `decimals = 1`, 0.01 when `decimals = 2`, and so on).
+#'
+#' Strategies that start with `half_` round all values to the *nearest* rounded
+#' value, only using the strategy to break ties when a value falls exactly
+#' between two rounded values (e.g. 0.5 when `decimals = 0`, 0.05 when
+#' `decimals = 1`). Other rounding strategies specify explicitly which rounded
+#' value is chosen and always apply (not just for tiebreaks).
+#'
+#' * `"half_to_even"` (default): Round to the nearest value; break ties by
+#' choosing the nearest **even** value. For example, 0.5 rounds to 0, 1.5 rounds
+#' to 2, 2.5 rounds to 2. Also known as "banker's rounding"; this is the default
+#' because it tends to minimise cumulative rounding bias.
+#' * `"half_away_from_zero"`: Round to the nearest value; break ties by rounding
+#' **away from zero**. For example, 0.5 rounds to 1, -0.5 rounds to -1, 2.5
+#' rounds to 3. Also known as "commercial rounding".
+#' * `"to_zero"`: Always round (truncate) **towards zero**, discarding the
+#' fractional part beyond `decimals`. For example, 0.9 rounds to 0, -0.9 rounds
+#' to 0, 1.29 rounds to 1.2 (with `decimals = 1`). Equivalent to
+#' [`$truncate()`][expr__truncate].
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -4631,9 +4974,9 @@ expr__sample <- function(
 #'   pl$all()$round(mode = "half_away_from_zero")$name$suffix("_away"),
 #'   pl$all()$round(mode = "half_to_even")$name$suffix("_to_even"),
 #' )
-expr__round <- function(decimals = 0L, mode = c("half_to_even", "half_away_from_zero")) {
+expr__round <- function(decimals = 0L, mode = c("half_to_even", "half_away_from_zero", "to_zero")) {
   wrap({
-    mode <- arg_match0(mode, values = c("half_to_even", "half_away_from_zero"))
+    mode <- arg_match0(mode, values = c("half_to_even", "half_away_from_zero", "to_zero"))
     self$`_rexpr`$round(decimals, mode)
   })
 }
@@ -4655,12 +4998,41 @@ expr__round_sig_figs <- function(digits) {
   })
 }
 
+#' Truncate numeric data toward zero to `decimals` number of decimal places
+#'
+#' @param decimals Number of decimal places to truncate to.
+#'
+#' @details
+#' Truncation discards the fractional part beyond the given number of decimals.
+#' For example, when truncating to 0 decimals, 0.25, -0.25, 0.99, and -0.99 will
+#' all round to 0. When truncating to 1 decimal 1.9999 rounds to 1.9 and -1.9999
+#' rounds to -1.9. There is no tiebreak behaviour at midpoint values as there is
+#' with [`$round()`][expr__round] so 0.5 and -0.5 will also round to 0 when
+#' `decimals = 0`.
+#'
+#' @inherit as_polars_expr return
+#' @examples
+#' df <- pl$DataFrame(n = c(-9.9999, 0.12345, 1.0251, 8.8765))
+#' df$with_columns(
+#'   t0 = pl$col("n")$truncate(0),
+#'   t1 = pl$col("n")$truncate(1),
+#'   t2 = pl$col("n")$truncate(2),
+#'   t3 = pl$col("n")$truncate(3),
+#'   t4 = pl$col("n")$truncate(4),
+#' )
+expr__truncate <- function(decimals = 0L) {
+  self$`_rexpr`$truncate(decimals) |>
+    wrap()
+}
+
 #' Shift values by the given number of indices
 #'
 #' @inheritParams rlang::args_dots_empty
-#' @param n Number of indices to shift forward. If a negative value is
-#' passed, values are shifted in the opposite direction instead.
-#' @param fill_value Fill the resulting null values with this value.
+#' @param n Number of indices to shift forward. Can be an Expr. Strings are
+#'  parsed as column names. If a negative value is passed, values are shifted
+#'  in the opposite direction instead.
+#' @param fill_value Fill the resulting null values with this value. Strings
+#'  are parsed as literals.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -4678,27 +5050,11 @@ expr__shift <- function(n = 1, ..., fill_value = NULL) {
     check_dots_empty0(...)
     self$`_rexpr`$shift(
       as_polars_expr(n)$`_rexpr`,
-      as_polars_expr(fill_value)$`_rexpr`
+      as_polars_expr(fill_value, as_lit = TRUE)$`_rexpr`
     )
   })
 }
 
-#' Shrink numeric columns to the minimal required datatype
-#'
-#' `r lifecycle::badge("deprecated")`
-#' Deprecated as of polars 1.3.0 and turned into a no-op.
-#' Use [`<series>$shrink_dtype`][series__shrink_dtype] instead.
-#'
-#' @inherit as_polars_expr return
-expr__shrink_dtype <- function() {
-  deprecate_warn(
-    c(
-      `!` = sprintf("%s is deprecated and is a no-op.", format_code("<expr>$shrink_dtype()")),
-      `i` = sprintf("Use %s instead.", format_code("<series>$shrink_dtype()"))
-    )
-  )
-  self
-}
 
 #' Shuffle the contents of this expression
 #'
@@ -4731,15 +5087,16 @@ expr__shuffle <- function(seed = NULL) {
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @param descending Whether the Series order is descending.
+#' @param nulls_last Whether the nulls are at the end.
 #'
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(a = 1:3)
 #' df$select(pl$col("a")$set_sorted()$max())
-expr__set_sorted <- function(..., descending = FALSE) {
+expr__set_sorted <- function(..., descending = FALSE, nulls_last = FALSE) {
   wrap({
     check_dots_empty0(...)
-    self$`_rexpr`$set_sorted_flag(descending)
+    self$`_rexpr`$set_sorted_flag(descending, nulls_last)
   })
 }
 
@@ -4932,32 +5289,6 @@ expr__bitwise_xor <- function() {
 #' )
 expr__index_of <- function(element) {
   wrap({
-    # TODO: @2.0 remove this workaround
-    # We use `NA` in examples before, but in 1.7.0,
-    # polars stricts dtype of `null` here.
-    # So users should use typed NA (like `NA_real_`) or
-    # Null dtype `null` converted from R `NULL` or
-    # `vctrs::unspecified(1)`.
-    if (identical(element, NA)) {
-      deprecate_warn(
-        c(
-          `!` = sprintf(
-            "As of %s 1.7.0, %s checks dtype strictly.",
-            format_pkg("polars"),
-            format_code("<expr>$index_of()")
-          ),
-          i = sprintf(
-            "Please use %s or %s instead of %s.",
-            format_code("NULL"),
-            format_code("vctrs::unspecified(1)"),
-            format_code("NA")
-          )
-        )
-      )
-
-      element <- NULL
-    }
-
     self$`_rexpr`$index_of(as_polars_expr(element, as_lit = TRUE)$`_rexpr`)
   })
 }

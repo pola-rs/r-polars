@@ -5,22 +5,24 @@
     Output
       <polars::QueryOptFlags> class
       @ parent     : <S7_object>
-      @ constructor: function(..., predicate_pushdown, projection_pushdown, simplify_expression, slice_pushdown, comm_subplan_elim, comm_subexpr_elim, cluster_with_columns, check_order_observe, fast_projection) {...}
+      @ constructor: function(..., predicate_pushdown, projection_pushdown, simplify_expression, slice_pushdown, comm_subplan_elim, comm_subexpr_elim, cluster_with_columns, check_order_observe, fast_projection, join_order, row_estimate) {...}
       @ validator  : <NULL>
       @ properties :
-       $ type_coercion       : <logical>
-       $ type_check          : <logical>
-       $ predicate_pushdown  : <logical>
-       $ projection_pushdown : <logical>
-       $ simplify_expression : <logical>
-       $ slice_pushdown      : <logical>
-       $ comm_subplan_elim   : <logical>
-       $ comm_subexpr_elim   : <logical>
-       $ cluster_with_columns: <logical>
-       $ check_order_observe : <logical>
-       $ fast_projection     : <logical>
-       $ eager               : <logical>
-       $ streaming           : <logical>
+       $ type_coercion: <logical> = logical(0)
+       $ type_check: <logical> = logical(0)
+       $ predicate_pushdown: <logical> = logical(0)
+       $ projection_pushdown: <logical> = logical(0)
+       $ simplify_expression: <logical> = logical(0)
+       $ slice_pushdown: <logical> = logical(0)
+       $ comm_subplan_elim: <logical> = logical(0)
+       $ comm_subexpr_elim: <logical> = logical(0)
+       $ cluster_with_columns: <logical> = logical(0)
+       $ check_order_observe: <logical> = logical(0)
+       $ fast_projection: <logical> = logical(0)
+       $ join_order: <logical> = logical(0)
+       $ row_estimate: <logical> = logical(0)
+       $ eager: <logical> = logical(0)
+       $ streaming: <logical> = logical(0)
 
 ---
 
@@ -39,6 +41,8 @@
        @ cluster_with_columns: logi FALSE
        @ check_order_observe : logi FALSE
        @ fast_projection     : logi FALSE
+       @ join_order          : logi FALSE
+       @ row_estimate        : logi FALSE
        @ eager               : logi TRUE
        @ streaming           : logi FALSE
 
@@ -70,6 +74,8 @@
        @ cluster_with_columns: logi TRUE
        @ check_order_observe : logi TRUE
        @ fast_projection     : logi TRUE
+       @ join_order          : logi TRUE
+       @ row_estimate        : logi TRUE
        @ eager               : logi FALSE
        @ streaming           : logi FALSE
 
@@ -90,6 +96,8 @@
        @ cluster_with_columns: logi FALSE
        @ check_order_observe : logi FALSE
        @ fast_projection     : logi FALSE
+       @ join_order          : logi FALSE
+       @ row_estimate        : logi FALSE
        @ eager               : logi TRUE
        @ streaming           : logi FALSE
 
@@ -97,24 +105,24 @@
 
     Code
       opt_flags@type_coercion <- 1L
-    Condition <simpleError>
-      Error:
+    Condition <error>
+      Error in `<polars::QueryOptFlags>@type_coercion`:
       ! <polars::QueryOptFlags>@type_coercion must be <logical>, not <integer>
 
 ---
 
     Code
       opt_flags@type_coercion <- NA
-    Condition <simpleError>
-      Error:
+    Condition <error>
+      Error in `<polars::QueryOptFlags>@type_coercion`:
       ! <polars::QueryOptFlags>@type_coercion must be a single `TRUE` or `FALSE`, not `NA`.
 
 ---
 
     Code
       opt_flags@type_coercion <- c(TRUE, TRUE)
-    Condition <simpleError>
-      Error:
+    Condition <error>
+      Error in `<polars::QueryOptFlags>@type_coercion`:
       ! <polars::QueryOptFlags>@type_coercion must be a single `TRUE`, `FALSE` or `NA`, not a logical vector.
 
 ---
@@ -131,8 +139,8 @@
     Condition <rlang_error>
       Error in `opt_flags$type`:
       ! Evaluation failed.
-      Caused by error:
-      ! Can't find property <polars::QueryOptFlags>@type
+      Caused by error in `<polars::QueryOptFlags>@type`:
+      ! Property not found.
 
 ---
 
@@ -151,6 +159,8 @@
        @ cluster_with_columns: logi FALSE
        @ check_order_observe : logi FALSE
        @ fast_projection     : logi FALSE
+       @ join_order          : logi FALSE
+       @ row_estimate        : logi FALSE
        @ eager               : logi FALSE
        @ streaming           : logi FALSE
 
@@ -171,6 +181,8 @@
        @ cluster_with_columns: logi FALSE
        @ check_order_observe : logi FALSE
        @ fast_projection     : logi FALSE
+       @ join_order          : logi FALSE
+       @ row_estimate        : logi FALSE
        @ eager               : logi TRUE
        @ streaming           : logi FALSE
 
@@ -178,8 +190,8 @@
 
     Code
       validate(opt_flags)
-    Condition <simpleError>
-      Error:
+    Condition <S7_error_validation_failed>
+      Error in `validate()`:
       ! <polars::QueryOptFlags> object properties are invalid:
       - @eager must be <logical>, not <integer>
 

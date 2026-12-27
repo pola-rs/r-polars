@@ -5,7 +5,10 @@
 #' Otherwise, this function is syntactic sugar for `col(names)$all()`.
 #'
 #' @inheritParams expr__all
-#' @param ... Name(s) of the columns to use in the aggregation.
+#' @inheritParams rlang::args_dots_empty
+#' @param names The name(s) or [data type][DataType] of the column(s) to use in
+#'   the aggregation. A character vector or a Polars data type/list of data
+#'   types can be supplied.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -19,11 +22,14 @@
 #'
 #' # Evaluate bitwise AND for a column.
 #' df$select(pl$all("a"))
-pl__all <- function(..., ignore_nulls = TRUE) {
-  if (missing(...)) {
+pl__all <- function(names, ..., ignore_nulls = TRUE) {
+  check_dots_empty0(...)
+  if (missing(names)) {
     pl$col("*")
   } else {
-    pl$col(...)$all(ignore_nulls = ignore_nulls)
+    pl$col(names)$all(
+      ignore_nulls = ignore_nulls
+    )
   }
 }
 
@@ -31,7 +37,11 @@ pl__all <- function(..., ignore_nulls = TRUE) {
 #'
 #' This function is syntactic sugar for `col(names)$any()`.
 #'
-#' @inheritParams pl__all
+#' @param names The name(s) or [data type][DataType] of the column(s) to use in
+#'   the aggregation. A character vector or a Polars data type/list of data
+#'   types can be supplied.
+#' @inheritParams rlang::args_dots_empty
+#' @inheritParams expr__any
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -41,15 +51,21 @@ pl__all <- function(..., ignore_nulls = TRUE) {
 #' )
 #'
 #' df$select(pl$any("a"))
-pl__any <- function(..., ignore_nulls = TRUE) {
-  pl$col(...)$any(ignore_nulls = ignore_nulls)
+pl__any <- function(names, ..., ignore_nulls = TRUE) {
+  check_dots_empty0(...)
+  pl$col(names)$any(
+    ignore_nulls = ignore_nulls
+  )
 }
 
 #' Get the maximum value
 #'
 #' This function is syntactic sugar for `col(names)$max()`.
 #'
-#' @inheritParams pl__all
+#' @param names The name(s) or [data type][DataType] of the column(s) to use in
+#'   the aggregation. A character vector or a Polars data type/list of data
+#'   types can be supplied.
+#' @inheritParams rlang::args_dots_empty
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(
@@ -62,16 +78,20 @@ pl__any <- function(..., ignore_nulls = TRUE) {
 #' df$select(pl$max("a"))
 #'
 #' # Get the maximum value of multiple columns
-#' df$select(pl$max("a", "b"))
-pl__max <- function(...) {
-  pl$col(...)$max()
+#' df$select(pl$max(c("a", "b")))
+pl__max <- function(names, ...) {
+  check_dots_empty0(...)
+  pl$col(names)$max()
 }
 
 #' Get the minimum value
 #'
 #' This function is syntactic sugar for `col(names)$min()`.
 #'
-#' @inheritParams pl__all
+#' @param names The name(s) or [data type][DataType] of the column(s) to use in
+#'   the aggregation. A character vector or a Polars data type/list of data
+#'   types can be supplied.
+#' @inheritParams rlang::args_dots_empty
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(
@@ -84,16 +104,20 @@ pl__max <- function(...) {
 #' df$select(pl$min("a"))
 #'
 #' # Get the minimum value of multiple columns
-#' df$select(pl$min("a", "b"))
-pl__min <- function(...) {
-  pl$col(...)$min()
+#' df$select(pl$min(c("a", "b")))
+pl__min <- function(names, ...) {
+  check_dots_empty0(...)
+  pl$col(names)$min()
 }
 
 #' Sum all values
 #'
 #' This function is syntactic sugar for `col(names)$sum()`.
 #'
-#' @inheritParams pl__all
+#' @param names The name(s) or [data type][DataType] of the column(s) to use in
+#'   the aggregation. A character vector or a Polars data type/list of data
+#'   types can be supplied.
+#' @inheritParams rlang::args_dots_empty
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(
@@ -106,16 +130,20 @@ pl__min <- function(...) {
 #' df$select(pl$sum("a"))
 #'
 #' # Get the sum of multiple columns
-#' df$select(pl$sum("a", "b"))
-pl__sum <- function(...) {
-  pl$col(...)$sum()
+#' df$select(pl$sum(c("a", "b")))
+pl__sum <- function(names, ...) {
+  check_dots_empty0(...)
+  pl$col(names)$sum()
 }
 
 #' Cumulatively sum all values
 #'
 #' This function is syntactic sugar for `col(names)$cum_sum()`.
 #'
-#' @inheritParams pl__all
+#' @param names The name(s) or [data type][DataType] of the column(s) to use in
+#'   the aggregation. A character vector or a Polars data type/list of data
+#'   types can be supplied.
+#' @inheritParams rlang::args_dots_empty
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(
@@ -128,7 +156,8 @@ pl__sum <- function(...) {
 #' df$select(pl$cum_sum("a"))
 #'
 #' # Get the cum_sum of multiple columns
-#' df$select(pl$cum_sum("a", "b"))
-pl__cum_sum <- function(...) {
-  pl$col(...)$cum_sum()
+#' df$select(pl$cum_sum(c("a", "b")))
+pl__cum_sum <- function(names, ...) {
+  check_dots_empty0(...)
+  pl$col(names)$cum_sum()
 }

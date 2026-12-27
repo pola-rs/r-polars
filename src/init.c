@@ -59,6 +59,11 @@ SEXP savvy_arg_where__impl(SEXP c_arg__condition) {
     return handle_result(res);
 }
 
+SEXP savvy_as_list__impl(SEXP c_arg__s) {
+    SEXP res = savvy_as_list__ffi(c_arg__s);
+    return handle_result(res);
+}
+
 SEXP savvy_as_struct__impl(SEXP c_arg__exprs) {
     SEXP res = savvy_as_struct__ffi(c_arg__exprs);
     return handle_result(res);
@@ -164,6 +169,11 @@ SEXP savvy_datetime_ranges__impl(SEXP c_arg__start, SEXP c_arg__end, SEXP c_arg_
     return handle_result(res);
 }
 
+SEXP savvy_drain_warnings__impl(void) {
+    SEXP res = savvy_drain_warnings__ffi();
+    return handle_result(res);
+}
+
 SEXP savvy_duration__impl(SEXP c_arg__time_unit, SEXP c_arg__weeks, SEXP c_arg__days, SEXP c_arg__hours, SEXP c_arg__minutes, SEXP c_arg__seconds, SEXP c_arg__milliseconds, SEXP c_arg__microseconds, SEXP c_arg__nanoseconds) {
     SEXP res = savvy_duration__ffi(c_arg__time_unit, c_arg__weeks, c_arg__days, c_arg__hours, c_arg__minutes, c_arg__seconds, c_arg__milliseconds, c_arg__microseconds, c_arg__nanoseconds);
     return handle_result(res);
@@ -241,6 +251,11 @@ SEXP savvy_mean_horizontal__impl(SEXP c_arg__exprs, SEXP c_arg__ignore_nulls) {
 
 SEXP savvy_min_horizontal__impl(SEXP c_arg__exprs) {
     SEXP res = savvy_min_horizontal__ffi(c_arg__exprs);
+    return handle_result(res);
+}
+
+SEXP savvy_on_startup__impl(DllInfo* c_arg___dll_info) {
+    SEXP res = savvy_on_startup__ffi(c_arg___dll_info);
     return handle_result(res);
 }
 
@@ -404,8 +419,8 @@ SEXP savvy_PlRDataFrame_get_columns__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRDataFrame_hash_rows__impl(SEXP self__, SEXP c_arg__seed, SEXP c_arg__seed_1, SEXP c_arg__seed_2, SEXP c_arg__seed_3) {
-    SEXP res = savvy_PlRDataFrame_hash_rows__ffi(self__, c_arg__seed, c_arg__seed_1, c_arg__seed_2, c_arg__seed_3);
+SEXP savvy_PlRDataFrame_hash_rows__impl(SEXP self__, SEXP c_arg__seed) {
+    SEXP res = savvy_PlRDataFrame_hash_rows__ffi(self__, c_arg__seed);
     return handle_result(res);
 }
 
@@ -624,6 +639,11 @@ SEXP savvy_PlRDataType_new_list__impl(SEXP c_arg__inner) {
     return handle_result(res);
 }
 
+SEXP savvy_PlRDataType_new_map__impl(SEXP c_arg__key, SEXP c_arg__value) {
+    SEXP res = savvy_PlRDataType_new_map__ffi(c_arg__key, c_arg__value);
+    return handle_result(res);
+}
+
 SEXP savvy_PlRDataType_new_struct__impl(SEXP c_arg__fields) {
     SEXP res = savvy_PlRDataType_new_struct__ffi(c_arg__fields);
     return handle_result(res);
@@ -739,11 +759,6 @@ SEXP savvy_PlRExpr_add__impl(SEXP self__, SEXP c_arg__rhs) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_agg_groups__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_agg_groups__ffi(self__);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRExpr_alias__impl(SEXP self__, SEXP c_arg__name) {
     SEXP res = savvy_PlRExpr_alias__ffi(self__, c_arg__name);
     return handle_result(res);
@@ -834,16 +849,6 @@ SEXP savvy_PlRExpr_arr_agg__impl(SEXP self__, SEXP c_arg__expr) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_arr_all__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_arr_all__ffi(self__);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRExpr_arr_any__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_arr_any__ffi(self__);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRExpr_arr_arg_max__impl(SEXP self__) {
     SEXP res = savvy_PlRExpr_arr_arg_max__ffi(self__);
     return handle_result(res);
@@ -861,6 +866,11 @@ SEXP savvy_PlRExpr_arr_contains__impl(SEXP self__, SEXP c_arg__other, SEXP c_arg
 
 SEXP savvy_PlRExpr_arr_count_matches__impl(SEXP self__, SEXP c_arg__expr) {
     SEXP res = savvy_PlRExpr_arr_count_matches__ffi(self__, c_arg__expr);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_arr_dot__impl(SEXP self__, SEXP c_arg__other) {
+    SEXP res = savvy_PlRExpr_arr_dot__ffi(self__, c_arg__other);
     return handle_result(res);
 }
 
@@ -899,16 +909,6 @@ SEXP savvy_PlRExpr_arr_min__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_arr_n_unique__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_arr_n_unique__ffi(self__);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRExpr_arr_reverse__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_arr_reverse__ffi(self__);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRExpr_arr_shift__impl(SEXP self__, SEXP c_arg__n) {
     SEXP res = savvy_PlRExpr_arr_shift__ffi(self__, c_arg__n);
     return handle_result(res);
@@ -934,13 +934,8 @@ SEXP savvy_PlRExpr_arr_to_list__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_arr_to_struct__impl(SEXP self__, SEXP c_arg__name_gen) {
-    SEXP res = savvy_PlRExpr_arr_to_struct__ffi(self__, c_arg__name_gen);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRExpr_arr_unique__impl(SEXP self__, SEXP c_arg__maintain_order) {
-    SEXP res = savvy_PlRExpr_arr_unique__ffi(self__, c_arg__maintain_order);
+SEXP savvy_PlRExpr_arr_to_struct__impl(SEXP self__, SEXP c_arg__fields) {
+    SEXP res = savvy_PlRExpr_arr_to_struct__ffi(self__, c_arg__fields);
     return handle_result(res);
 }
 
@@ -974,6 +969,21 @@ SEXP savvy_PlRExpr_bin_ends_with__impl(SEXP self__, SEXP c_arg__suffix) {
     return handle_result(res);
 }
 
+SEXP savvy_PlRExpr_bin_find__impl(SEXP self__, SEXP c_arg__literal) {
+    SEXP res = savvy_PlRExpr_bin_find__ffi(self__, c_arg__literal);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_find_many__impl(SEXP self__, SEXP c_arg__patterns, SEXP c_arg__ascii_case_insensitive, SEXP c_arg__overlapping, SEXP c_arg__leftmost) {
+    SEXP res = savvy_PlRExpr_bin_find_many__ffi(self__, c_arg__patterns, c_arg__ascii_case_insensitive, c_arg__overlapping, c_arg__leftmost);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_get__impl(SEXP self__, SEXP c_arg__index, SEXP c_arg__null_on_oob) {
+    SEXP res = savvy_PlRExpr_bin_get__ffi(self__, c_arg__index, c_arg__null_on_oob);
+    return handle_result(res);
+}
+
 SEXP savvy_PlRExpr_bin_hex_decode__impl(SEXP self__, SEXP c_arg__strict) {
     SEXP res = savvy_PlRExpr_bin_hex_decode__ffi(self__, c_arg__strict);
     return handle_result(res);
@@ -981,6 +991,36 @@ SEXP savvy_PlRExpr_bin_hex_decode__impl(SEXP self__, SEXP c_arg__strict) {
 
 SEXP savvy_PlRExpr_bin_hex_encode__impl(SEXP self__) {
     SEXP res = savvy_PlRExpr_bin_hex_encode__ffi(self__);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_intervals__impl(SEXP self__, SEXP c_arg__breaks, SEXP c_arg__include_intervals, SEXP c_arg__right_closed, SEXP c_arg__labels) {
+    SEXP res = savvy_PlRExpr_bin_intervals__ffi(self__, c_arg__breaks, c_arg__include_intervals, c_arg__right_closed, c_arg__labels);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_intervals_uniform__impl(SEXP self__, SEXP c_arg__n_bins, SEXP c_arg__include_intervals, SEXP c_arg__right_closed, SEXP c_arg__labels) {
+    SEXP res = savvy_PlRExpr_bin_intervals_uniform__ffi(self__, c_arg__n_bins, c_arg__include_intervals, c_arg__right_closed, c_arg__labels);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_quantiles__impl(SEXP self__, SEXP c_arg__quantiles, SEXP c_arg__include_intervals, SEXP c_arg__right_closed, SEXP c_arg__labels) {
+    SEXP res = savvy_PlRExpr_bin_quantiles__ffi(self__, c_arg__quantiles, c_arg__include_intervals, c_arg__right_closed, c_arg__labels);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_quantiles_uniform__impl(SEXP self__, SEXP c_arg__n_bins, SEXP c_arg__include_intervals, SEXP c_arg__right_closed, SEXP c_arg__labels) {
+    SEXP res = savvy_PlRExpr_bin_quantiles_uniform__ffi(self__, c_arg__n_bins, c_arg__include_intervals, c_arg__right_closed, c_arg__labels);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_ranks__impl(SEXP self__, SEXP c_arg__ranks, SEXP c_arg__include_intervals, SEXP c_arg__labels) {
+    SEXP res = savvy_PlRExpr_bin_ranks__ffi(self__, c_arg__ranks, c_arg__include_intervals, c_arg__labels);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_bin_ranks_uniform__impl(SEXP self__, SEXP c_arg__n_bins, SEXP c_arg__include_intervals, SEXP c_arg__labels) {
+    SEXP res = savvy_PlRExpr_bin_ranks_uniform__ffi(self__, c_arg__n_bins, c_arg__include_intervals, c_arg__labels);
     return handle_result(res);
 }
 
@@ -1059,8 +1099,13 @@ SEXP savvy_PlRExpr_cast__impl(SEXP self__, SEXP c_arg__dtype, SEXP c_arg__strict
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_cat_get_categories__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_cat_get_categories__ffi(self__);
+SEXP savvy_PlRExpr_cat_physical__impl(SEXP self__) {
+    SEXP res = savvy_PlRExpr_cat_physical__ffi(self__);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_cat_to__impl(SEXP self__, SEXP c_arg__dtype, SEXP c_arg__strict) {
+    SEXP res = savvy_PlRExpr_cat_to__ffi(self__, c_arg__dtype, c_arg__strict);
     return handle_result(res);
 }
 
@@ -1389,11 +1434,6 @@ SEXP savvy_PlRExpr_dt_weekday__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_dt_with_time_unit__impl(SEXP self__, SEXP c_arg__time_unit) {
-    SEXP res = savvy_PlRExpr_dt_with_time_unit__ffi(self__, c_arg__time_unit);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRExpr_dt_year__impl(SEXP self__) {
     SEXP res = savvy_PlRExpr_dt_year__ffi(self__);
     return handle_result(res);
@@ -1426,6 +1466,11 @@ SEXP savvy_PlRExpr_ewm_mean_by__impl(SEXP self__, SEXP c_arg__times, SEXP c_arg_
 
 SEXP savvy_PlRExpr_ewm_std__impl(SEXP self__, SEXP c_arg__alpha, SEXP c_arg__adjust, SEXP c_arg__bias, SEXP c_arg__min_samples, SEXP c_arg__ignore_nulls) {
     SEXP res = savvy_PlRExpr_ewm_std__ffi(self__, c_arg__alpha, c_arg__adjust, c_arg__bias, c_arg__min_samples, c_arg__ignore_nulls);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_ewm_sum__impl(SEXP self__, SEXP c_arg__alpha, SEXP c_arg__min_samples, SEXP c_arg__ignore_nulls) {
+    SEXP res = savvy_PlRExpr_ewm_sum__ffi(self__, c_arg__alpha, c_arg__min_samples, c_arg__ignore_nulls);
     return handle_result(res);
 }
 
@@ -1484,8 +1529,8 @@ SEXP savvy_PlRExpr_floor_div__impl(SEXP self__, SEXP c_arg__rhs) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_gather__impl(SEXP self__, SEXP c_arg__idx) {
-    SEXP res = savvy_PlRExpr_gather__ffi(self__, c_arg__idx);
+SEXP savvy_PlRExpr_gather__impl(SEXP self__, SEXP c_arg__idx, SEXP c_arg__null_on_oob) {
+    SEXP res = savvy_PlRExpr_gather__ffi(self__, c_arg__idx, c_arg__null_on_oob);
     return handle_result(res);
 }
 
@@ -1509,8 +1554,8 @@ SEXP savvy_PlRExpr_gt_eq__impl(SEXP self__, SEXP c_arg__other) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_hash__impl(SEXP self__, SEXP c_arg__seed, SEXP c_arg__seed_1, SEXP c_arg__seed_2, SEXP c_arg__seed_3) {
-    SEXP res = savvy_PlRExpr_hash__ffi(self__, c_arg__seed, c_arg__seed_1, c_arg__seed_2, c_arg__seed_3);
+SEXP savvy_PlRExpr_hash__impl(SEXP self__, SEXP c_arg__seed) {
+    SEXP res = savvy_PlRExpr_hash__ffi(self__, c_arg__seed);
     return handle_result(res);
 }
 
@@ -1519,8 +1564,8 @@ SEXP savvy_PlRExpr_hist__impl(SEXP self__, SEXP c_arg__include_category, SEXP c_
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_implode__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_implode__ffi(self__);
+SEXP savvy_PlRExpr_implode__impl(SEXP self__, SEXP c_arg__maintain_order) {
+    SEXP res = savvy_PlRExpr_implode__ffi(self__, c_arg__maintain_order);
     return handle_result(res);
 }
 
@@ -1634,16 +1679,6 @@ SEXP savvy_PlRExpr_list_agg__impl(SEXP self__, SEXP c_arg__expr) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_list_all__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_list_all__ffi(self__);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRExpr_list_any__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_list_any__ffi(self__);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRExpr_list_arg_max__impl(SEXP self__) {
     SEXP res = savvy_PlRExpr_list_arg_max__ffi(self__);
     return handle_result(res);
@@ -1724,16 +1759,6 @@ SEXP savvy_PlRExpr_list_min__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_list_n_unique__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_list_n_unique__ffi(self__);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRExpr_list_reverse__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_list_reverse__ffi(self__);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRExpr_list_sample_frac__impl(SEXP self__, SEXP c_arg__frac, SEXP c_arg__with_replacement, SEXP c_arg__shuffle, SEXP c_arg__seed) {
     SEXP res = savvy_PlRExpr_list_sample_frac__ffi(self__, c_arg__frac, c_arg__with_replacement, c_arg__shuffle, c_arg__seed);
     return handle_result(res);
@@ -1784,11 +1809,6 @@ SEXP savvy_PlRExpr_list_to_struct__impl(SEXP self__, SEXP c_arg__names) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_list_unique__impl(SEXP self__, SEXP c_arg__maintain_order) {
-    SEXP res = savvy_PlRExpr_list_unique__ffi(self__, c_arg__maintain_order);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRExpr_list_var__impl(SEXP self__, SEXP c_arg__ddof) {
     SEXP res = savvy_PlRExpr_list_var__ffi(self__, c_arg__ddof);
     return handle_result(res);
@@ -1819,8 +1839,8 @@ SEXP savvy_PlRExpr_lt_eq__impl(SEXP self__, SEXP c_arg__other) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_map_batches__impl(SEXP self__, SEXP c_arg__lambda, SEXP c_arg__output_type) {
-    SEXP res = savvy_PlRExpr_map_batches__ffi(self__, c_arg__lambda, c_arg__output_type);
+SEXP savvy_PlRExpr_map_batches__impl(SEXP self__, SEXP c_arg__lambda, SEXP c_arg__is_elementwise, SEXP c_arg__returns_scalar, SEXP c_arg__output_type) {
+    SEXP res = savvy_PlRExpr_map_batches__ffi(self__, c_arg__lambda, c_arg__is_elementwise, c_arg__returns_scalar, c_arg__output_type);
     return handle_result(res);
 }
 
@@ -2059,13 +2079,8 @@ SEXP savvy_PlRExpr_rank__impl(SEXP self__, SEXP c_arg__method, SEXP c_arg__desce
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_rechunk__impl(SEXP self__) {
-    SEXP res = savvy_PlRExpr_rechunk__ffi(self__);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRExpr_reinterpret__impl(SEXP self__, SEXP c_arg__signed) {
-    SEXP res = savvy_PlRExpr_reinterpret__ffi(self__, c_arg__signed);
+SEXP savvy_PlRExpr_reinterpret__impl(SEXP self__, SEXP c_arg__signed, SEXP c_arg__dtype) {
+    SEXP res = savvy_PlRExpr_reinterpret__ffi(self__, c_arg__signed, c_arg__dtype);
     return handle_result(res);
 }
 
@@ -2249,8 +2264,8 @@ SEXP savvy_PlRExpr_serialize_json__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_set_sorted_flag__impl(SEXP self__, SEXP c_arg__descending) {
-    SEXP res = savvy_PlRExpr_set_sorted_flag__ffi(self__, c_arg__descending);
+SEXP savvy_PlRExpr_set_sorted_flag__impl(SEXP self__, SEXP c_arg__descending, SEXP c_arg__nulls_last) {
+    SEXP res = savvy_PlRExpr_set_sorted_flag__ffi(self__, c_arg__descending, c_arg__nulls_last);
     return handle_result(res);
 }
 
@@ -2454,13 +2469,33 @@ SEXP savvy_PlRExpr_str_slice__impl(SEXP self__, SEXP c_arg__offset, SEXP c_arg__
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_str_split__impl(SEXP self__, SEXP c_arg__by, SEXP c_arg__inclusive) {
-    SEXP res = savvy_PlRExpr_str_split__ffi(self__, c_arg__by, c_arg__inclusive);
+SEXP savvy_PlRExpr_str_split__impl(SEXP self__, SEXP c_arg__by) {
+    SEXP res = savvy_PlRExpr_str_split__ffi(self__, c_arg__by);
     return handle_result(res);
 }
 
-SEXP savvy_PlRExpr_str_split_exact__impl(SEXP self__, SEXP c_arg__by, SEXP c_arg__n, SEXP c_arg__inclusive) {
-    SEXP res = savvy_PlRExpr_str_split_exact__ffi(self__, c_arg__by, c_arg__n, c_arg__inclusive);
+SEXP savvy_PlRExpr_str_split_exact__impl(SEXP self__, SEXP c_arg__by, SEXP c_arg__n) {
+    SEXP res = savvy_PlRExpr_str_split_exact__ffi(self__, c_arg__by, c_arg__n);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_str_split_exact_inclusive__impl(SEXP self__, SEXP c_arg__by, SEXP c_arg__n) {
+    SEXP res = savvy_PlRExpr_str_split_exact_inclusive__ffi(self__, c_arg__by, c_arg__n);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_str_split_inclusive__impl(SEXP self__, SEXP c_arg__by) {
+    SEXP res = savvy_PlRExpr_str_split_inclusive__ffi(self__, c_arg__by);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_str_split_regex__impl(SEXP self__, SEXP c_arg__by, SEXP c_arg__strict) {
+    SEXP res = savvy_PlRExpr_str_split_regex__ffi(self__, c_arg__by, c_arg__strict);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_str_split_regex_inclusive__impl(SEXP self__, SEXP c_arg__by, SEXP c_arg__strict) {
+    SEXP res = savvy_PlRExpr_str_split_regex_inclusive__ffi(self__, c_arg__by, c_arg__strict);
     return handle_result(res);
 }
 
@@ -2549,6 +2584,11 @@ SEXP savvy_PlRExpr_str_zfill__impl(SEXP self__, SEXP c_arg__length) {
     return handle_result(res);
 }
 
+SEXP savvy_PlRExpr_struct_drop__impl(SEXP self__, SEXP c_arg__names, SEXP c_arg__strict) {
+    SEXP res = savvy_PlRExpr_struct_drop__ffi(self__, c_arg__names, c_arg__strict);
+    return handle_result(res);
+}
+
 SEXP savvy_PlRExpr_struct_field_by_index__impl(SEXP self__, SEXP c_arg__index) {
     SEXP res = savvy_PlRExpr_struct_field_by_index__ffi(self__, c_arg__index);
     return handle_result(res);
@@ -2606,6 +2646,16 @@ SEXP savvy_PlRExpr_top_k__impl(SEXP self__, SEXP c_arg__k) {
 
 SEXP savvy_PlRExpr_top_k_by__impl(SEXP self__, SEXP c_arg__by, SEXP c_arg__k, SEXP c_arg__reverse) {
     SEXP res = savvy_PlRExpr_top_k_by__ffi(self__, c_arg__by, c_arg__k, c_arg__reverse);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_trunc_div__impl(SEXP self__, SEXP c_arg__rhs) {
+    SEXP res = savvy_PlRExpr_trunc_div__ffi(self__, c_arg__rhs);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRExpr_truncate__impl(SEXP self__, SEXP c_arg__decimals) {
+    SEXP res = savvy_PlRExpr_truncate__ffi(self__, c_arg__decimals);
     return handle_result(res);
 }
 
@@ -2759,8 +2809,8 @@ SEXP savvy_PlRLazyFrame_join_asof__impl(SEXP self__, SEXP c_arg__other, SEXP c_a
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_join_where__impl(SEXP self__, SEXP c_arg__other, SEXP c_arg__predicates, SEXP c_arg__suffix) {
-    SEXP res = savvy_PlRLazyFrame_join_where__ffi(self__, c_arg__other, c_arg__predicates, c_arg__suffix);
+SEXP savvy_PlRLazyFrame_join_where__impl(SEXP self__, SEXP c_arg__other, SEXP c_arg__predicates, SEXP c_arg__how, SEXP c_arg__suffix) {
+    SEXP res = savvy_PlRLazyFrame_join_where__ffi(self__, c_arg__other, c_arg__predicates, c_arg__how, c_arg__suffix);
     return handle_result(res);
 }
 
@@ -2779,8 +2829,8 @@ SEXP savvy_PlRLazyFrame_median__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_merge_sorted__impl(SEXP self__, SEXP c_arg__other, SEXP c_arg__key) {
-    SEXP res = savvy_PlRLazyFrame_merge_sorted__ffi(self__, c_arg__other, c_arg__key);
+SEXP savvy_PlRLazyFrame_merge_sorted__impl(SEXP self__, SEXP c_arg__other, SEXP c_arg__key, SEXP c_arg__maintain_order) {
+    SEXP res = savvy_PlRLazyFrame_merge_sorted__ffi(self__, c_arg__other, c_arg__key, c_arg__maintain_order);
     return handle_result(res);
 }
 
@@ -2789,23 +2839,28 @@ SEXP savvy_PlRLazyFrame_min__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_new_from_csv__impl(SEXP c_arg__source, SEXP c_arg__separator, SEXP c_arg__has_header, SEXP c_arg__ignore_errors, SEXP c_arg__skip_rows, SEXP c_arg__cache, SEXP c_arg__missing_utf8_is_empty_string, SEXP c_arg__low_memory, SEXP c_arg__rechunk, SEXP c_arg__skip_rows_after_header, SEXP c_arg__encoding, SEXP c_arg__try_parse_dates, SEXP c_arg__eol_char, SEXP c_arg__raise_if_empty, SEXP c_arg__truncate_ragged_lines, SEXP c_arg__decimal_comma, SEXP c_arg__glob, SEXP c_arg__retries, SEXP c_arg__row_index_offset, SEXP c_arg__comment_prefix, SEXP c_arg__quote_char, SEXP c_arg__null_values, SEXP c_arg__infer_schema_length, SEXP c_arg__row_index_name, SEXP c_arg__n_rows, SEXP c_arg__overwrite_dtype, SEXP c_arg__schema, SEXP c_arg__storage_options, SEXP c_arg__file_cache_ttl, SEXP c_arg__include_file_paths) {
-    SEXP res = savvy_PlRLazyFrame_new_from_csv__ffi(c_arg__source, c_arg__separator, c_arg__has_header, c_arg__ignore_errors, c_arg__skip_rows, c_arg__cache, c_arg__missing_utf8_is_empty_string, c_arg__low_memory, c_arg__rechunk, c_arg__skip_rows_after_header, c_arg__encoding, c_arg__try_parse_dates, c_arg__eol_char, c_arg__raise_if_empty, c_arg__truncate_ragged_lines, c_arg__decimal_comma, c_arg__glob, c_arg__retries, c_arg__row_index_offset, c_arg__comment_prefix, c_arg__quote_char, c_arg__null_values, c_arg__infer_schema_length, c_arg__row_index_name, c_arg__n_rows, c_arg__overwrite_dtype, c_arg__schema, c_arg__storage_options, c_arg__file_cache_ttl, c_arg__include_file_paths);
+SEXP savvy_PlRLazyFrame_new_from_csv__impl(SEXP c_arg__source, SEXP c_arg__separator, SEXP c_arg__has_header, SEXP c_arg__ignore_errors, SEXP c_arg__skip_rows, SEXP c_arg__cache, SEXP c_arg__missing_utf8_is_empty_string, SEXP c_arg__low_memory, SEXP c_arg__rechunk, SEXP c_arg__skip_rows_after_header, SEXP c_arg__encoding, SEXP c_arg__try_parse_dates, SEXP c_arg__eol_char, SEXP c_arg__raise_if_empty, SEXP c_arg__truncate_ragged_lines, SEXP c_arg__decimal_comma, SEXP c_arg__glob, SEXP c_arg__row_index_offset, SEXP c_arg__missing_columns, SEXP c_arg__extra_columns, SEXP c_arg__comment_prefix, SEXP c_arg__quote_char, SEXP c_arg__null_values, SEXP c_arg__infer_schema_length, SEXP c_arg__infer_schema_files, SEXP c_arg__row_index_name, SEXP c_arg__n_rows, SEXP c_arg__overwrite_dtype, SEXP c_arg__schema, SEXP c_arg__storage_options, SEXP c_arg__include_file_paths, SEXP c_arg__overwrite_dtype_slice) {
+    SEXP res = savvy_PlRLazyFrame_new_from_csv__ffi(c_arg__source, c_arg__separator, c_arg__has_header, c_arg__ignore_errors, c_arg__skip_rows, c_arg__cache, c_arg__missing_utf8_is_empty_string, c_arg__low_memory, c_arg__rechunk, c_arg__skip_rows_after_header, c_arg__encoding, c_arg__try_parse_dates, c_arg__eol_char, c_arg__raise_if_empty, c_arg__truncate_ragged_lines, c_arg__decimal_comma, c_arg__glob, c_arg__row_index_offset, c_arg__missing_columns, c_arg__extra_columns, c_arg__comment_prefix, c_arg__quote_char, c_arg__null_values, c_arg__infer_schema_length, c_arg__infer_schema_files, c_arg__row_index_name, c_arg__n_rows, c_arg__overwrite_dtype, c_arg__schema, c_arg__storage_options, c_arg__include_file_paths, c_arg__overwrite_dtype_slice);
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_new_from_ipc__impl(SEXP c_arg__source, SEXP c_arg__cache, SEXP c_arg__rechunk, SEXP c_arg__try_parse_hive_dates, SEXP c_arg__retries, SEXP c_arg__row_index_offset, SEXP c_arg__n_rows, SEXP c_arg__row_index_name, SEXP c_arg__storage_options, SEXP c_arg__hive_partitioning, SEXP c_arg__hive_schema, SEXP c_arg__file_cache_ttl, SEXP c_arg__include_file_paths) {
-    SEXP res = savvy_PlRLazyFrame_new_from_ipc__ffi(c_arg__source, c_arg__cache, c_arg__rechunk, c_arg__try_parse_hive_dates, c_arg__retries, c_arg__row_index_offset, c_arg__n_rows, c_arg__row_index_name, c_arg__storage_options, c_arg__hive_partitioning, c_arg__hive_schema, c_arg__file_cache_ttl, c_arg__include_file_paths);
+SEXP savvy_PlRLazyFrame_new_from_ipc__impl(SEXP c_arg__source, SEXP c_arg__cache, SEXP c_arg__rechunk, SEXP c_arg__try_parse_hive_dates, SEXP c_arg__row_index_offset, SEXP c_arg__n_rows, SEXP c_arg__row_index_name, SEXP c_arg__storage_options, SEXP c_arg__hive_partitioning, SEXP c_arg__hive_schema, SEXP c_arg__include_file_paths) {
+    SEXP res = savvy_PlRLazyFrame_new_from_ipc__ffi(c_arg__source, c_arg__cache, c_arg__rechunk, c_arg__try_parse_hive_dates, c_arg__row_index_offset, c_arg__n_rows, c_arg__row_index_name, c_arg__storage_options, c_arg__hive_partitioning, c_arg__hive_schema, c_arg__include_file_paths);
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_new_from_ndjson__impl(SEXP c_arg__source, SEXP c_arg__low_memory, SEXP c_arg__rechunk, SEXP c_arg__ignore_errors, SEXP c_arg__retries, SEXP c_arg__row_index_offset, SEXP c_arg__row_index_name, SEXP c_arg__infer_schema_length, SEXP c_arg__schema, SEXP c_arg__schema_overrides, SEXP c_arg__batch_size, SEXP c_arg__n_rows, SEXP c_arg__include_file_paths, SEXP c_arg__storage_options, SEXP c_arg__file_cache_ttl) {
-    SEXP res = savvy_PlRLazyFrame_new_from_ndjson__ffi(c_arg__source, c_arg__low_memory, c_arg__rechunk, c_arg__ignore_errors, c_arg__retries, c_arg__row_index_offset, c_arg__row_index_name, c_arg__infer_schema_length, c_arg__schema, c_arg__schema_overrides, c_arg__batch_size, c_arg__n_rows, c_arg__include_file_paths, c_arg__storage_options, c_arg__file_cache_ttl);
+SEXP savvy_PlRLazyFrame_new_from_ndjson__impl(SEXP c_arg__source, SEXP c_arg__low_memory, SEXP c_arg__rechunk, SEXP c_arg__ignore_errors, SEXP c_arg__row_index_offset, SEXP c_arg__row_index_name, SEXP c_arg__infer_schema_length, SEXP c_arg__schema, SEXP c_arg__schema_overrides, SEXP c_arg__batch_size, SEXP c_arg__n_rows, SEXP c_arg__include_file_paths, SEXP c_arg__storage_options) {
+    SEXP res = savvy_PlRLazyFrame_new_from_ndjson__ffi(c_arg__source, c_arg__low_memory, c_arg__rechunk, c_arg__ignore_errors, c_arg__row_index_offset, c_arg__row_index_name, c_arg__infer_schema_length, c_arg__schema, c_arg__schema_overrides, c_arg__batch_size, c_arg__n_rows, c_arg__include_file_paths, c_arg__storage_options);
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_new_from_parquet__impl(SEXP c_arg__source, SEXP c_arg__cache, SEXP c_arg__parallel, SEXP c_arg__rechunk, SEXP c_arg__low_memory, SEXP c_arg__use_statistics, SEXP c_arg__try_parse_hive_dates, SEXP c_arg__retries, SEXP c_arg__glob, SEXP c_arg__missing_columns, SEXP c_arg__row_index_offset, SEXP c_arg__storage_options, SEXP c_arg__n_rows, SEXP c_arg__row_index_name, SEXP c_arg__hive_partitioning, SEXP c_arg__schema, SEXP c_arg__hive_schema, SEXP c_arg__include_file_paths) {
-    SEXP res = savvy_PlRLazyFrame_new_from_parquet__ffi(c_arg__source, c_arg__cache, c_arg__parallel, c_arg__rechunk, c_arg__low_memory, c_arg__use_statistics, c_arg__try_parse_hive_dates, c_arg__retries, c_arg__glob, c_arg__missing_columns, c_arg__row_index_offset, c_arg__storage_options, c_arg__n_rows, c_arg__row_index_name, c_arg__hive_partitioning, c_arg__schema, c_arg__hive_schema, c_arg__include_file_paths);
+SEXP savvy_PlRLazyFrame_new_from_parquet__impl(SEXP c_arg__source, SEXP c_arg__cache, SEXP c_arg__parallel, SEXP c_arg__rechunk, SEXP c_arg__low_memory, SEXP c_arg__use_statistics, SEXP c_arg__try_parse_hive_dates, SEXP c_arg__glob, SEXP c_arg__missing_columns, SEXP c_arg__row_index_offset, SEXP c_arg__storage_options, SEXP c_arg__n_rows, SEXP c_arg__row_index_name, SEXP c_arg__hive_partitioning, SEXP c_arg__schema, SEXP c_arg__hive_schema, SEXP c_arg__include_file_paths) {
+    SEXP res = savvy_PlRLazyFrame_new_from_parquet__ffi(c_arg__source, c_arg__cache, c_arg__parallel, c_arg__rechunk, c_arg__low_memory, c_arg__use_statistics, c_arg__try_parse_hive_dates, c_arg__glob, c_arg__missing_columns, c_arg__row_index_offset, c_arg__storage_options, c_arg__n_rows, c_arg__row_index_name, c_arg__hive_partitioning, c_arg__schema, c_arg__hive_schema, c_arg__include_file_paths);
+    return handle_result(res);
+}
+
+SEXP savvy_PlRLazyFrame_new_from_scan_lines__impl(SEXP c_arg__source, SEXP c_arg__name, SEXP c_arg__row_index_offset, SEXP c_arg__glob, SEXP c_arg__n_rows, SEXP c_arg__row_index_name, SEXP c_arg__storage_options, SEXP c_arg__include_file_paths) {
+    SEXP res = savvy_PlRLazyFrame_new_from_scan_lines__ffi(c_arg__source, c_arg__name, c_arg__row_index_offset, c_arg__glob, c_arg__n_rows, c_arg__row_index_name, c_arg__storage_options, c_arg__include_file_paths);
     return handle_result(res);
 }
 
@@ -2814,13 +2869,8 @@ SEXP savvy_PlRLazyFrame_null_count__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_pivot__impl(SEXP self__, SEXP c_arg__on, SEXP c_arg__on_columns, SEXP c_arg__index, SEXP c_arg__values, SEXP c_arg__agg, SEXP c_arg__maintain_order, SEXP c_arg__separator) {
-    SEXP res = savvy_PlRLazyFrame_pivot__ffi(self__, c_arg__on, c_arg__on_columns, c_arg__index, c_arg__values, c_arg__agg, c_arg__maintain_order, c_arg__separator);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRLazyFrame_profile__impl(SEXP self__) {
-    SEXP res = savvy_PlRLazyFrame_profile__ffi(self__);
+SEXP savvy_PlRLazyFrame_pivot__impl(SEXP self__, SEXP c_arg__on, SEXP c_arg__on_columns, SEXP c_arg__index, SEXP c_arg__values, SEXP c_arg__agg, SEXP c_arg__maintain_order, SEXP c_arg__separator, SEXP c_arg__column_naming) {
+    SEXP res = savvy_PlRLazyFrame_pivot__ffi(self__, c_arg__on, c_arg__on_columns, c_arg__index, c_arg__values, c_arg__agg, c_arg__maintain_order, c_arg__separator, c_arg__column_naming);
     return handle_result(res);
 }
 
@@ -2864,11 +2914,6 @@ SEXP savvy_PlRLazyFrame_serialize_binary__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_serialize_json__impl(SEXP self__) {
-    SEXP res = savvy_PlRLazyFrame_serialize_json__ffi(self__);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRLazyFrame_shift__impl(SEXP self__, SEXP c_arg__n, SEXP c_arg__fill_value) {
     SEXP res = savvy_PlRLazyFrame_shift__ffi(self__, c_arg__n, c_arg__fill_value);
     return handle_result(res);
@@ -2879,23 +2924,23 @@ SEXP savvy_PlRLazyFrame_sink_batches__impl(SEXP self__, SEXP c_arg__lambda, SEXP
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_sink_csv__impl(SEXP self__, SEXP c_arg__target, SEXP c_arg__include_bom, SEXP c_arg__include_header, SEXP c_arg__separator, SEXP c_arg__line_terminator, SEXP c_arg__quote_char, SEXP c_arg__batch_size, SEXP c_arg__retries, SEXP c_arg__sync_on_close, SEXP c_arg__maintain_order, SEXP c_arg__mkdir, SEXP c_arg__decimal_comma, SEXP c_arg__datetime_format, SEXP c_arg__date_format, SEXP c_arg__time_format, SEXP c_arg__float_scientific, SEXP c_arg__float_precision, SEXP c_arg__null_value, SEXP c_arg__quote_style, SEXP c_arg__storage_options) {
-    SEXP res = savvy_PlRLazyFrame_sink_csv__ffi(self__, c_arg__target, c_arg__include_bom, c_arg__include_header, c_arg__separator, c_arg__line_terminator, c_arg__quote_char, c_arg__batch_size, c_arg__retries, c_arg__sync_on_close, c_arg__maintain_order, c_arg__mkdir, c_arg__decimal_comma, c_arg__datetime_format, c_arg__date_format, c_arg__time_format, c_arg__float_scientific, c_arg__float_precision, c_arg__null_value, c_arg__quote_style, c_arg__storage_options);
+SEXP savvy_PlRLazyFrame_sink_csv__impl(SEXP self__, SEXP c_arg__target, SEXP c_arg__include_bom, SEXP c_arg__compression, SEXP c_arg__check_extension, SEXP c_arg__include_header, SEXP c_arg__separator, SEXP c_arg__line_terminator, SEXP c_arg__quote_char, SEXP c_arg__batch_size, SEXP c_arg__sync_on_close, SEXP c_arg__maintain_order, SEXP c_arg__mkdir, SEXP c_arg__decimal_comma, SEXP c_arg__datetime_format, SEXP c_arg__date_format, SEXP c_arg__time_format, SEXP c_arg__float_scientific, SEXP c_arg__float_precision, SEXP c_arg__null_value, SEXP c_arg__quote_style, SEXP c_arg__storage_options, SEXP c_arg__compression_level) {
+    SEXP res = savvy_PlRLazyFrame_sink_csv__ffi(self__, c_arg__target, c_arg__include_bom, c_arg__compression, c_arg__check_extension, c_arg__include_header, c_arg__separator, c_arg__line_terminator, c_arg__quote_char, c_arg__batch_size, c_arg__sync_on_close, c_arg__maintain_order, c_arg__mkdir, c_arg__decimal_comma, c_arg__datetime_format, c_arg__date_format, c_arg__time_format, c_arg__float_scientific, c_arg__float_precision, c_arg__null_value, c_arg__quote_style, c_arg__storage_options, c_arg__compression_level);
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_sink_ipc__impl(SEXP self__, SEXP c_arg__target, SEXP c_arg__compression, SEXP c_arg__compat_level, SEXP c_arg__retries, SEXP c_arg__sync_on_close, SEXP c_arg__maintain_order, SEXP c_arg__mkdir, SEXP c_arg__storage_options) {
-    SEXP res = savvy_PlRLazyFrame_sink_ipc__ffi(self__, c_arg__target, c_arg__compression, c_arg__compat_level, c_arg__retries, c_arg__sync_on_close, c_arg__maintain_order, c_arg__mkdir, c_arg__storage_options);
+SEXP savvy_PlRLazyFrame_sink_ipc__impl(SEXP self__, SEXP c_arg__target, SEXP c_arg__compression, SEXP c_arg__compat_level, SEXP c_arg__sync_on_close, SEXP c_arg__maintain_order, SEXP c_arg__mkdir, SEXP c_arg__storage_options) {
+    SEXP res = savvy_PlRLazyFrame_sink_ipc__ffi(self__, c_arg__target, c_arg__compression, c_arg__compat_level, c_arg__sync_on_close, c_arg__maintain_order, c_arg__mkdir, c_arg__storage_options);
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_sink_json__impl(SEXP self__, SEXP c_arg__target, SEXP c_arg__retries, SEXP c_arg__sync_on_close, SEXP c_arg__maintain_order, SEXP c_arg__mkdir, SEXP c_arg__storage_options) {
-    SEXP res = savvy_PlRLazyFrame_sink_json__ffi(self__, c_arg__target, c_arg__retries, c_arg__sync_on_close, c_arg__maintain_order, c_arg__mkdir, c_arg__storage_options);
+SEXP savvy_PlRLazyFrame_sink_ndjson__impl(SEXP self__, SEXP c_arg__target, SEXP c_arg__compression, SEXP c_arg__check_extension, SEXP c_arg__sync_on_close, SEXP c_arg__maintain_order, SEXP c_arg__mkdir, SEXP c_arg__compression_level, SEXP c_arg__storage_options) {
+    SEXP res = savvy_PlRLazyFrame_sink_ndjson__ffi(self__, c_arg__target, c_arg__compression, c_arg__check_extension, c_arg__sync_on_close, c_arg__maintain_order, c_arg__mkdir, c_arg__compression_level, c_arg__storage_options);
     return handle_result(res);
 }
 
-SEXP savvy_PlRLazyFrame_sink_parquet__impl(SEXP self__, SEXP c_arg__target, SEXP c_arg__compression, SEXP c_arg__stat_min, SEXP c_arg__stat_max, SEXP c_arg__stat_distinct_count, SEXP c_arg__stat_null_count, SEXP c_arg__retries, SEXP c_arg__sync_on_close, SEXP c_arg__maintain_order, SEXP c_arg__mkdir, SEXP c_arg__compression_level, SEXP c_arg__row_group_size, SEXP c_arg__data_page_size, SEXP c_arg__storage_options) {
-    SEXP res = savvy_PlRLazyFrame_sink_parquet__ffi(self__, c_arg__target, c_arg__compression, c_arg__stat_min, c_arg__stat_max, c_arg__stat_distinct_count, c_arg__stat_null_count, c_arg__retries, c_arg__sync_on_close, c_arg__maintain_order, c_arg__mkdir, c_arg__compression_level, c_arg__row_group_size, c_arg__data_page_size, c_arg__storage_options);
+SEXP savvy_PlRLazyFrame_sink_parquet__impl(SEXP self__, SEXP c_arg__target, SEXP c_arg__compression, SEXP c_arg__stat_min, SEXP c_arg__stat_max, SEXP c_arg__stat_distinct_count, SEXP c_arg__stat_null_count, SEXP c_arg__sync_on_close, SEXP c_arg__maintain_order, SEXP c_arg__mkdir, SEXP c_arg__compression_level, SEXP c_arg__row_group_size, SEXP c_arg__data_page_size, SEXP c_arg__storage_options) {
+    SEXP res = savvy_PlRLazyFrame_sink_parquet__ffi(self__, c_arg__target, c_arg__compression, c_arg__stat_min, c_arg__stat_max, c_arg__stat_distinct_count, c_arg__stat_null_count, c_arg__sync_on_close, c_arg__maintain_order, c_arg__mkdir, c_arg__compression_level, c_arg__row_group_size, c_arg__data_page_size, c_arg__storage_options);
     return handle_result(res);
 }
 
@@ -3049,8 +3094,8 @@ SEXP savvy_PlRSelector_by_index__impl(SEXP c_arg__indices, SEXP c_arg__require_a
     return handle_result(res);
 }
 
-SEXP savvy_PlRSelector_by_name__impl(SEXP c_arg__names, SEXP c_arg__require_all) {
-    SEXP res = savvy_PlRSelector_by_name__ffi(c_arg__names, c_arg__require_all);
+SEXP savvy_PlRSelector_by_name__impl(SEXP c_arg__names, SEXP c_arg__require_all, SEXP c_arg__expand_patterns) {
+    SEXP res = savvy_PlRSelector_by_name__ffi(c_arg__names, c_arg__require_all, c_arg__expand_patterns);
     return handle_result(res);
 }
 
@@ -3189,21 +3234,6 @@ SEXP savvy_PlRSeries_cast__impl(SEXP self__, SEXP c_arg__dtype, SEXP c_arg__stri
     return handle_result(res);
 }
 
-SEXP savvy_PlRSeries_cat_is_local__impl(SEXP self__) {
-    SEXP res = savvy_PlRSeries_cat_is_local__ffi(self__);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRSeries_cat_to_local__impl(SEXP self__) {
-    SEXP res = savvy_PlRSeries_cat_to_local__ffi(self__);
-    return handle_result(res);
-}
-
-SEXP savvy_PlRSeries_cat_uses_lexical_ordering__impl(SEXP self__) {
-    SEXP res = savvy_PlRSeries_cat_uses_lexical_ordering__ffi(self__);
-    return handle_result(res);
-}
-
 SEXP savvy_PlRSeries_chunk_lengths__impl(SEXP self__) {
     SEXP res = savvy_PlRSeries_chunk_lengths__ffi(self__);
     return handle_result(res);
@@ -3279,8 +3309,8 @@ SEXP savvy_PlRSeries_len__impl(SEXP self__) {
     return handle_result(res);
 }
 
-SEXP savvy_PlRSeries_list_to_struct__impl(SEXP self__, SEXP c_arg__n_field_strategy, SEXP c_arg__name_gen) {
-    SEXP res = savvy_PlRSeries_list_to_struct__ffi(self__, c_arg__n_field_strategy, c_arg__name_gen);
+SEXP savvy_PlRSeries_list_to_struct__impl(SEXP self__, SEXP c_arg__fields) {
+    SEXP res = savvy_PlRSeries_list_to_struct__ffi(self__, c_arg__fields);
     return handle_result(res);
 }
 
@@ -3455,6 +3485,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_any_horizontal__impl", (DL_FUNC) &savvy_any_horizontal__impl, 1},
     {"savvy_arg_sort_by__impl", (DL_FUNC) &savvy_arg_sort_by__impl, 5},
     {"savvy_arg_where__impl", (DL_FUNC) &savvy_arg_where__impl, 1},
+    {"savvy_as_list__impl", (DL_FUNC) &savvy_as_list__impl, 1},
     {"savvy_as_struct__impl", (DL_FUNC) &savvy_as_struct__impl, 1},
     {"savvy_coalesce__impl", (DL_FUNC) &savvy_coalesce__impl, 1},
     {"savvy_col__impl", (DL_FUNC) &savvy_col__impl, 1},
@@ -3476,6 +3507,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_datetime__impl", (DL_FUNC) &savvy_datetime__impl, 10},
     {"savvy_datetime_range__impl", (DL_FUNC) &savvy_datetime_range__impl, 6},
     {"savvy_datetime_ranges__impl", (DL_FUNC) &savvy_datetime_ranges__impl, 6},
+    {"savvy_drain_warnings__impl", (DL_FUNC) &savvy_drain_warnings__impl, 0},
     {"savvy_duration__impl", (DL_FUNC) &savvy_duration__impl, 9},
     {"savvy_element__impl", (DL_FUNC) &savvy_element__impl, 0},
     {"savvy_explain_all__impl", (DL_FUNC) &savvy_explain_all__impl, 2},
@@ -3524,7 +3556,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRDataFrame_get_column__impl", (DL_FUNC) &savvy_PlRDataFrame_get_column__impl, 2},
     {"savvy_PlRDataFrame_get_column_index__impl", (DL_FUNC) &savvy_PlRDataFrame_get_column_index__impl, 2},
     {"savvy_PlRDataFrame_get_columns__impl", (DL_FUNC) &savvy_PlRDataFrame_get_columns__impl, 1},
-    {"savvy_PlRDataFrame_hash_rows__impl", (DL_FUNC) &savvy_PlRDataFrame_hash_rows__impl, 5},
+    {"savvy_PlRDataFrame_hash_rows__impl", (DL_FUNC) &savvy_PlRDataFrame_hash_rows__impl, 2},
     {"savvy_PlRDataFrame_head__impl", (DL_FUNC) &savvy_PlRDataFrame_head__impl, 2},
     {"savvy_PlRDataFrame_height__impl", (DL_FUNC) &savvy_PlRDataFrame_height__impl, 1},
     {"savvy_PlRDataFrame_init__impl", (DL_FUNC) &savvy_PlRDataFrame_init__impl, 1},
@@ -3568,6 +3600,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRDataType_new_enum__impl", (DL_FUNC) &savvy_PlRDataType_new_enum__impl, 1},
     {"savvy_PlRDataType_new_from_name__impl", (DL_FUNC) &savvy_PlRDataType_new_from_name__impl, 1},
     {"savvy_PlRDataType_new_list__impl", (DL_FUNC) &savvy_PlRDataType_new_list__impl, 1},
+    {"savvy_PlRDataType_new_map__impl", (DL_FUNC) &savvy_PlRDataType_new_map__impl, 2},
     {"savvy_PlRDataType_new_struct__impl", (DL_FUNC) &savvy_PlRDataType_new_struct__impl, 1},
     {"savvy_PlRDataTypeExpr_arr_inner_dtype__impl", (DL_FUNC) &savvy_PlRDataTypeExpr_arr_inner_dtype__impl, 1},
     {"savvy_PlRDataTypeExpr_arr_shape__impl", (DL_FUNC) &savvy_PlRDataTypeExpr_arr_shape__impl, 1},
@@ -3591,7 +3624,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRDataTypeExpr_wrap_in_list__impl", (DL_FUNC) &savvy_PlRDataTypeExpr_wrap_in_list__impl, 1},
     {"savvy_PlRExpr_abs__impl", (DL_FUNC) &savvy_PlRExpr_abs__impl, 1},
     {"savvy_PlRExpr_add__impl", (DL_FUNC) &savvy_PlRExpr_add__impl, 2},
-    {"savvy_PlRExpr_agg_groups__impl", (DL_FUNC) &savvy_PlRExpr_agg_groups__impl, 1},
     {"savvy_PlRExpr_alias__impl", (DL_FUNC) &savvy_PlRExpr_alias__impl, 2},
     {"savvy_PlRExpr_all__impl", (DL_FUNC) &savvy_PlRExpr_all__impl, 2},
     {"savvy_PlRExpr_and__impl", (DL_FUNC) &savvy_PlRExpr_and__impl, 2},
@@ -3610,12 +3642,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_arg_sort__impl", (DL_FUNC) &savvy_PlRExpr_arg_sort__impl, 3},
     {"savvy_PlRExpr_arg_unique__impl", (DL_FUNC) &savvy_PlRExpr_arg_unique__impl, 1},
     {"savvy_PlRExpr_arr_agg__impl", (DL_FUNC) &savvy_PlRExpr_arr_agg__impl, 2},
-    {"savvy_PlRExpr_arr_all__impl", (DL_FUNC) &savvy_PlRExpr_arr_all__impl, 1},
-    {"savvy_PlRExpr_arr_any__impl", (DL_FUNC) &savvy_PlRExpr_arr_any__impl, 1},
     {"savvy_PlRExpr_arr_arg_max__impl", (DL_FUNC) &savvy_PlRExpr_arr_arg_max__impl, 1},
     {"savvy_PlRExpr_arr_arg_min__impl", (DL_FUNC) &savvy_PlRExpr_arr_arg_min__impl, 1},
     {"savvy_PlRExpr_arr_contains__impl", (DL_FUNC) &savvy_PlRExpr_arr_contains__impl, 3},
     {"savvy_PlRExpr_arr_count_matches__impl", (DL_FUNC) &savvy_PlRExpr_arr_count_matches__impl, 2},
+    {"savvy_PlRExpr_arr_dot__impl", (DL_FUNC) &savvy_PlRExpr_arr_dot__impl, 2},
     {"savvy_PlRExpr_arr_eval__impl", (DL_FUNC) &savvy_PlRExpr_arr_eval__impl, 3},
     {"savvy_PlRExpr_arr_get__impl", (DL_FUNC) &savvy_PlRExpr_arr_get__impl, 3},
     {"savvy_PlRExpr_arr_join__impl", (DL_FUNC) &savvy_PlRExpr_arr_join__impl, 3},
@@ -3623,23 +3654,29 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_arr_max__impl", (DL_FUNC) &savvy_PlRExpr_arr_max__impl, 1},
     {"savvy_PlRExpr_arr_median__impl", (DL_FUNC) &savvy_PlRExpr_arr_median__impl, 1},
     {"savvy_PlRExpr_arr_min__impl", (DL_FUNC) &savvy_PlRExpr_arr_min__impl, 1},
-    {"savvy_PlRExpr_arr_n_unique__impl", (DL_FUNC) &savvy_PlRExpr_arr_n_unique__impl, 1},
-    {"savvy_PlRExpr_arr_reverse__impl", (DL_FUNC) &savvy_PlRExpr_arr_reverse__impl, 1},
     {"savvy_PlRExpr_arr_shift__impl", (DL_FUNC) &savvy_PlRExpr_arr_shift__impl, 2},
     {"savvy_PlRExpr_arr_sort__impl", (DL_FUNC) &savvy_PlRExpr_arr_sort__impl, 3},
     {"savvy_PlRExpr_arr_std__impl", (DL_FUNC) &savvy_PlRExpr_arr_std__impl, 2},
     {"savvy_PlRExpr_arr_sum__impl", (DL_FUNC) &savvy_PlRExpr_arr_sum__impl, 1},
     {"savvy_PlRExpr_arr_to_list__impl", (DL_FUNC) &savvy_PlRExpr_arr_to_list__impl, 1},
     {"savvy_PlRExpr_arr_to_struct__impl", (DL_FUNC) &savvy_PlRExpr_arr_to_struct__impl, 2},
-    {"savvy_PlRExpr_arr_unique__impl", (DL_FUNC) &savvy_PlRExpr_arr_unique__impl, 2},
     {"savvy_PlRExpr_arr_var__impl", (DL_FUNC) &savvy_PlRExpr_arr_var__impl, 2},
     {"savvy_PlRExpr_as_str__impl", (DL_FUNC) &savvy_PlRExpr_as_str__impl, 1},
     {"savvy_PlRExpr_bin_base64_decode__impl", (DL_FUNC) &savvy_PlRExpr_bin_base64_decode__impl, 2},
     {"savvy_PlRExpr_bin_base64_encode__impl", (DL_FUNC) &savvy_PlRExpr_bin_base64_encode__impl, 1},
     {"savvy_PlRExpr_bin_contains__impl", (DL_FUNC) &savvy_PlRExpr_bin_contains__impl, 2},
     {"savvy_PlRExpr_bin_ends_with__impl", (DL_FUNC) &savvy_PlRExpr_bin_ends_with__impl, 2},
+    {"savvy_PlRExpr_bin_find__impl", (DL_FUNC) &savvy_PlRExpr_bin_find__impl, 2},
+    {"savvy_PlRExpr_bin_find_many__impl", (DL_FUNC) &savvy_PlRExpr_bin_find_many__impl, 5},
+    {"savvy_PlRExpr_bin_get__impl", (DL_FUNC) &savvy_PlRExpr_bin_get__impl, 3},
     {"savvy_PlRExpr_bin_hex_decode__impl", (DL_FUNC) &savvy_PlRExpr_bin_hex_decode__impl, 2},
     {"savvy_PlRExpr_bin_hex_encode__impl", (DL_FUNC) &savvy_PlRExpr_bin_hex_encode__impl, 1},
+    {"savvy_PlRExpr_bin_intervals__impl", (DL_FUNC) &savvy_PlRExpr_bin_intervals__impl, 5},
+    {"savvy_PlRExpr_bin_intervals_uniform__impl", (DL_FUNC) &savvy_PlRExpr_bin_intervals_uniform__impl, 5},
+    {"savvy_PlRExpr_bin_quantiles__impl", (DL_FUNC) &savvy_PlRExpr_bin_quantiles__impl, 5},
+    {"savvy_PlRExpr_bin_quantiles_uniform__impl", (DL_FUNC) &savvy_PlRExpr_bin_quantiles_uniform__impl, 5},
+    {"savvy_PlRExpr_bin_ranks__impl", (DL_FUNC) &savvy_PlRExpr_bin_ranks__impl, 4},
+    {"savvy_PlRExpr_bin_ranks_uniform__impl", (DL_FUNC) &savvy_PlRExpr_bin_ranks_uniform__impl, 4},
     {"savvy_PlRExpr_bin_reinterpret__impl", (DL_FUNC) &savvy_PlRExpr_bin_reinterpret__impl, 3},
     {"savvy_PlRExpr_bin_size_bytes__impl", (DL_FUNC) &savvy_PlRExpr_bin_size_bytes__impl, 1},
     {"savvy_PlRExpr_bin_starts_with__impl", (DL_FUNC) &savvy_PlRExpr_bin_starts_with__impl, 2},
@@ -3655,7 +3692,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_bottom_k__impl", (DL_FUNC) &savvy_PlRExpr_bottom_k__impl, 2},
     {"savvy_PlRExpr_bottom_k_by__impl", (DL_FUNC) &savvy_PlRExpr_bottom_k_by__impl, 4},
     {"savvy_PlRExpr_cast__impl", (DL_FUNC) &savvy_PlRExpr_cast__impl, 4},
-    {"savvy_PlRExpr_cat_get_categories__impl", (DL_FUNC) &savvy_PlRExpr_cat_get_categories__impl, 1},
+    {"savvy_PlRExpr_cat_physical__impl", (DL_FUNC) &savvy_PlRExpr_cat_physical__impl, 1},
+    {"savvy_PlRExpr_cat_to__impl", (DL_FUNC) &savvy_PlRExpr_cat_to__impl, 3},
     {"savvy_PlRExpr_cbrt__impl", (DL_FUNC) &savvy_PlRExpr_cbrt__impl, 1},
     {"savvy_PlRExpr_ceil__impl", (DL_FUNC) &savvy_PlRExpr_ceil__impl, 1},
     {"savvy_PlRExpr_clip__impl", (DL_FUNC) &savvy_PlRExpr_clip__impl, 3},
@@ -3721,7 +3759,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_dt_truncate__impl", (DL_FUNC) &savvy_PlRExpr_dt_truncate__impl, 2},
     {"savvy_PlRExpr_dt_week__impl", (DL_FUNC) &savvy_PlRExpr_dt_week__impl, 1},
     {"savvy_PlRExpr_dt_weekday__impl", (DL_FUNC) &savvy_PlRExpr_dt_weekday__impl, 1},
-    {"savvy_PlRExpr_dt_with_time_unit__impl", (DL_FUNC) &savvy_PlRExpr_dt_with_time_unit__impl, 2},
     {"savvy_PlRExpr_dt_year__impl", (DL_FUNC) &savvy_PlRExpr_dt_year__impl, 1},
     {"savvy_PlRExpr_entropy__impl", (DL_FUNC) &savvy_PlRExpr_entropy__impl, 3},
     {"savvy_PlRExpr_eq__impl", (DL_FUNC) &savvy_PlRExpr_eq__impl, 2},
@@ -3729,6 +3766,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_ewm_mean__impl", (DL_FUNC) &savvy_PlRExpr_ewm_mean__impl, 5},
     {"savvy_PlRExpr_ewm_mean_by__impl", (DL_FUNC) &savvy_PlRExpr_ewm_mean_by__impl, 3},
     {"savvy_PlRExpr_ewm_std__impl", (DL_FUNC) &savvy_PlRExpr_ewm_std__impl, 6},
+    {"savvy_PlRExpr_ewm_sum__impl", (DL_FUNC) &savvy_PlRExpr_ewm_sum__impl, 4},
     {"savvy_PlRExpr_ewm_var__impl", (DL_FUNC) &savvy_PlRExpr_ewm_var__impl, 6},
     {"savvy_PlRExpr_exp__impl", (DL_FUNC) &savvy_PlRExpr_exp__impl, 1},
     {"savvy_PlRExpr_explode__impl", (DL_FUNC) &savvy_PlRExpr_explode__impl, 3},
@@ -3740,14 +3778,14 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_first__impl", (DL_FUNC) &savvy_PlRExpr_first__impl, 1},
     {"savvy_PlRExpr_floor__impl", (DL_FUNC) &savvy_PlRExpr_floor__impl, 1},
     {"savvy_PlRExpr_floor_div__impl", (DL_FUNC) &savvy_PlRExpr_floor_div__impl, 2},
-    {"savvy_PlRExpr_gather__impl", (DL_FUNC) &savvy_PlRExpr_gather__impl, 2},
+    {"savvy_PlRExpr_gather__impl", (DL_FUNC) &savvy_PlRExpr_gather__impl, 3},
     {"savvy_PlRExpr_gather_every__impl", (DL_FUNC) &savvy_PlRExpr_gather_every__impl, 3},
     {"savvy_PlRExpr_get__impl", (DL_FUNC) &savvy_PlRExpr_get__impl, 3},
     {"savvy_PlRExpr_gt__impl", (DL_FUNC) &savvy_PlRExpr_gt__impl, 2},
     {"savvy_PlRExpr_gt_eq__impl", (DL_FUNC) &savvy_PlRExpr_gt_eq__impl, 2},
-    {"savvy_PlRExpr_hash__impl", (DL_FUNC) &savvy_PlRExpr_hash__impl, 5},
+    {"savvy_PlRExpr_hash__impl", (DL_FUNC) &savvy_PlRExpr_hash__impl, 2},
     {"savvy_PlRExpr_hist__impl", (DL_FUNC) &savvy_PlRExpr_hist__impl, 5},
-    {"savvy_PlRExpr_implode__impl", (DL_FUNC) &savvy_PlRExpr_implode__impl, 1},
+    {"savvy_PlRExpr_implode__impl", (DL_FUNC) &savvy_PlRExpr_implode__impl, 2},
     {"savvy_PlRExpr_index_of__impl", (DL_FUNC) &savvy_PlRExpr_index_of__impl, 2},
     {"savvy_PlRExpr_interpolate__impl", (DL_FUNC) &savvy_PlRExpr_interpolate__impl, 2},
     {"savvy_PlRExpr_interpolate_by__impl", (DL_FUNC) &savvy_PlRExpr_interpolate_by__impl, 2},
@@ -3770,8 +3808,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_last__impl", (DL_FUNC) &savvy_PlRExpr_last__impl, 1},
     {"savvy_PlRExpr_len__impl", (DL_FUNC) &savvy_PlRExpr_len__impl, 1},
     {"savvy_PlRExpr_list_agg__impl", (DL_FUNC) &savvy_PlRExpr_list_agg__impl, 2},
-    {"savvy_PlRExpr_list_all__impl", (DL_FUNC) &savvy_PlRExpr_list_all__impl, 1},
-    {"savvy_PlRExpr_list_any__impl", (DL_FUNC) &savvy_PlRExpr_list_any__impl, 1},
     {"savvy_PlRExpr_list_arg_max__impl", (DL_FUNC) &savvy_PlRExpr_list_arg_max__impl, 1},
     {"savvy_PlRExpr_list_arg_min__impl", (DL_FUNC) &savvy_PlRExpr_list_arg_min__impl, 1},
     {"savvy_PlRExpr_list_contains__impl", (DL_FUNC) &savvy_PlRExpr_list_contains__impl, 3},
@@ -3788,8 +3824,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_list_mean__impl", (DL_FUNC) &savvy_PlRExpr_list_mean__impl, 1},
     {"savvy_PlRExpr_list_median__impl", (DL_FUNC) &savvy_PlRExpr_list_median__impl, 1},
     {"savvy_PlRExpr_list_min__impl", (DL_FUNC) &savvy_PlRExpr_list_min__impl, 1},
-    {"savvy_PlRExpr_list_n_unique__impl", (DL_FUNC) &savvy_PlRExpr_list_n_unique__impl, 1},
-    {"savvy_PlRExpr_list_reverse__impl", (DL_FUNC) &savvy_PlRExpr_list_reverse__impl, 1},
     {"savvy_PlRExpr_list_sample_frac__impl", (DL_FUNC) &savvy_PlRExpr_list_sample_frac__impl, 5},
     {"savvy_PlRExpr_list_sample_n__impl", (DL_FUNC) &savvy_PlRExpr_list_sample_n__impl, 5},
     {"savvy_PlRExpr_list_set_operation__impl", (DL_FUNC) &savvy_PlRExpr_list_set_operation__impl, 3},
@@ -3800,14 +3834,13 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_list_sum__impl", (DL_FUNC) &savvy_PlRExpr_list_sum__impl, 1},
     {"savvy_PlRExpr_list_to_array__impl", (DL_FUNC) &savvy_PlRExpr_list_to_array__impl, 2},
     {"savvy_PlRExpr_list_to_struct__impl", (DL_FUNC) &savvy_PlRExpr_list_to_struct__impl, 2},
-    {"savvy_PlRExpr_list_unique__impl", (DL_FUNC) &savvy_PlRExpr_list_unique__impl, 2},
     {"savvy_PlRExpr_list_var__impl", (DL_FUNC) &savvy_PlRExpr_list_var__impl, 2},
     {"savvy_PlRExpr_log__impl", (DL_FUNC) &savvy_PlRExpr_log__impl, 2},
     {"savvy_PlRExpr_log1p__impl", (DL_FUNC) &savvy_PlRExpr_log1p__impl, 1},
     {"savvy_PlRExpr_lower_bound__impl", (DL_FUNC) &savvy_PlRExpr_lower_bound__impl, 1},
     {"savvy_PlRExpr_lt__impl", (DL_FUNC) &savvy_PlRExpr_lt__impl, 2},
     {"savvy_PlRExpr_lt_eq__impl", (DL_FUNC) &savvy_PlRExpr_lt_eq__impl, 2},
-    {"savvy_PlRExpr_map_batches__impl", (DL_FUNC) &savvy_PlRExpr_map_batches__impl, 3},
+    {"savvy_PlRExpr_map_batches__impl", (DL_FUNC) &savvy_PlRExpr_map_batches__impl, 5},
     {"savvy_PlRExpr_max__impl", (DL_FUNC) &savvy_PlRExpr_max__impl, 1},
     {"savvy_PlRExpr_max_by__impl", (DL_FUNC) &savvy_PlRExpr_max_by__impl, 2},
     {"savvy_PlRExpr_mean__impl", (DL_FUNC) &savvy_PlRExpr_mean__impl, 1},
@@ -3855,8 +3888,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_quantile__impl", (DL_FUNC) &savvy_PlRExpr_quantile__impl, 3},
     {"savvy_PlRExpr_radians__impl", (DL_FUNC) &savvy_PlRExpr_radians__impl, 1},
     {"savvy_PlRExpr_rank__impl", (DL_FUNC) &savvy_PlRExpr_rank__impl, 4},
-    {"savvy_PlRExpr_rechunk__impl", (DL_FUNC) &savvy_PlRExpr_rechunk__impl, 1},
-    {"savvy_PlRExpr_reinterpret__impl", (DL_FUNC) &savvy_PlRExpr_reinterpret__impl, 2},
+    {"savvy_PlRExpr_reinterpret__impl", (DL_FUNC) &savvy_PlRExpr_reinterpret__impl, 3},
     {"savvy_PlRExpr_rem__impl", (DL_FUNC) &savvy_PlRExpr_rem__impl, 2},
     {"savvy_PlRExpr_repeat_by__impl", (DL_FUNC) &savvy_PlRExpr_repeat_by__impl, 2},
     {"savvy_PlRExpr_replace__impl", (DL_FUNC) &savvy_PlRExpr_replace__impl, 3},
@@ -3893,7 +3925,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_search_sorted__impl", (DL_FUNC) &savvy_PlRExpr_search_sorted__impl, 4},
     {"savvy_PlRExpr_serialize_binary__impl", (DL_FUNC) &savvy_PlRExpr_serialize_binary__impl, 1},
     {"savvy_PlRExpr_serialize_json__impl", (DL_FUNC) &savvy_PlRExpr_serialize_json__impl, 1},
-    {"savvy_PlRExpr_set_sorted_flag__impl", (DL_FUNC) &savvy_PlRExpr_set_sorted_flag__impl, 2},
+    {"savvy_PlRExpr_set_sorted_flag__impl", (DL_FUNC) &savvy_PlRExpr_set_sorted_flag__impl, 3},
     {"savvy_PlRExpr_shift__impl", (DL_FUNC) &savvy_PlRExpr_shift__impl, 3},
     {"savvy_PlRExpr_shuffle__impl", (DL_FUNC) &savvy_PlRExpr_shuffle__impl, 2},
     {"savvy_PlRExpr_sign__impl", (DL_FUNC) &savvy_PlRExpr_sign__impl, 1},
@@ -3934,8 +3966,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_str_replace_many__impl", (DL_FUNC) &savvy_PlRExpr_str_replace_many__impl, 5},
     {"savvy_PlRExpr_str_reverse__impl", (DL_FUNC) &savvy_PlRExpr_str_reverse__impl, 1},
     {"savvy_PlRExpr_str_slice__impl", (DL_FUNC) &savvy_PlRExpr_str_slice__impl, 3},
-    {"savvy_PlRExpr_str_split__impl", (DL_FUNC) &savvy_PlRExpr_str_split__impl, 3},
-    {"savvy_PlRExpr_str_split_exact__impl", (DL_FUNC) &savvy_PlRExpr_str_split_exact__impl, 4},
+    {"savvy_PlRExpr_str_split__impl", (DL_FUNC) &savvy_PlRExpr_str_split__impl, 2},
+    {"savvy_PlRExpr_str_split_exact__impl", (DL_FUNC) &savvy_PlRExpr_str_split_exact__impl, 3},
+    {"savvy_PlRExpr_str_split_exact_inclusive__impl", (DL_FUNC) &savvy_PlRExpr_str_split_exact_inclusive__impl, 3},
+    {"savvy_PlRExpr_str_split_inclusive__impl", (DL_FUNC) &savvy_PlRExpr_str_split_inclusive__impl, 2},
+    {"savvy_PlRExpr_str_split_regex__impl", (DL_FUNC) &savvy_PlRExpr_str_split_regex__impl, 3},
+    {"savvy_PlRExpr_str_split_regex_inclusive__impl", (DL_FUNC) &savvy_PlRExpr_str_split_regex_inclusive__impl, 3},
     {"savvy_PlRExpr_str_splitn__impl", (DL_FUNC) &savvy_PlRExpr_str_splitn__impl, 3},
     {"savvy_PlRExpr_str_starts_with__impl", (DL_FUNC) &savvy_PlRExpr_str_starts_with__impl, 2},
     {"savvy_PlRExpr_str_strip_chars__impl", (DL_FUNC) &savvy_PlRExpr_str_strip_chars__impl, 2},
@@ -3953,6 +3989,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_str_to_titlecase__impl", (DL_FUNC) &savvy_PlRExpr_str_to_titlecase__impl, 1},
     {"savvy_PlRExpr_str_to_uppercase__impl", (DL_FUNC) &savvy_PlRExpr_str_to_uppercase__impl, 1},
     {"savvy_PlRExpr_str_zfill__impl", (DL_FUNC) &savvy_PlRExpr_str_zfill__impl, 2},
+    {"savvy_PlRExpr_struct_drop__impl", (DL_FUNC) &savvy_PlRExpr_struct_drop__impl, 3},
     {"savvy_PlRExpr_struct_field_by_index__impl", (DL_FUNC) &savvy_PlRExpr_struct_field_by_index__impl, 2},
     {"savvy_PlRExpr_struct_json_encode__impl", (DL_FUNC) &savvy_PlRExpr_struct_json_encode__impl, 1},
     {"savvy_PlRExpr_struct_multiple_fields__impl", (DL_FUNC) &savvy_PlRExpr_struct_multiple_fields__impl, 2},
@@ -3965,6 +4002,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRExpr_to_physical__impl", (DL_FUNC) &savvy_PlRExpr_to_physical__impl, 1},
     {"savvy_PlRExpr_top_k__impl", (DL_FUNC) &savvy_PlRExpr_top_k__impl, 2},
     {"savvy_PlRExpr_top_k_by__impl", (DL_FUNC) &savvy_PlRExpr_top_k_by__impl, 4},
+    {"savvy_PlRExpr_trunc_div__impl", (DL_FUNC) &savvy_PlRExpr_trunc_div__impl, 2},
+    {"savvy_PlRExpr_truncate__impl", (DL_FUNC) &savvy_PlRExpr_truncate__impl, 2},
     {"savvy_PlRExpr_unique__impl", (DL_FUNC) &savvy_PlRExpr_unique__impl, 1},
     {"savvy_PlRExpr_unique_counts__impl", (DL_FUNC) &savvy_PlRExpr_unique_counts__impl, 1},
     {"savvy_PlRExpr_unique_stable__impl", (DL_FUNC) &savvy_PlRExpr_unique_stable__impl, 1},
@@ -3995,19 +4034,19 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRLazyFrame_group_by_dynamic__impl", (DL_FUNC) &savvy_PlRLazyFrame_group_by_dynamic__impl, 10},
     {"savvy_PlRLazyFrame_join__impl", (DL_FUNC) &savvy_PlRLazyFrame_join__impl, 12},
     {"savvy_PlRLazyFrame_join_asof__impl", (DL_FUNC) &savvy_PlRLazyFrame_join_asof__impl, 15},
-    {"savvy_PlRLazyFrame_join_where__impl", (DL_FUNC) &savvy_PlRLazyFrame_join_where__impl, 4},
+    {"savvy_PlRLazyFrame_join_where__impl", (DL_FUNC) &savvy_PlRLazyFrame_join_where__impl, 5},
     {"savvy_PlRLazyFrame_max__impl", (DL_FUNC) &savvy_PlRLazyFrame_max__impl, 1},
     {"savvy_PlRLazyFrame_mean__impl", (DL_FUNC) &savvy_PlRLazyFrame_mean__impl, 1},
     {"savvy_PlRLazyFrame_median__impl", (DL_FUNC) &savvy_PlRLazyFrame_median__impl, 1},
-    {"savvy_PlRLazyFrame_merge_sorted__impl", (DL_FUNC) &savvy_PlRLazyFrame_merge_sorted__impl, 3},
+    {"savvy_PlRLazyFrame_merge_sorted__impl", (DL_FUNC) &savvy_PlRLazyFrame_merge_sorted__impl, 4},
     {"savvy_PlRLazyFrame_min__impl", (DL_FUNC) &savvy_PlRLazyFrame_min__impl, 1},
-    {"savvy_PlRLazyFrame_new_from_csv__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_csv__impl, 30},
-    {"savvy_PlRLazyFrame_new_from_ipc__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_ipc__impl, 13},
-    {"savvy_PlRLazyFrame_new_from_ndjson__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_ndjson__impl, 15},
-    {"savvy_PlRLazyFrame_new_from_parquet__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_parquet__impl, 18},
+    {"savvy_PlRLazyFrame_new_from_csv__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_csv__impl, 32},
+    {"savvy_PlRLazyFrame_new_from_ipc__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_ipc__impl, 11},
+    {"savvy_PlRLazyFrame_new_from_ndjson__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_ndjson__impl, 13},
+    {"savvy_PlRLazyFrame_new_from_parquet__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_parquet__impl, 17},
+    {"savvy_PlRLazyFrame_new_from_scan_lines__impl", (DL_FUNC) &savvy_PlRLazyFrame_new_from_scan_lines__impl, 8},
     {"savvy_PlRLazyFrame_null_count__impl", (DL_FUNC) &savvy_PlRLazyFrame_null_count__impl, 1},
-    {"savvy_PlRLazyFrame_pivot__impl", (DL_FUNC) &savvy_PlRLazyFrame_pivot__impl, 8},
-    {"savvy_PlRLazyFrame_profile__impl", (DL_FUNC) &savvy_PlRLazyFrame_profile__impl, 1},
+    {"savvy_PlRLazyFrame_pivot__impl", (DL_FUNC) &savvy_PlRLazyFrame_pivot__impl, 9},
     {"savvy_PlRLazyFrame_quantile__impl", (DL_FUNC) &savvy_PlRLazyFrame_quantile__impl, 3},
     {"savvy_PlRLazyFrame_remove__impl", (DL_FUNC) &savvy_PlRLazyFrame_remove__impl, 2},
     {"savvy_PlRLazyFrame_rename__impl", (DL_FUNC) &savvy_PlRLazyFrame_rename__impl, 4},
@@ -4016,13 +4055,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRLazyFrame_select__impl", (DL_FUNC) &savvy_PlRLazyFrame_select__impl, 2},
     {"savvy_PlRLazyFrame_select_seq__impl", (DL_FUNC) &savvy_PlRLazyFrame_select_seq__impl, 2},
     {"savvy_PlRLazyFrame_serialize_binary__impl", (DL_FUNC) &savvy_PlRLazyFrame_serialize_binary__impl, 1},
-    {"savvy_PlRLazyFrame_serialize_json__impl", (DL_FUNC) &savvy_PlRLazyFrame_serialize_json__impl, 1},
     {"savvy_PlRLazyFrame_shift__impl", (DL_FUNC) &savvy_PlRLazyFrame_shift__impl, 3},
     {"savvy_PlRLazyFrame_sink_batches__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_batches__impl, 4},
-    {"savvy_PlRLazyFrame_sink_csv__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_csv__impl, 21},
-    {"savvy_PlRLazyFrame_sink_ipc__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_ipc__impl, 9},
-    {"savvy_PlRLazyFrame_sink_json__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_json__impl, 7},
-    {"savvy_PlRLazyFrame_sink_parquet__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_parquet__impl, 15},
+    {"savvy_PlRLazyFrame_sink_csv__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_csv__impl, 23},
+    {"savvy_PlRLazyFrame_sink_ipc__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_ipc__impl, 8},
+    {"savvy_PlRLazyFrame_sink_ndjson__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_ndjson__impl, 9},
+    {"savvy_PlRLazyFrame_sink_parquet__impl", (DL_FUNC) &savvy_PlRLazyFrame_sink_parquet__impl, 14},
     {"savvy_PlRLazyFrame_slice__impl", (DL_FUNC) &savvy_PlRLazyFrame_slice__impl, 3},
     {"savvy_PlRLazyFrame_sort__impl", (DL_FUNC) &savvy_PlRLazyFrame_sort__impl, 6},
     {"savvy_PlRLazyFrame_sort_by_exprs__impl", (DL_FUNC) &savvy_PlRLazyFrame_sort_by_exprs__impl, 6},
@@ -4053,7 +4091,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRSelector_array__impl", (DL_FUNC) &savvy_PlRSelector_array__impl, 2},
     {"savvy_PlRSelector_by_dtype__impl", (DL_FUNC) &savvy_PlRSelector_by_dtype__impl, 1},
     {"savvy_PlRSelector_by_index__impl", (DL_FUNC) &savvy_PlRSelector_by_index__impl, 2},
-    {"savvy_PlRSelector_by_name__impl", (DL_FUNC) &savvy_PlRSelector_by_name__impl, 2},
+    {"savvy_PlRSelector_by_name__impl", (DL_FUNC) &savvy_PlRSelector_by_name__impl, 3},
     {"savvy_PlRSelector_categorical__impl", (DL_FUNC) &savvy_PlRSelector_categorical__impl, 0},
     {"savvy_PlRSelector_datetime__impl", (DL_FUNC) &savvy_PlRSelector_datetime__impl, 2},
     {"savvy_PlRSelector_decimal__impl", (DL_FUNC) &savvy_PlRSelector_decimal__impl, 0},
@@ -4081,9 +4119,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRSeries_as_str__impl", (DL_FUNC) &savvy_PlRSeries_as_str__impl, 1},
     {"savvy_PlRSeries_can_fast_explode_flag__impl", (DL_FUNC) &savvy_PlRSeries_can_fast_explode_flag__impl, 1},
     {"savvy_PlRSeries_cast__impl", (DL_FUNC) &savvy_PlRSeries_cast__impl, 3},
-    {"savvy_PlRSeries_cat_is_local__impl", (DL_FUNC) &savvy_PlRSeries_cat_is_local__impl, 1},
-    {"savvy_PlRSeries_cat_to_local__impl", (DL_FUNC) &savvy_PlRSeries_cat_to_local__impl, 1},
-    {"savvy_PlRSeries_cat_uses_lexical_ordering__impl", (DL_FUNC) &savvy_PlRSeries_cat_uses_lexical_ordering__impl, 1},
     {"savvy_PlRSeries_chunk_lengths__impl", (DL_FUNC) &savvy_PlRSeries_chunk_lengths__impl, 1},
     {"savvy_PlRSeries_clone__impl", (DL_FUNC) &savvy_PlRSeries_clone__impl, 1},
     {"savvy_PlRSeries_deserialize__impl", (DL_FUNC) &savvy_PlRSeries_deserialize__impl, 1},
@@ -4099,7 +4134,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_PlRSeries_is_sorted_ascending_flag__impl", (DL_FUNC) &savvy_PlRSeries_is_sorted_ascending_flag__impl, 1},
     {"savvy_PlRSeries_is_sorted_descending_flag__impl", (DL_FUNC) &savvy_PlRSeries_is_sorted_descending_flag__impl, 1},
     {"savvy_PlRSeries_len__impl", (DL_FUNC) &savvy_PlRSeries_len__impl, 1},
-    {"savvy_PlRSeries_list_to_struct__impl", (DL_FUNC) &savvy_PlRSeries_list_to_struct__impl, 3},
+    {"savvy_PlRSeries_list_to_struct__impl", (DL_FUNC) &savvy_PlRSeries_list_to_struct__impl, 2},
     {"savvy_PlRSeries_mul__impl", (DL_FUNC) &savvy_PlRSeries_mul__impl, 2},
     {"savvy_PlRSeries_n_chunks__impl", (DL_FUNC) &savvy_PlRSeries_n_chunks__impl, 1},
     {"savvy_PlRSeries_name__impl", (DL_FUNC) &savvy_PlRSeries_name__impl, 1},
@@ -4141,5 +4176,5 @@ void R_init_polars(DllInfo *dll) {
     R_useDynamicSymbols(dll, FALSE);
 
     // Functions for initialization, if any.
-
+    savvy_on_startup__impl(dll);
 }

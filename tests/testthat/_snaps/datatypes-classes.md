@@ -437,6 +437,21 @@
     Output
       Array(List(Array(String, shape=c(2))), shape=c(2, 2))
 
+# data types print Map(String, Int64)
+
+    Code
+      print(class(object))
+    Output
+      [1] "polars_dtype_map"    "polars_dtype_nested" "polars_dtype"       
+      [4] "polars_object"      
+
+---
+
+    Code
+      print(object)
+    Output
+      Map(String, Int64)
+
 # data types print Struct(a = Int32, b = String)
 
     Code
@@ -495,7 +510,7 @@
     Code
       print(object)
     Output
-      Categorical(ordering='lexical')
+      Categorical()
 
 # data types print Enum(c('a', 'b', 'c'))
 
@@ -510,6 +525,36 @@
       print(object)
     Output
       Enum(categories=c('a', 'b', 'c'))
+
+# Map dtype constructor validates inputs
+
+    Code
+      pl$Map(1, pl$Int64)
+    Condition
+      Error in `pl$Map()`:
+      ! Evaluation failed in `$Map()`.
+      Caused by error in `pl$Map()`:
+      ! `key` must be a polars data type, not the number 1.
+
+---
+
+    Code
+      pl$Map(pl$String, 1)
+    Condition
+      Error in `pl$Map()`:
+      ! Evaluation failed in `$Map()`.
+      Caused by error in `pl$Map()`:
+      ! `value` must be a polars data type, not the number 1.
+
+---
+
+    Code
+      pl$Map(pl$Null, pl$Int64)
+    Condition
+      Error in `pl$Map()`:
+      ! Evaluation failed in `$Map()`.
+      Caused by error:
+      ! Invalid operation: `null` cannot be used as a Map key dtype
 
 # Enum construct error non-character
 
@@ -541,20 +586,6 @@
       Caused by error in `pl$Enum()`:
       ! Enum categories must be unique, found duplicated: b, a
 
-# Decimal deprecation
-
-    Code
-      pl$Decimal(NULL, NULL)
-    Condition
-      Warning:
-      ! `precision` should not be `NULL`.
-      i Use an integer between 1 and 38 instead.
-      Warning:
-      ! `scale` should not be `NULL`.
-      i Use an integer between 0 and `precision` instead.
-    Output
-      Decimal(precision=38, scale=0)
-
 # invalid decimal (precision = 0, scale = 0)
 
     Code
@@ -563,7 +594,7 @@
       Error in `pl$Decimal()`:
       ! Evaluation failed in `$Decimal()`.
       Caused by error:
-      ! Invalid operation: precision must be between 1 and 38
+      ! Invalid operation: precision must be between 1 and 38, got 0
 
 # invalid decimal (precision = -1, scale = 0)
 
@@ -593,7 +624,7 @@
       Error in `pl$Decimal()`:
       ! Evaluation failed in `$Decimal()`.
       Caused by error:
-      ! Invalid operation: precision must be between 1 and 38
+      ! Invalid operation: precision must be between 1 and 38, got 39
 
 # invalid decimal (precision = 38, scale = 39)
 
@@ -603,7 +634,7 @@
       Error in `pl$Decimal()`:
       ! Evaluation failed in `$Decimal()`.
       Caused by error:
-      ! Invalid operation: scale must be less than or equal to precision
+      ! Invalid operation: scale must be less than or equal to precision, got scale 39 and precision 38
 
 # invalid decimal (precision = 39, scale = 1)
 
@@ -613,5 +644,5 @@
       Error in `pl$Decimal()`:
       ! Evaluation failed in `$Decimal()`.
       Caused by error:
-      ! Invalid operation: precision must be between 1 and 38
+      ! Invalid operation: precision must be between 1 and 38, got 39
 

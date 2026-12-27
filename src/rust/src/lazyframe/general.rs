@@ -6,7 +6,8 @@ use crate::{
     prelude::{sync_on_close::SyncOnCloseType, *},
 };
 use polars::{
-    io::{HiveOptions, RowIndex},
+    frame::PivotColumnNaming,
+    io::{HiveOptions, RowIndex, ndjson::NDJsonWriterOptions},
     polars_utils::slice_enum::Slice,
 };
 use savvy::{
@@ -14,6 +15,9 @@ use savvy::{
     StringSexp, savvy,
 };
 use std::num::NonZeroUsize;
+
+#[cfg(not(target_family = "wasm"))]
+use crate::r_threads::Rf_onintr;
 
 #[savvy]
 impl PlRLazyFrame {
@@ -111,52 +115,101 @@ impl PlRLazyFrame {
             r_threads::{ThreadCom, concurrent_handler},
             r_udf::{CONFIG, RUdfReturn, RUdfSignature},
         };
-        fn serve_r(
-            udf_sig: RUdfSignature,
-        ) -> std::result::Result<RUdfReturn, Box<dyn std::error::Error>> {
+        fn serve_r(udf_sig: RUdfSignature) -> savvy::Result<RUdfReturn> {
             udf_sig.eval()
         }
 
         let ldf = self.ldf.clone();
         let engine = <Wrap<Engine>>::try_from(engine)?.0;
 
-        #[cfg(not(target_arch = "wasm32"))]
-        let df = if ThreadCom::try_from_global(&CONFIG).is_ok() {
-            ldf.collect_with_engine(engine).map_err(RPolarsErr::from)?
-        } else {
-            concurrent_handler(
-                // closure 1: spawned by main thread
-                // tc is a ThreadCom which any child thread can use to submit R jobs to main thread
-                move |tc| {
-                    // get return value
-                    let retval = ldf.collect_with_engine(engine);
+        use polars_core::query_result::QueryResult;
 
-                    // drop the last two ThreadCom clones, signals to main/R-serving thread to shut down.
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use crate::r_threads::wrap_with_cancel;
+            use std::panic::AssertUnwindSafe;
+            use std::sync::{
+                Arc,
+                atomic::{AtomicBool, Ordering},
+            };
+
+            // Nested path (called from within a UDF): run directly, no cancellation.
+            if ThreadCom::try_from_global(&CONFIG).is_ok() {
+                let result = ldf.collect_with_engine(engine).map_err(RPolarsErr::from)?;
+                let df = match result {
+                    QueryResult::Single(df) => df,
+                    QueryResult::Multiple(_) => DataFrame::empty(),
+                };
+                return Ok(df.into());
+            }
+
+            // Top-level path: cancellation support via polars SIGINT hook.
+            let cancelled = Arc::new(AtomicBool::new(false));
+            let worker_cancelled = Arc::clone(&cancelled);
+
+            let concurrent_result = concurrent_handler(
+                move |tc| {
+                    let retval = wrap_with_cancel(
+                        &worker_cancelled,
+                        AssertUnwindSafe(|| ldf.collect_with_engine(engine)),
+                    );
                     ThreadCom::kill_global(&CONFIG);
                     drop(tc);
-
                     retval
                 },
-                // closure 2: how to serve polars worker R job request in main thread
                 serve_r,
-                // CONFIG is "global variable" where any new thread can request a clone of ThreadCom to establish contact with main thread
                 &CONFIG,
-            )
-            .map_err(|e| e.to_string())?
-            .map_err(RPolarsErr::from)?
-        };
+            );
+            // Back on the R main thread: release R functions no longer used.
+            crate::r_udf::release_pending_r_udfs();
+
+            // Check cancellation BEFORE converting errors.
+            if cancelled.load(Ordering::Acquire) {
+                // An R error raised in a user function takes precedence, so
+                // that the interrupted unwinding is resumed.
+                if let Err(e @ savvy::Error::Aborted(_)) = concurrent_result {
+                    return Err(e);
+                }
+                drop(concurrent_result);
+                // savvy::unwind_protect converts the R longjmp to a Rust Err so Rust
+                // destructors run normally; savvy's entry point re-raises via R_ContinueUnwind.
+                // If R_interrupts_suspended, Rf_onintr() returns without longjmping.
+                return match unsafe {
+                    savvy::unwind_protect(|| {
+                        Rf_onintr();
+                        std::ptr::null_mut()
+                    })
+                } {
+                    Err(e) => Err(e),
+                    Ok(_) => Err(savvy::Error::from("operation cancelled by user interrupt")),
+                };
+            }
+
+            // QueryResult::Multiple is currently unused by Polars (single-query collect
+            // always returns Single). This arm mirrors py-polars' handling.
+            // An R error raised in a user function is returned as is, so that
+            // savvy resumes the interrupted unwinding.
+            let result = concurrent_result?.map_err(RPolarsErr::from)?;
+            let df = match result {
+                QueryResult::Single(df) => df,
+                QueryResult::Multiple(_) => DataFrame::empty(),
+            };
+            return Ok(df.into());
+        }
 
         #[cfg(target_arch = "wasm32")]
-        let df = ldf.collect().map_err(RPolarsErr::from)?;
-
-        Ok(df.into())
+        Ok(ldf.collect().map_err(RPolarsErr::from)?.into())
     }
 
     fn slice(&self, offset: NumericScalar, len: Option<NumericScalar>) -> Result<Self> {
         let ldf = self.ldf.clone();
         let offset = <Wrap<i64>>::try_from(offset)?.0;
-        let len = len.map(<Wrap<u32>>::try_from).transpose()?.map(|l| l.0);
-        Ok(ldf.slice(offset, len.unwrap_or(u32::MAX)).into())
+        let len = len.map(<Wrap<usize>>::try_from).transpose()?.map(|l| l.0);
+        Ok(match Slice::new(offset, len) {
+            Some(slice) => ldf.slice(slice),
+            None => ldf,
+        }
+        .into())
     }
 
     fn tail(&self, n: NumericScalar) -> Result<Self> {
@@ -293,55 +346,6 @@ impl PlRLazyFrame {
             .into())
     }
 
-    fn profile(&self) -> Result<Sexp> {
-        use crate::{
-            r_threads::{ThreadCom, concurrent_handler},
-            r_udf::{CONFIG, RUdfReturn, RUdfSignature},
-        };
-        fn serve_r(
-            udf_sig: RUdfSignature,
-        ) -> std::result::Result<RUdfReturn, Box<dyn std::error::Error>> {
-            udf_sig.eval()
-        }
-
-        let ldf = self.ldf.clone();
-        let (data, timings) = if ThreadCom::try_from_global(&CONFIG).is_ok() {
-            let ldf = self.ldf.clone();
-            ldf.profile().map_err(RPolarsErr::from)?
-        } else {
-            concurrent_handler(
-                // closure 1: spawned by main thread
-                // tc is a ThreadCom which any child thread can use to submit R jobs to main thread
-                move |tc| {
-                    // get return value
-                    let retval = ldf.profile();
-
-                    // drop the last two ThreadCom clones, signals to main/R-serving thread to shut down.
-                    ThreadCom::kill_global(&CONFIG);
-                    drop(tc);
-
-                    retval
-                },
-                // closure 2: how to serve polars worker R job request in main thread
-                serve_r,
-                // CONFIG is "global variable" where any new thread can request a clone of ThreadCom to establish contact with main thread
-                &CONFIG,
-            )
-            .map_err(|e| e.to_string())?
-            .map_err(RPolarsErr::from)?
-        };
-
-        let data = <PlRDataFrame>::from(data);
-        let timings = <PlRDataFrame>::from(timings);
-
-        let mut out = OwnedListSexp::new(2, true)?;
-        unsafe {
-            out.set_value_unchecked(0, Sexp::try_from(data)?.0);
-            out.set_value_unchecked(1, Sexp::try_from(timings)?.0);
-        };
-        Ok(out.into())
-    }
-
     fn select_seq(&mut self, exprs: ListSexp) -> Result<Self> {
         let ldf = self.ldf.clone();
         let exprs = <Wrap<Vec<Expr>>>::try_from(exprs)?.0;
@@ -468,6 +472,7 @@ impl PlRLazyFrame {
             })))
             .suffix(suffix)
             .finish()
+            .map_err(RPolarsErr::from)?
             .into())
     }
 
@@ -512,17 +517,26 @@ impl PlRLazyFrame {
             .suffix(suffix)
             .maintain_order(maintain_order)
             .finish()
+            .map_err(RPolarsErr::from)?
             .into())
     }
 
-    fn join_where(&self, other: &PlRLazyFrame, predicates: ListSexp, suffix: &str) -> Result<Self> {
+    fn join_where(
+        &self,
+        other: &PlRLazyFrame,
+        predicates: ListSexp,
+        how: &str,
+        suffix: &str,
+    ) -> Result<Self> {
         let ldf = self.ldf.clone();
         let other = other.ldf.clone();
         let predicates = <Wrap<Vec<Expr>>>::try_from(predicates)?.0;
+        let how = <Wrap<JoinType>>::try_from(how)?.0;
 
         Ok(ldf
             .join_builder()
             .with(other)
+            .how(how)
             .suffix(suffix)
             .join_where(predicates)
             .into())
@@ -663,8 +677,10 @@ impl PlRLazyFrame {
         agg: &PlRExpr,
         maintain_order: bool,
         separator: &str,
+        column_naming: &str,
     ) -> Result<Self> {
         let ldf = self.ldf.clone();
+        let column_naming = <Wrap<PivotColumnNaming>>::try_from(column_naming)?.0;
         Ok(ldf
             .pivot(
                 on.inner.clone(),
@@ -674,6 +690,7 @@ impl PlRLazyFrame {
                 agg.inner.clone(),
                 maintain_order,
                 separator.into(),
+                column_naming,
             )
             .into())
     }
@@ -722,11 +739,11 @@ impl PlRLazyFrame {
         Ok(ldf.count().into())
     }
 
-    fn merge_sorted(&self, other: &PlRLazyFrame, key: &str) -> Result<Self> {
+    fn merge_sorted(&self, other: &PlRLazyFrame, key: &str, maintain_order: bool) -> Result<Self> {
         let out = self
             .ldf
             .clone()
-            .merge_sorted(other.ldf.clone(), key)
+            .merge_sorted(other.ldf.clone(), [key], maintain_order)
             .map_err(RPolarsErr::from)?;
         Ok(out.into())
     }
@@ -736,23 +753,20 @@ impl PlRLazyFrame {
         cache: bool,
         rechunk: bool,
         try_parse_hive_dates: bool,
-        retries: NumericScalar,
         row_index_offset: NumericScalar,
         n_rows: Option<NumericScalar>,
         row_index_name: Option<&str>,
         storage_options: Option<StringSexp>,
         hive_partitioning: Option<bool>,
         hive_schema: Option<ListSexp>,
-        file_cache_ttl: Option<NumericScalar>,
         include_file_paths: Option<&str>,
     ) -> Result<Self> {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let options = IpcScanOptions;
+            let options = IpcScanOptions::default();
 
             let sources = <Wrap<ScanSources>>::try_from(source)?.0;
             let row_index_offset = <Wrap<u32>>::try_from(row_index_offset)?.0;
-            let retries = <Wrap<usize>>::try_from(retries)?.0;
             let hive_schema = match hive_schema {
                 Some(x) => Some(<Wrap<Schema>>::try_from(x)?),
                 None => None,
@@ -778,10 +792,6 @@ impl PlRLazyFrame {
                 }
                 None => None,
             };
-            let file_cache_ttl = match file_cache_ttl {
-                Some(x) => Some(<Wrap<u64>>::try_from(x)?.0),
-                None => None,
-            };
             let hive_options = HiveOptions {
                 enabled: hive_partitioning,
                 hive_start_idx: 0,
@@ -792,9 +802,9 @@ impl PlRLazyFrame {
             let first_path = sources.first_path().map(|p| p.to_owned());
             let cloud_schema = first_path.and_then(|p| CloudScheme::from_path(p.as_str()));
 
-            let cloud_options = parse_cloud_options(cloud_schema, storage_options, retries)?;
+            let cloud_options = parse_cloud_options(cloud_schema, storage_options)?;
 
-            let mut unified_scan_args = UnifiedScanArgs {
+            let unified_scan_args = UnifiedScanArgs {
                 cloud_options,
                 pre_slice: n_rows.map(|len| Slice::Positive { offset: 0, len }),
                 cache,
@@ -805,15 +815,71 @@ impl PlRLazyFrame {
                 ..Default::default()
             };
 
-            if let Some(file_cache_ttl) = file_cache_ttl {
-                unified_scan_args
-                    .cloud_options
-                    .get_or_insert_default()
-                    .file_cache_ttl = file_cache_ttl;
-            }
-
             let lf = LazyFrame::scan_ipc_sources(sources, options, unified_scan_args)
                 .map_err(RPolarsErr::from)?;
+            Ok(lf.into())
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            Err(RPolarsErr::Other(format!("Not supported in WASM")).into())
+        }
+    }
+
+    fn new_from_scan_lines(
+        source: StringSexp,
+        name: &str,
+        row_index_offset: NumericScalar,
+        glob: bool,
+        n_rows: Option<NumericScalar>,
+        row_index_name: Option<&str>,
+        storage_options: Option<StringSexp>,
+        include_file_paths: Option<&str>,
+    ) -> Result<Self> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let sources = <Wrap<ScanSources>>::try_from(source)?.0;
+            let row_index_offset = <Wrap<u32>>::try_from(row_index_offset)?.0;
+            let n_rows = match n_rows {
+                Some(x) => Some(<Wrap<usize>>::try_from(x)?.0),
+                None => None,
+            };
+            let row_index = row_index_name.map(|x| RowIndex {
+                name: x.into(),
+                offset: row_index_offset,
+            });
+            let storage_options = match storage_options {
+                Some(x) => {
+                    let out = <Wrap<Vec<(String, String)>>>::try_from(x)
+                        .map_err(|_| {
+                            RPolarsErr::Other(
+                                "`storage_options` must be a named character vector".to_string(),
+                            )
+                        })?
+                        .0;
+                    Some(out)
+                }
+                None => None,
+            };
+
+            let first_path = sources.first_path().map(|p| p.to_owned());
+            let cloud_schema = first_path.and_then(|p| CloudScheme::from_path(p.as_str()));
+
+            let cloud_options = parse_cloud_options(cloud_schema, storage_options)?;
+
+            let unified_scan_args = UnifiedScanArgs {
+                cloud_options,
+                pre_slice: n_rows.map(|len| Slice::Positive { offset: 0, len }),
+                row_index,
+                include_file_paths: include_file_paths.map(|x| x.into()),
+                glob,
+                ..Default::default()
+            };
+
+            let dsl: DslPlan =
+                DslBuilder::scan_lines(sources, unified_scan_args, PlSmallStr::from(name))
+                    .map_err(RPolarsErr::from)?
+                    .build();
+            let lf: LazyFrame = dsl.into();
             Ok(lf.into())
         }
         #[cfg(target_arch = "wasm32")]
@@ -840,19 +906,21 @@ impl PlRLazyFrame {
         truncate_ragged_lines: bool,
         decimal_comma: bool,
         glob: bool,
-        retries: NumericScalar,
         row_index_offset: NumericScalar,
+        missing_columns: &str,
+        extra_columns: &str,
         comment_prefix: Option<&str>,
         quote_char: Option<&str>,
         null_values: Option<StringSexp>,
         infer_schema_length: Option<NumericScalar>,
+        infer_schema_files: Option<NumericScalar>,
         row_index_name: Option<&str>,
         n_rows: Option<NumericScalar>,
         overwrite_dtype: Option<ListSexp>,
         schema: Option<ListSexp>,
         storage_options: Option<StringSexp>,
-        file_cache_ttl: Option<NumericScalar>,
         include_file_paths: Option<&str>,
+        overwrite_dtype_slice: Option<ListSexp>,
     ) -> Result<Self> {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -864,6 +932,14 @@ impl PlRLazyFrame {
                 Some(x) => Some(<Wrap<usize>>::try_from(x)?.0),
                 None => None,
             };
+            let infer_schema_files = match infer_schema_files {
+                Some(x) => NonZeroUsize::new(<Wrap<usize>>::try_from(x)?.0).ok_or_else(|| {
+                    RPolarsErr::Other("`infer_schema_files` must be greater than 0".to_string())
+                })?,
+                None => NonZeroUsize::MAX,
+            };
+            let missing_columns_policy = <Wrap<MissingColumnsPolicy>>::try_from(missing_columns)?.0;
+            let extra_columns_policy = <Wrap<ExtraColumnsPolicy>>::try_from(extra_columns)?.0;
             let row_index_offset = <Wrap<u32>>::try_from(row_index_offset)?.0;
             let n_rows = match n_rows {
                 Some(x) => Some(<Wrap<usize>>::try_from(x)?.0),
@@ -871,11 +947,6 @@ impl PlRLazyFrame {
             };
             let null_values = match null_values {
                 Some(x) => Some(<Wrap<NullValues>>::try_from(x)?.0),
-                None => None,
-            };
-            let retries = <Wrap<usize>>::try_from(retries)?.0;
-            let file_cache_ttl = match file_cache_ttl {
-                Some(x) => Some(<Wrap<u64>>::try_from(x)?.0),
                 None => None,
             };
             let quote_char = quote_char
@@ -907,6 +978,10 @@ impl PlRLazyFrame {
                 Some(x) => Some(<Wrap<Schema>>::try_from(x)?.0),
                 None => None,
             };
+            let overwrite_dtype_slice = match overwrite_dtype_slice {
+                Some(x) => Some(<Wrap<Vec<DataType>>>::try_from(x)?.0),
+                None => None,
+            };
             let schema = match schema {
                 Some(x) => Some(<Wrap<Schema>>::try_from(x)?.0),
                 None => None,
@@ -928,15 +1003,12 @@ impl PlRLazyFrame {
             let first_path = sources.first_path().map(|p| p.to_owned());
             let cloud_schema = first_path.and_then(|p| CloudScheme::from_path(p.as_str()));
 
-            let mut cloud_options = parse_cloud_options(cloud_schema, storage_options, retries)?;
-
-            if let Some(file_cache_ttl) = file_cache_ttl {
-                cloud_options.get_or_insert_default().file_cache_ttl = file_cache_ttl;
-            }
+            let cloud_options = parse_cloud_options(cloud_schema, storage_options)?;
 
             LazyCsvReader::new_with_sources(sources)
                 .with_cloud_options(cloud_options)
                 .with_infer_schema_length(infer_schema_length)
+                .with_infer_schema_files(infer_schema_files)
                 .with_separator(separator)
                 .with_has_header(has_header)
                 .with_ignore_errors(ignore_errors)
@@ -944,6 +1016,7 @@ impl PlRLazyFrame {
                 .with_n_rows(n_rows)
                 .with_cache(cache)
                 .with_dtype_overwrite(overwrite_dtype.map(Arc::new))
+                .with_dtype_overwrite_by_position(overwrite_dtype_slice.map(Arc::new))
                 .with_schema(schema.map(Arc::new))
                 .with_low_memory(low_memory)
                 .with_comment_prefix(comment_prefix.map(|x| x.into()))
@@ -961,6 +1034,8 @@ impl PlRLazyFrame {
                 .with_glob(glob)
                 .with_raise_if_empty(raise_if_empty)
                 .with_include_file_paths(include_file_paths.map(|x| x.into()))
+                .with_missing_columns_policy(Some(missing_columns_policy))
+                .with_extra_columns_policy(extra_columns_policy)
                 .finish()
                 .map_err(RPolarsErr::from)
                 .map(PlRLazyFrame::from)
@@ -980,7 +1055,6 @@ impl PlRLazyFrame {
         low_memory: bool,
         use_statistics: bool,
         try_parse_hive_dates: bool,
-        retries: NumericScalar,
         glob: bool,
         missing_columns: &str,
         row_index_offset: NumericScalar,
@@ -1001,7 +1075,6 @@ impl PlRLazyFrame {
                 None => None,
             };
             let parallel = <Wrap<ParallelStrategy>>::try_from(parallel)?.0;
-            let retries = <Wrap<usize>>::try_from(retries)?.0;
             let hive_schema = match hive_schema {
                 Some(x) => Some(Arc::new(<Wrap<Schema>>::try_from(x)?.0)),
                 None => None,
@@ -1040,12 +1113,13 @@ impl PlRLazyFrame {
                 parallel,
                 low_memory,
                 use_statistics,
+                decryption: None,
             };
 
             let first_path = sources.first_path().map(|p| p.to_owned());
             let cloud_schema = first_path.and_then(|p| CloudScheme::from_path(p.as_str()));
 
-            let cloud_options = parse_cloud_options(cloud_schema, storage_options, retries)?;
+            let cloud_options = parse_cloud_options(cloud_schema, storage_options)?;
 
             let unified_scan_args = UnifiedScanArgs {
                 cloud_options,
@@ -1078,7 +1152,6 @@ impl PlRLazyFrame {
         low_memory: bool,
         rechunk: bool,
         ignore_errors: bool,
-        retries: NumericScalar,
         row_index_offset: NumericScalar,
         row_index_name: Option<&str>,
         infer_schema_length: Option<NumericScalar>,
@@ -1088,7 +1161,6 @@ impl PlRLazyFrame {
         n_rows: Option<NumericScalar>,
         include_file_paths: Option<&str>,
         storage_options: Option<StringSexp>,
-        file_cache_ttl: Option<NumericScalar>,
     ) -> Result<Self> {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -1106,11 +1178,6 @@ impl PlRLazyFrame {
                 Some(x) => Some(<Wrap<usize>>::try_from(x)?.0),
                 None => None,
             };
-            let file_cache_ttl = match file_cache_ttl {
-                Some(x) => Some(<Wrap<u64>>::try_from(x)?.0),
-                None => None,
-            };
-            let retries = <Wrap<usize>>::try_from(retries)?.0;
             let schema = match schema {
                 Some(x) => Some(<Wrap<Schema>>::try_from(x)?.0),
                 None => None,
@@ -1140,11 +1207,7 @@ impl PlRLazyFrame {
             let first_path = sources.first_path().map(|p| p.to_owned());
             let cloud_schema = first_path.and_then(|p| CloudScheme::from_path(p.as_str()));
 
-            let mut cloud_options = parse_cloud_options(cloud_schema, storage_options, retries)?;
-
-            if let Some(file_cache_ttl) = file_cache_ttl {
-                cloud_options.get_or_insert_default().file_cache_ttl = file_cache_ttl;
-            }
+            let cloud_options = parse_cloud_options(cloud_schema, storage_options)?;
 
             LazyJsonLineReader::new_with_sources(sources)
                 .with_cloud_options(cloud_options)
@@ -1177,7 +1240,6 @@ impl PlRLazyFrame {
         stat_max: bool,
         stat_distinct_count: bool,
         stat_null_count: bool,
-        retries: NumericScalar,
         sync_on_close: &str,
         maintain_order: bool,
         mkdir: bool,
@@ -1198,6 +1260,7 @@ impl PlRLazyFrame {
                 max_value: stat_max,
                 null_count: stat_null_count,
                 distinct_count: stat_distinct_count,
+                binary_statistics_truncate_length: None,
             };
             let compression_level: Option<i32> = match compression_level {
                 Some(x) => Some(x.as_i32()?),
@@ -1212,7 +1275,6 @@ impl PlRLazyFrame {
                 Some(x) => Some(<Wrap<usize>>::try_from(x)?.0),
                 None => None,
             };
-            let retries = <Wrap<usize>>::try_from(retries)?.0;
             let storage_options = match storage_options {
                 Some(x) => {
                     let out = <Wrap<Vec<(String, String)>>>::try_from(x)
@@ -1233,17 +1295,19 @@ impl PlRLazyFrame {
                 row_group_size,
                 data_page_size,
                 key_value_metadata: None,
-                field_overwrites: vec![],
+                arrow_schema: None,
+                compat_level: None,
+                encryption: None,
             };
 
-            let cloud_options =
-                parse_cloud_options(target.cloud_scheme(), storage_options, retries)?;
+            let cloud_options = parse_cloud_options(target.cloud_scheme(), storage_options)?;
 
             let unified_sink_args = UnifiedSinkArgs {
                 mkdir,
                 maintain_order,
                 sync_on_close: <Wrap<SyncOnCloseType>>::try_from(sync_on_close)?.0,
                 cloud_options: cloud_options.map(Arc::new),
+                sinked_paths_callback: None,
             };
 
             self.ldf
@@ -1267,12 +1331,13 @@ impl PlRLazyFrame {
         &self,
         target: Sexp,
         include_bom: bool,
+        compression: &str,
+        check_extension: bool,
         include_header: bool,
         separator: &str,
         line_terminator: &str,
         quote_char: &str,
         batch_size: NumericScalar,
-        retries: NumericScalar,
         sync_on_close: &str,
         maintain_order: bool,
         mkdir: bool,
@@ -1285,6 +1350,7 @@ impl PlRLazyFrame {
         null_value: Option<&str>,
         quote_style: Option<&str>,
         storage_options: Option<StringSexp>,
+        compression_level: Option<NumericScalar>,
     ) -> Result<Self> {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -1294,7 +1360,6 @@ impl PlRLazyFrame {
                 Some(x) => <Wrap<QuoteStyle>>::try_from(x)?.0,
                 None => QuoteStyle::default(),
             };
-            let retries = <Wrap<usize>>::try_from(retries)?.0;
             let null_value = null_value
                 .map(PlSmallStr::from_str)
                 .unwrap_or(SerializeOptions::default().null);
@@ -1318,6 +1383,10 @@ impl PlRLazyFrame {
                 }
                 None => None,
             };
+            let compression_level = match compression_level {
+                Some(x) => Some(<Wrap<u32>>::try_from(x)?.0),
+                None => None,
+            };
 
             let serialize_options = SerializeOptions {
                 date_format: date_format.map(PlSmallStr::from_str),
@@ -1338,16 +1407,19 @@ impl PlRLazyFrame {
                 include_header,
                 batch_size,
                 serialize_options: serialize_options.into(),
+                compression: ExternalCompression::try_from(compression, compression_level)
+                    .map_err(RPolarsErr::from)?,
+                check_extension,
             };
 
-            let cloud_options =
-                parse_cloud_options(target.cloud_scheme(), storage_options, retries)?;
+            let cloud_options = parse_cloud_options(target.cloud_scheme(), storage_options)?;
 
             let unified_sink_args = UnifiedSinkArgs {
                 mkdir,
                 maintain_order,
                 sync_on_close: <Wrap<SyncOnCloseType>>::try_from(sync_on_close)?.0,
                 cloud_options: cloud_options.map(Arc::new),
+                sinked_paths_callback: None,
             };
 
             self.ldf
@@ -1363,19 +1435,20 @@ impl PlRLazyFrame {
         }
     }
 
-    fn sink_json(
+    fn sink_ndjson(
         &self,
         target: Sexp,
-        retries: NumericScalar,
+        compression: &str,
+        check_extension: bool,
         sync_on_close: &str,
         maintain_order: bool,
         mkdir: bool,
+        compression_level: Option<NumericScalar>,
         storage_options: Option<StringSexp>,
     ) -> Result<Self> {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let target = <Wrap<SinkDestination>>::try_from(target)?.0;
-            let retries = <Wrap<usize>>::try_from(retries)?.0;
             let storage_options = match storage_options {
                 Some(x) => {
                     let out = <Wrap<Vec<(String, String)>>>::try_from(x)
@@ -1390,15 +1463,23 @@ impl PlRLazyFrame {
                 None => None,
             };
 
-            let options = JsonWriterOptions {};
+            let compression_level = match compression_level {
+                Some(x) => Some(<Wrap<u32>>::try_from(x)?.0),
+                None => None,
+            };
+            let options = NDJsonWriterOptions {
+                compression: ExternalCompression::try_from(compression, compression_level)
+                    .map_err(RPolarsErr::from)?,
+                check_extension,
+            };
 
-            let cloud_options =
-                parse_cloud_options(target.cloud_scheme(), storage_options, retries)?;
+            let cloud_options = parse_cloud_options(target.cloud_scheme(), storage_options)?;
             let unified_sink_args = UnifiedSinkArgs {
                 mkdir,
                 maintain_order,
                 sync_on_close: <Wrap<SyncOnCloseType>>::try_from(sync_on_close)?.0,
                 cloud_options: cloud_options.map(Arc::new),
+                sinked_paths_callback: None,
             };
 
             self.ldf
@@ -1419,7 +1500,6 @@ impl PlRLazyFrame {
         target: Sexp,
         compression: &str,
         compat_level: Sexp,
-        retries: NumericScalar,
         sync_on_close: &str,
         maintain_order: bool,
         mkdir: bool,
@@ -1428,7 +1508,6 @@ impl PlRLazyFrame {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let target = <Wrap<SinkDestination>>::try_from(target)?.0;
-            let retries = <Wrap<usize>>::try_from(retries)?.0;
             let compression: Option<IpcCompression> =
                 <Wrap<Option<IpcCompression>>>::try_from(compression)?.0;
             let compat_level = <Wrap<CompatLevel>>::try_from(compat_level)?.0;
@@ -1452,14 +1531,14 @@ impl PlRLazyFrame {
                 ..Default::default()
             };
 
-            let cloud_options =
-                parse_cloud_options(target.cloud_scheme(), storage_options, retries)?;
+            let cloud_options = parse_cloud_options(target.cloud_scheme(), storage_options)?;
 
             let unified_sink_args = UnifiedSinkArgs {
                 mkdir,
                 maintain_order,
                 sync_on_close: <Wrap<SyncOnCloseType>>::try_from(sync_on_close)?.0,
                 cloud_options: cloud_options.map(Arc::new),
+                sinked_paths_callback: None,
             };
 
             self.ldf

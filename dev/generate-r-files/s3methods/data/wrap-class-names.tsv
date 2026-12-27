@@ -1,0 +1,14 @@
+backend_class	constructor
+polars::PlRChainedThen	new_polars_chained_then
+polars::PlRChainedWhen	new_polars_chained_when
+polars::PlRDataFrame	new_polars_data_frame
+polars::PlRDataType	new_polars_dtype
+polars::PlRDataTypeExpr	new_polars_datatype_expr
+polars::PlRExpr	new_polars_expr
+polars::PlRLazyFrame	new_polars_lazy_frame
+polars::PlRLazyGroupBy	new_polars_lazy_group_by
+polars::PlRSQLContext	new_polars_sql_context
+polars::PlRSelector	new_polars_selector
+polars::PlRSeries	new_polars_series
+polars::PlRThen	new_polars_then
+polars::PlRWhen	new_polars_when

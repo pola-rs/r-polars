@@ -59,6 +59,11 @@ NULL
 }
 
 
+`as_list` <- function(`s`) {
+  .savvy_wrap_PlRExpr(.Call(savvy_as_list__impl, `s`))
+}
+
+
 `as_struct` <- function(`exprs`) {
   .savvy_wrap_PlRExpr(.Call(savvy_as_struct__impl, `exprs`))
 }
@@ -177,6 +182,11 @@ NULL
   `start` <- .savvy_extract_ptr(`start`, "polars::PlRExpr")
   `end` <- .savvy_extract_ptr(`end`, "polars::PlRExpr")
   .savvy_wrap_PlRExpr(.Call(savvy_datetime_ranges__impl, `start`, `end`, `every`, `closed`, `time_unit`, `time_zone`))
+}
+
+
+`drain_warnings` <- function() {
+  .Call(savvy_drain_warnings__impl)
 }
 
 
@@ -556,8 +566,8 @@ class(`PlRChainedWhen`) <- c("polars::PlRChainedWhen__bundle", "savvy_polars__se
 }
 
 `PlRDataFrame_hash_rows` <- function(self) {
-  function(`seed`, `seed_1`, `seed_2`, `seed_3`) {
-    .savvy_wrap_PlRSeries(.Call(savvy_PlRDataFrame_hash_rows__impl, `self`, `seed`, `seed_1`, `seed_2`, `seed_3`))
+  function(`seed`) {
+    .savvy_wrap_PlRSeries(.Call(savvy_PlRDataFrame_hash_rows__impl, `self`, `seed`))
   }
 }
 
@@ -616,14 +626,14 @@ class(`PlRChainedWhen`) <- c("polars::PlRChainedWhen__bundle", "savvy_polars__se
 }
 
 `PlRDataFrame_sample_frac` <- function(self) {
-  function(`frac`, `with_replacement`, `shuffle`, `seed` = NULL) {
+  function(`frac`, `with_replacement`, `shuffle` = NULL, `seed` = NULL) {
     `frac` <- .savvy_extract_ptr(`frac`, "polars::PlRSeries")
     .savvy_wrap_PlRDataFrame(.Call(savvy_PlRDataFrame_sample_frac__impl, `self`, `frac`, `with_replacement`, `shuffle`, `seed`))
   }
 }
 
 `PlRDataFrame_sample_n` <- function(self) {
-  function(`n`, `with_replacement`, `shuffle`, `seed` = NULL) {
+  function(`n`, `with_replacement`, `shuffle` = NULL, `seed` = NULL) {
     `n` <- .savvy_extract_ptr(`n`, "polars::PlRSeries")
     .savvy_wrap_PlRDataFrame(.Call(savvy_PlRDataFrame_sample_n__impl, `self`, `n`, `with_replacement`, `shuffle`, `seed`))
   }
@@ -890,6 +900,12 @@ class(`PlRDataFrame`) <- c("polars::PlRDataFrame__bundle", "savvy_polars__sealed
   .savvy_wrap_PlRDataType(.Call(savvy_PlRDataType_new_list__impl, `inner`))
 }
 
+`PlRDataType`$`new_map` <- function(`key`, `value`) {
+  `key` <- .savvy_extract_ptr(`key`, "polars::PlRDataType")
+  `value` <- .savvy_extract_ptr(`value`, "polars::PlRDataType")
+  .savvy_wrap_PlRDataType(.Call(savvy_PlRDataType_new_map__impl, `key`, `value`))
+}
+
 `PlRDataType`$`new_struct` <- function(`fields`) {
   .savvy_wrap_PlRDataType(.Call(savvy_PlRDataType_new_struct__impl, `fields`))
 }
@@ -1076,12 +1092,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
-`PlRExpr_agg_groups` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_agg_groups__impl, `self`))
-  }
-}
-
 `PlRExpr_alias` <- function(self) {
   function(`name`) {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_alias__impl, `self`, `name`))
@@ -1194,18 +1204,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
-`PlRExpr_arr_all` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_all__impl, `self`))
-  }
-}
-
-`PlRExpr_arr_any` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_any__impl, `self`))
-  }
-}
-
 `PlRExpr_arr_arg_max` <- function(self) {
   function() {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_arg_max__impl, `self`))
@@ -1229,6 +1227,13 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   function(`expr`) {
     `expr` <- .savvy_extract_ptr(`expr`, "polars::PlRExpr")
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_count_matches__impl, `self`, `expr`))
+  }
+}
+
+`PlRExpr_arr_dot` <- function(self) {
+  function(`other`) {
+    `other` <- .savvy_extract_ptr(`other`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_dot__impl, `self`, `other`))
   }
 }
 
@@ -1277,18 +1282,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
-`PlRExpr_arr_n_unique` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_n_unique__impl, `self`))
-  }
-}
-
-`PlRExpr_arr_reverse` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_reverse__impl, `self`))
-  }
-}
-
 `PlRExpr_arr_shift` <- function(self) {
   function(`n`) {
     `n` <- .savvy_extract_ptr(`n`, "polars::PlRExpr")
@@ -1321,14 +1314,8 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 }
 
 `PlRExpr_arr_to_struct` <- function(self) {
-  function(`name_gen` = NULL) {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_to_struct__impl, `self`, `name_gen`))
-  }
-}
-
-`PlRExpr_arr_unique` <- function(self) {
-  function(`maintain_order`) {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_unique__impl, `self`, `maintain_order`))
+  function(`fields` = NULL) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_arr_to_struct__impl, `self`, `fields`))
   }
 }
 
@@ -1370,6 +1357,27 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
+`PlRExpr_bin_find` <- function(self) {
+  function(`literal`) {
+    `literal` <- .savvy_extract_ptr(`literal`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_find__impl, `self`, `literal`))
+  }
+}
+
+`PlRExpr_bin_find_many` <- function(self) {
+  function(`patterns`, `ascii_case_insensitive`, `overlapping`, `leftmost`) {
+    `patterns` <- .savvy_extract_ptr(`patterns`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_find_many__impl, `self`, `patterns`, `ascii_case_insensitive`, `overlapping`, `leftmost`))
+  }
+}
+
+`PlRExpr_bin_get` <- function(self) {
+  function(`index`, `null_on_oob`) {
+    `index` <- .savvy_extract_ptr(`index`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_get__impl, `self`, `index`, `null_on_oob`))
+  }
+}
+
 `PlRExpr_bin_hex_decode` <- function(self) {
   function(`strict`) {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_hex_decode__impl, `self`, `strict`))
@@ -1379,6 +1387,42 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 `PlRExpr_bin_hex_encode` <- function(self) {
   function() {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_hex_encode__impl, `self`))
+  }
+}
+
+`PlRExpr_bin_intervals` <- function(self) {
+  function(`breaks`, `include_intervals`, `right_closed`, `labels` = NULL) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_intervals__impl, `self`, `breaks`, `include_intervals`, `right_closed`, `labels`))
+  }
+}
+
+`PlRExpr_bin_intervals_uniform` <- function(self) {
+  function(`n_bins`, `include_intervals`, `right_closed`, `labels` = NULL) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_intervals_uniform__impl, `self`, `n_bins`, `include_intervals`, `right_closed`, `labels`))
+  }
+}
+
+`PlRExpr_bin_quantiles` <- function(self) {
+  function(`quantiles`, `include_intervals`, `right_closed`, `labels` = NULL) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_quantiles__impl, `self`, `quantiles`, `include_intervals`, `right_closed`, `labels`))
+  }
+}
+
+`PlRExpr_bin_quantiles_uniform` <- function(self) {
+  function(`n_bins`, `include_intervals`, `right_closed`, `labels` = NULL) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_quantiles_uniform__impl, `self`, `n_bins`, `include_intervals`, `right_closed`, `labels`))
+  }
+}
+
+`PlRExpr_bin_ranks` <- function(self) {
+  function(`ranks`, `include_intervals`, `labels` = NULL) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_ranks__impl, `self`, `ranks`, `include_intervals`, `labels`))
+  }
+}
+
+`PlRExpr_bin_ranks_uniform` <- function(self) {
+  function(`n_bins`, `include_intervals`, `labels` = NULL) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_bin_ranks_uniform__impl, `self`, `n_bins`, `include_intervals`, `labels`))
   }
 }
 
@@ -1472,14 +1516,21 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 
 `PlRExpr_cast` <- function(self) {
   function(`dtype`, `strict`, `wrap_numerical`) {
-    `dtype` <- .savvy_extract_ptr(`dtype`, "polars::PlRDataType")
+    `dtype` <- .savvy_extract_ptr(`dtype`, "polars::PlRDataTypeExpr")
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_cast__impl, `self`, `dtype`, `strict`, `wrap_numerical`))
   }
 }
 
-`PlRExpr_cat_get_categories` <- function(self) {
+`PlRExpr_cat_physical` <- function(self) {
   function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_cat_get_categories__impl, `self`))
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_cat_physical__impl, `self`))
+  }
+}
+
+`PlRExpr_cat_to` <- function(self) {
+  function(`dtype`, `strict`) {
+    `dtype` <- .savvy_extract_ptr(`dtype`, "polars::PlRDataTypeExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_cat_to__impl, `self`, `dtype`, `strict`))
   }
 }
 
@@ -1618,6 +1669,7 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 `PlRExpr_dt_add_business_days` <- function(self) {
   function(`n`, `week_mask`, `holidays`, `roll`) {
     `n` <- .savvy_extract_ptr(`n`, "polars::PlRExpr")
+    `holidays` <- .savvy_extract_ptr(`holidays`, "polars::PlRExpr")
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_dt_add_business_days__impl, `self`, `n`, `week_mask`, `holidays`, `roll`))
   }
 }
@@ -1881,12 +1933,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
-`PlRExpr_dt_with_time_unit` <- function(self) {
-  function(`time_unit`) {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_dt_with_time_unit__impl, `self`, `time_unit`))
-  }
-}
-
 `PlRExpr_dt_year` <- function(self) {
   function() {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_dt_year__impl, `self`))
@@ -1929,6 +1975,12 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 `PlRExpr_ewm_std` <- function(self) {
   function(`alpha`, `adjust`, `bias`, `min_samples`, `ignore_nulls`) {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_ewm_std__impl, `self`, `alpha`, `adjust`, `bias`, `min_samples`, `ignore_nulls`))
+  }
+}
+
+`PlRExpr_ewm_sum` <- function(self) {
+  function(`alpha`, `min_samples`, `ignore_nulls`) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_ewm_sum__impl, `self`, `alpha`, `min_samples`, `ignore_nulls`))
   }
 }
 
@@ -2005,9 +2057,9 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 }
 
 `PlRExpr_gather` <- function(self) {
-  function(`idx`) {
+  function(`idx`, `null_on_oob`) {
     `idx` <- .savvy_extract_ptr(`idx`, "polars::PlRExpr")
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_gather__impl, `self`, `idx`))
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_gather__impl, `self`, `idx`, `null_on_oob`))
   }
 }
 
@@ -2039,8 +2091,8 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 }
 
 `PlRExpr_hash` <- function(self) {
-  function(`seed`, `seed_1`, `seed_2`, `seed_3`) {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_hash__impl, `self`, `seed`, `seed_1`, `seed_2`, `seed_3`))
+  function(`seed`) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_hash__impl, `self`, `seed`))
   }
 }
 
@@ -2052,8 +2104,8 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 }
 
 `PlRExpr_implode` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_implode__impl, `self`))
+  function(`maintain_order`) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_implode__impl, `self`, `maintain_order`))
   }
 }
 
@@ -2196,18 +2248,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
-`PlRExpr_list_all` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_all__impl, `self`))
-  }
-}
-
-`PlRExpr_list_any` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_any__impl, `self`))
-  }
-}
-
 `PlRExpr_list_arg_max` <- function(self) {
   function() {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_arg_max__impl, `self`))
@@ -2312,27 +2352,15 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
-`PlRExpr_list_n_unique` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_n_unique__impl, `self`))
-  }
-}
-
-`PlRExpr_list_reverse` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_reverse__impl, `self`))
-  }
-}
-
 `PlRExpr_list_sample_frac` <- function(self) {
-  function(`frac`, `with_replacement`, `shuffle`, `seed` = NULL) {
+  function(`frac`, `with_replacement`, `shuffle` = NULL, `seed` = NULL) {
     `frac` <- .savvy_extract_ptr(`frac`, "polars::PlRExpr")
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_sample_frac__impl, `self`, `frac`, `with_replacement`, `shuffle`, `seed`))
   }
 }
 
 `PlRExpr_list_sample_n` <- function(self) {
-  function(`n`, `with_replacement`, `shuffle`, `seed` = NULL) {
+  function(`n`, `with_replacement`, `shuffle` = NULL, `seed` = NULL) {
     `n` <- .savvy_extract_ptr(`n`, "polars::PlRExpr")
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_sample_n__impl, `self`, `n`, `with_replacement`, `shuffle`, `seed`))
   }
@@ -2390,12 +2418,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
-`PlRExpr_list_unique` <- function(self) {
-  function(`maintain_order`) {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_unique__impl, `self`, `maintain_order`))
-  }
-}
-
 `PlRExpr_list_var` <- function(self) {
   function(`ddof`) {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_list_var__impl, `self`, `ddof`))
@@ -2436,9 +2458,9 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 }
 
 `PlRExpr_map_batches` <- function(self) {
-  function(`lambda`, `output_type` = NULL) {
-    `output_type` <- .savvy_extract_ptr(`output_type`, "polars::PlRDataType")
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_map_batches__impl, `self`, `lambda`, `output_type`))
+  function(`lambda`, `is_elementwise`, `returns_scalar`, `output_type` = NULL) {
+    `output_type` <- .savvy_extract_ptr(`output_type`, "polars::PlRDataTypeExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_map_batches__impl, `self`, `lambda`, `is_elementwise`, `returns_scalar`, `output_type`))
   }
 }
 
@@ -2728,15 +2750,10 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
-`PlRExpr_rechunk` <- function(self) {
-  function() {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_rechunk__impl, `self`))
-  }
-}
-
 `PlRExpr_reinterpret` <- function(self) {
-  function(`signed`) {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_reinterpret__impl, `self`, `signed`))
+  function(`signed` = NULL, `dtype` = NULL) {
+    `dtype` <- .savvy_extract_ptr(`dtype`, "polars::PlRDataType")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_reinterpret__impl, `self`, `signed`, `dtype`))
   }
 }
 
@@ -2945,14 +2962,14 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 }
 
 `PlRExpr_sample_frac` <- function(self) {
-  function(`frac`, `with_replacement`, `shuffle`, `seed` = NULL) {
+  function(`frac`, `with_replacement`, `shuffle` = NULL, `seed` = NULL) {
     `frac` <- .savvy_extract_ptr(`frac`, "polars::PlRExpr")
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_sample_frac__impl, `self`, `frac`, `with_replacement`, `shuffle`, `seed`))
   }
 }
 
 `PlRExpr_sample_n` <- function(self) {
-  function(`n`, `with_replacement`, `shuffle`, `seed` = NULL) {
+  function(`n`, `with_replacement`, `shuffle` = NULL, `seed` = NULL) {
     `n` <- .savvy_extract_ptr(`n`, "polars::PlRExpr")
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_sample_n__impl, `self`, `n`, `with_replacement`, `shuffle`, `seed`))
   }
@@ -2978,8 +2995,8 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 }
 
 `PlRExpr_set_sorted_flag` <- function(self) {
-  function(`descending`) {
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_set_sorted_flag__impl, `self`, `descending`))
+  function(`descending`, `nulls_last`) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_set_sorted_flag__impl, `self`, `descending`, `nulls_last`))
   }
 }
 
@@ -3250,16 +3267,44 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
 }
 
 `PlRExpr_str_split` <- function(self) {
-  function(`by`, `inclusive`) {
+  function(`by`) {
     `by` <- .savvy_extract_ptr(`by`, "polars::PlRExpr")
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_str_split__impl, `self`, `by`, `inclusive`))
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_str_split__impl, `self`, `by`))
   }
 }
 
 `PlRExpr_str_split_exact` <- function(self) {
-  function(`by`, `n`, `inclusive`) {
+  function(`by`, `n`) {
     `by` <- .savvy_extract_ptr(`by`, "polars::PlRExpr")
-    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_str_split_exact__impl, `self`, `by`, `n`, `inclusive`))
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_str_split_exact__impl, `self`, `by`, `n`))
+  }
+}
+
+`PlRExpr_str_split_exact_inclusive` <- function(self) {
+  function(`by`, `n`) {
+    `by` <- .savvy_extract_ptr(`by`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_str_split_exact_inclusive__impl, `self`, `by`, `n`))
+  }
+}
+
+`PlRExpr_str_split_inclusive` <- function(self) {
+  function(`by`) {
+    `by` <- .savvy_extract_ptr(`by`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_str_split_inclusive__impl, `self`, `by`))
+  }
+}
+
+`PlRExpr_str_split_regex` <- function(self) {
+  function(`by`, `strict`) {
+    `by` <- .savvy_extract_ptr(`by`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_str_split_regex__impl, `self`, `by`, `strict`))
+  }
+}
+
+`PlRExpr_str_split_regex_inclusive` <- function(self) {
+  function(`by`, `strict`) {
+    `by` <- .savvy_extract_ptr(`by`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_str_split_regex_inclusive__impl, `self`, `by`, `strict`))
   }
 }
 
@@ -3377,6 +3422,12 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
+`PlRExpr_struct_drop` <- function(self) {
+  function(`names`, `strict`) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_struct_drop__impl, `self`, `names`, `strict`))
+  }
+}
+
 `PlRExpr_struct_field_by_index` <- function(self) {
   function(`index`) {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_struct_field_by_index__impl, `self`, `index`))
@@ -3452,6 +3503,19 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   }
 }
 
+`PlRExpr_trunc_div` <- function(self) {
+  function(`rhs`) {
+    `rhs` <- .savvy_extract_ptr(`rhs`, "polars::PlRExpr")
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_trunc_div__impl, `self`, `rhs`))
+  }
+}
+
+`PlRExpr_truncate` <- function(self) {
+  function(`decimals`) {
+    .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_truncate__impl, `self`, `decimals`))
+  }
+}
+
 `PlRExpr_unique` <- function(self) {
   function() {
     .savvy_wrap_PlRExpr(.Call(savvy_PlRExpr_unique__impl, `self`))
@@ -3500,7 +3564,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$.ptr <- ptr
   e$`abs` <- `PlRExpr_abs`(ptr)
   e$`add` <- `PlRExpr_add`(ptr)
-  e$`agg_groups` <- `PlRExpr_agg_groups`(ptr)
   e$`alias` <- `PlRExpr_alias`(ptr)
   e$`all` <- `PlRExpr_all`(ptr)
   e$`and` <- `PlRExpr_and`(ptr)
@@ -3519,12 +3582,11 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`arg_sort` <- `PlRExpr_arg_sort`(ptr)
   e$`arg_unique` <- `PlRExpr_arg_unique`(ptr)
   e$`arr_agg` <- `PlRExpr_arr_agg`(ptr)
-  e$`arr_all` <- `PlRExpr_arr_all`(ptr)
-  e$`arr_any` <- `PlRExpr_arr_any`(ptr)
   e$`arr_arg_max` <- `PlRExpr_arr_arg_max`(ptr)
   e$`arr_arg_min` <- `PlRExpr_arr_arg_min`(ptr)
   e$`arr_contains` <- `PlRExpr_arr_contains`(ptr)
   e$`arr_count_matches` <- `PlRExpr_arr_count_matches`(ptr)
+  e$`arr_dot` <- `PlRExpr_arr_dot`(ptr)
   e$`arr_eval` <- `PlRExpr_arr_eval`(ptr)
   e$`arr_get` <- `PlRExpr_arr_get`(ptr)
   e$`arr_join` <- `PlRExpr_arr_join`(ptr)
@@ -3532,23 +3594,29 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`arr_max` <- `PlRExpr_arr_max`(ptr)
   e$`arr_median` <- `PlRExpr_arr_median`(ptr)
   e$`arr_min` <- `PlRExpr_arr_min`(ptr)
-  e$`arr_n_unique` <- `PlRExpr_arr_n_unique`(ptr)
-  e$`arr_reverse` <- `PlRExpr_arr_reverse`(ptr)
   e$`arr_shift` <- `PlRExpr_arr_shift`(ptr)
   e$`arr_sort` <- `PlRExpr_arr_sort`(ptr)
   e$`arr_std` <- `PlRExpr_arr_std`(ptr)
   e$`arr_sum` <- `PlRExpr_arr_sum`(ptr)
   e$`arr_to_list` <- `PlRExpr_arr_to_list`(ptr)
   e$`arr_to_struct` <- `PlRExpr_arr_to_struct`(ptr)
-  e$`arr_unique` <- `PlRExpr_arr_unique`(ptr)
   e$`arr_var` <- `PlRExpr_arr_var`(ptr)
   e$`as_str` <- `PlRExpr_as_str`(ptr)
   e$`bin_base64_decode` <- `PlRExpr_bin_base64_decode`(ptr)
   e$`bin_base64_encode` <- `PlRExpr_bin_base64_encode`(ptr)
   e$`bin_contains` <- `PlRExpr_bin_contains`(ptr)
   e$`bin_ends_with` <- `PlRExpr_bin_ends_with`(ptr)
+  e$`bin_find` <- `PlRExpr_bin_find`(ptr)
+  e$`bin_find_many` <- `PlRExpr_bin_find_many`(ptr)
+  e$`bin_get` <- `PlRExpr_bin_get`(ptr)
   e$`bin_hex_decode` <- `PlRExpr_bin_hex_decode`(ptr)
   e$`bin_hex_encode` <- `PlRExpr_bin_hex_encode`(ptr)
+  e$`bin_intervals` <- `PlRExpr_bin_intervals`(ptr)
+  e$`bin_intervals_uniform` <- `PlRExpr_bin_intervals_uniform`(ptr)
+  e$`bin_quantiles` <- `PlRExpr_bin_quantiles`(ptr)
+  e$`bin_quantiles_uniform` <- `PlRExpr_bin_quantiles_uniform`(ptr)
+  e$`bin_ranks` <- `PlRExpr_bin_ranks`(ptr)
+  e$`bin_ranks_uniform` <- `PlRExpr_bin_ranks_uniform`(ptr)
   e$`bin_reinterpret` <- `PlRExpr_bin_reinterpret`(ptr)
   e$`bin_size_bytes` <- `PlRExpr_bin_size_bytes`(ptr)
   e$`bin_starts_with` <- `PlRExpr_bin_starts_with`(ptr)
@@ -3564,7 +3632,8 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`bottom_k` <- `PlRExpr_bottom_k`(ptr)
   e$`bottom_k_by` <- `PlRExpr_bottom_k_by`(ptr)
   e$`cast` <- `PlRExpr_cast`(ptr)
-  e$`cat_get_categories` <- `PlRExpr_cat_get_categories`(ptr)
+  e$`cat_physical` <- `PlRExpr_cat_physical`(ptr)
+  e$`cat_to` <- `PlRExpr_cat_to`(ptr)
   e$`cbrt` <- `PlRExpr_cbrt`(ptr)
   e$`ceil` <- `PlRExpr_ceil`(ptr)
   e$`clip` <- `PlRExpr_clip`(ptr)
@@ -3628,7 +3697,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`dt_truncate` <- `PlRExpr_dt_truncate`(ptr)
   e$`dt_week` <- `PlRExpr_dt_week`(ptr)
   e$`dt_weekday` <- `PlRExpr_dt_weekday`(ptr)
-  e$`dt_with_time_unit` <- `PlRExpr_dt_with_time_unit`(ptr)
   e$`dt_year` <- `PlRExpr_dt_year`(ptr)
   e$`entropy` <- `PlRExpr_entropy`(ptr)
   e$`eq` <- `PlRExpr_eq`(ptr)
@@ -3636,6 +3704,7 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`ewm_mean` <- `PlRExpr_ewm_mean`(ptr)
   e$`ewm_mean_by` <- `PlRExpr_ewm_mean_by`(ptr)
   e$`ewm_std` <- `PlRExpr_ewm_std`(ptr)
+  e$`ewm_sum` <- `PlRExpr_ewm_sum`(ptr)
   e$`ewm_var` <- `PlRExpr_ewm_var`(ptr)
   e$`exp` <- `PlRExpr_exp`(ptr)
   e$`explode` <- `PlRExpr_explode`(ptr)
@@ -3677,8 +3746,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`last` <- `PlRExpr_last`(ptr)
   e$`len` <- `PlRExpr_len`(ptr)
   e$`list_agg` <- `PlRExpr_list_agg`(ptr)
-  e$`list_all` <- `PlRExpr_list_all`(ptr)
-  e$`list_any` <- `PlRExpr_list_any`(ptr)
   e$`list_arg_max` <- `PlRExpr_list_arg_max`(ptr)
   e$`list_arg_min` <- `PlRExpr_list_arg_min`(ptr)
   e$`list_contains` <- `PlRExpr_list_contains`(ptr)
@@ -3695,8 +3762,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`list_mean` <- `PlRExpr_list_mean`(ptr)
   e$`list_median` <- `PlRExpr_list_median`(ptr)
   e$`list_min` <- `PlRExpr_list_min`(ptr)
-  e$`list_n_unique` <- `PlRExpr_list_n_unique`(ptr)
-  e$`list_reverse` <- `PlRExpr_list_reverse`(ptr)
   e$`list_sample_frac` <- `PlRExpr_list_sample_frac`(ptr)
   e$`list_sample_n` <- `PlRExpr_list_sample_n`(ptr)
   e$`list_set_operation` <- `PlRExpr_list_set_operation`(ptr)
@@ -3707,7 +3772,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`list_sum` <- `PlRExpr_list_sum`(ptr)
   e$`list_to_array` <- `PlRExpr_list_to_array`(ptr)
   e$`list_to_struct` <- `PlRExpr_list_to_struct`(ptr)
-  e$`list_unique` <- `PlRExpr_list_unique`(ptr)
   e$`list_var` <- `PlRExpr_list_var`(ptr)
   e$`log` <- `PlRExpr_log`(ptr)
   e$`log1p` <- `PlRExpr_log1p`(ptr)
@@ -3761,7 +3825,6 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`quantile` <- `PlRExpr_quantile`(ptr)
   e$`radians` <- `PlRExpr_radians`(ptr)
   e$`rank` <- `PlRExpr_rank`(ptr)
-  e$`rechunk` <- `PlRExpr_rechunk`(ptr)
   e$`reinterpret` <- `PlRExpr_reinterpret`(ptr)
   e$`rem` <- `PlRExpr_rem`(ptr)
   e$`repeat_by` <- `PlRExpr_repeat_by`(ptr)
@@ -3842,6 +3905,10 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`str_slice` <- `PlRExpr_str_slice`(ptr)
   e$`str_split` <- `PlRExpr_str_split`(ptr)
   e$`str_split_exact` <- `PlRExpr_str_split_exact`(ptr)
+  e$`str_split_exact_inclusive` <- `PlRExpr_str_split_exact_inclusive`(ptr)
+  e$`str_split_inclusive` <- `PlRExpr_str_split_inclusive`(ptr)
+  e$`str_split_regex` <- `PlRExpr_str_split_regex`(ptr)
+  e$`str_split_regex_inclusive` <- `PlRExpr_str_split_regex_inclusive`(ptr)
   e$`str_splitn` <- `PlRExpr_str_splitn`(ptr)
   e$`str_starts_with` <- `PlRExpr_str_starts_with`(ptr)
   e$`str_strip_chars` <- `PlRExpr_str_strip_chars`(ptr)
@@ -3859,6 +3926,7 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`str_to_titlecase` <- `PlRExpr_str_to_titlecase`(ptr)
   e$`str_to_uppercase` <- `PlRExpr_str_to_uppercase`(ptr)
   e$`str_zfill` <- `PlRExpr_str_zfill`(ptr)
+  e$`struct_drop` <- `PlRExpr_struct_drop`(ptr)
   e$`struct_field_by_index` <- `PlRExpr_struct_field_by_index`(ptr)
   e$`struct_json_encode` <- `PlRExpr_struct_json_encode`(ptr)
   e$`struct_multiple_fields` <- `PlRExpr_struct_multiple_fields`(ptr)
@@ -3871,6 +3939,8 @@ class(`PlRDataTypeExpr`) <- c("polars::PlRDataTypeExpr__bundle", "savvy_polars__
   e$`to_physical` <- `PlRExpr_to_physical`(ptr)
   e$`top_k` <- `PlRExpr_top_k`(ptr)
   e$`top_k_by` <- `PlRExpr_top_k_by`(ptr)
+  e$`trunc_div` <- `PlRExpr_trunc_div`(ptr)
+  e$`truncate` <- `PlRExpr_truncate`(ptr)
   e$`unique` <- `PlRExpr_unique`(ptr)
   e$`unique_counts` <- `PlRExpr_unique_counts`(ptr)
   e$`unique_stable` <- `PlRExpr_unique_stable`(ptr)
@@ -4058,9 +4128,9 @@ class(`PlRExpr`) <- c("polars::PlRExpr__bundle", "savvy_polars__sealed")
 }
 
 `PlRLazyFrame_join_where` <- function(self) {
-  function(`other`, `predicates`, `suffix`) {
+  function(`other`, `predicates`, `how`, `suffix`) {
     `other` <- .savvy_extract_ptr(`other`, "polars::PlRLazyFrame")
-    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_join_where__impl, `self`, `other`, `predicates`, `suffix`))
+    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_join_where__impl, `self`, `other`, `predicates`, `how`, `suffix`))
   }
 }
 
@@ -4083,9 +4153,9 @@ class(`PlRExpr`) <- c("polars::PlRExpr__bundle", "savvy_polars__sealed")
 }
 
 `PlRLazyFrame_merge_sorted` <- function(self) {
-  function(`other`, `key`) {
+  function(`other`, `key`, `maintain_order`) {
     `other` <- .savvy_extract_ptr(`other`, "polars::PlRLazyFrame")
-    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_merge_sorted__impl, `self`, `other`, `key`))
+    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_merge_sorted__impl, `self`, `other`, `key`, `maintain_order`))
   }
 }
 
@@ -4102,19 +4172,13 @@ class(`PlRExpr`) <- c("polars::PlRExpr__bundle", "savvy_polars__sealed")
 }
 
 `PlRLazyFrame_pivot` <- function(self) {
-  function(`on`, `on_columns`, `index`, `values`, `agg`, `maintain_order`, `separator`) {
+  function(`on`, `on_columns`, `index`, `values`, `agg`, `maintain_order`, `separator`, `column_naming`) {
     `on` <- .savvy_extract_ptr(`on`, "polars::PlRSelector")
     `on_columns` <- .savvy_extract_ptr(`on_columns`, "polars::PlRDataFrame")
     `index` <- .savvy_extract_ptr(`index`, "polars::PlRSelector")
     `values` <- .savvy_extract_ptr(`values`, "polars::PlRSelector")
     `agg` <- .savvy_extract_ptr(`agg`, "polars::PlRExpr")
-    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_pivot__impl, `self`, `on`, `on_columns`, `index`, `values`, `agg`, `maintain_order`, `separator`))
-  }
-}
-
-`PlRLazyFrame_profile` <- function(self) {
-  function() {
-    .Call(savvy_PlRLazyFrame_profile__impl, `self`)
+    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_pivot__impl, `self`, `on`, `on_columns`, `index`, `values`, `agg`, `maintain_order`, `separator`, `column_naming`))
   }
 }
 
@@ -4169,12 +4233,6 @@ class(`PlRExpr`) <- c("polars::PlRExpr__bundle", "savvy_polars__sealed")
   }
 }
 
-`PlRLazyFrame_serialize_json` <- function(self) {
-  function() {
-    .Call(savvy_PlRLazyFrame_serialize_json__impl, `self`)
-  }
-}
-
 `PlRLazyFrame_shift` <- function(self) {
   function(`n`, `fill_value` = NULL) {
     `n` <- .savvy_extract_ptr(`n`, "polars::PlRExpr")
@@ -4190,26 +4248,26 @@ class(`PlRExpr`) <- c("polars::PlRExpr__bundle", "savvy_polars__sealed")
 }
 
 `PlRLazyFrame_sink_csv` <- function(self) {
-  function(`target`, `include_bom`, `include_header`, `separator`, `line_terminator`, `quote_char`, `batch_size`, `retries`, `sync_on_close`, `maintain_order`, `mkdir`, `decimal_comma`, `datetime_format` = NULL, `date_format` = NULL, `time_format` = NULL, `float_scientific` = NULL, `float_precision` = NULL, `null_value` = NULL, `quote_style` = NULL, `storage_options` = NULL) {
-    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_sink_csv__impl, `self`, `target`, `include_bom`, `include_header`, `separator`, `line_terminator`, `quote_char`, `batch_size`, `retries`, `sync_on_close`, `maintain_order`, `mkdir`, `decimal_comma`, `datetime_format`, `date_format`, `time_format`, `float_scientific`, `float_precision`, `null_value`, `quote_style`, `storage_options`))
+  function(`target`, `include_bom`, `compression`, `check_extension`, `include_header`, `separator`, `line_terminator`, `quote_char`, `batch_size`, `sync_on_close`, `maintain_order`, `mkdir`, `decimal_comma`, `datetime_format` = NULL, `date_format` = NULL, `time_format` = NULL, `float_scientific` = NULL, `float_precision` = NULL, `null_value` = NULL, `quote_style` = NULL, `storage_options` = NULL, `compression_level` = NULL) {
+    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_sink_csv__impl, `self`, `target`, `include_bom`, `compression`, `check_extension`, `include_header`, `separator`, `line_terminator`, `quote_char`, `batch_size`, `sync_on_close`, `maintain_order`, `mkdir`, `decimal_comma`, `datetime_format`, `date_format`, `time_format`, `float_scientific`, `float_precision`, `null_value`, `quote_style`, `storage_options`, `compression_level`))
   }
 }
 
 `PlRLazyFrame_sink_ipc` <- function(self) {
-  function(`target`, `compression`, `compat_level`, `retries`, `sync_on_close`, `maintain_order`, `mkdir`, `storage_options` = NULL) {
-    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_sink_ipc__impl, `self`, `target`, `compression`, `compat_level`, `retries`, `sync_on_close`, `maintain_order`, `mkdir`, `storage_options`))
+  function(`target`, `compression`, `compat_level`, `sync_on_close`, `maintain_order`, `mkdir`, `storage_options` = NULL) {
+    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_sink_ipc__impl, `self`, `target`, `compression`, `compat_level`, `sync_on_close`, `maintain_order`, `mkdir`, `storage_options`))
   }
 }
 
-`PlRLazyFrame_sink_json` <- function(self) {
-  function(`target`, `retries`, `sync_on_close`, `maintain_order`, `mkdir`, `storage_options` = NULL) {
-    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_sink_json__impl, `self`, `target`, `retries`, `sync_on_close`, `maintain_order`, `mkdir`, `storage_options`))
+`PlRLazyFrame_sink_ndjson` <- function(self) {
+  function(`target`, `compression`, `check_extension`, `sync_on_close`, `maintain_order`, `mkdir`, `compression_level` = NULL, `storage_options` = NULL) {
+    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_sink_ndjson__impl, `self`, `target`, `compression`, `check_extension`, `sync_on_close`, `maintain_order`, `mkdir`, `compression_level`, `storage_options`))
   }
 }
 
 `PlRLazyFrame_sink_parquet` <- function(self) {
-  function(`target`, `compression`, `stat_min`, `stat_max`, `stat_distinct_count`, `stat_null_count`, `retries`, `sync_on_close`, `maintain_order`, `mkdir`, `compression_level` = NULL, `row_group_size` = NULL, `data_page_size` = NULL, `storage_options` = NULL) {
-    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_sink_parquet__impl, `self`, `target`, `compression`, `stat_min`, `stat_max`, `stat_distinct_count`, `stat_null_count`, `retries`, `sync_on_close`, `maintain_order`, `mkdir`, `compression_level`, `row_group_size`, `data_page_size`, `storage_options`))
+  function(`target`, `compression`, `stat_min`, `stat_max`, `stat_distinct_count`, `stat_null_count`, `sync_on_close`, `maintain_order`, `mkdir`, `compression_level` = NULL, `row_group_size` = NULL, `data_page_size` = NULL, `storage_options` = NULL) {
+    .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_sink_parquet__impl, `self`, `target`, `compression`, `stat_min`, `stat_max`, `stat_distinct_count`, `stat_null_count`, `sync_on_close`, `maintain_order`, `mkdir`, `compression_level`, `row_group_size`, `data_page_size`, `storage_options`))
   }
 }
 
@@ -4351,7 +4409,6 @@ class(`PlRExpr`) <- c("polars::PlRExpr__bundle", "savvy_polars__sealed")
   e$`min` <- `PlRLazyFrame_min`(ptr)
   e$`null_count` <- `PlRLazyFrame_null_count`(ptr)
   e$`pivot` <- `PlRLazyFrame_pivot`(ptr)
-  e$`profile` <- `PlRLazyFrame_profile`(ptr)
   e$`quantile` <- `PlRLazyFrame_quantile`(ptr)
   e$`remove` <- `PlRLazyFrame_remove`(ptr)
   e$`rename` <- `PlRLazyFrame_rename`(ptr)
@@ -4360,12 +4417,11 @@ class(`PlRExpr`) <- c("polars::PlRExpr__bundle", "savvy_polars__sealed")
   e$`select` <- `PlRLazyFrame_select`(ptr)
   e$`select_seq` <- `PlRLazyFrame_select_seq`(ptr)
   e$`serialize_binary` <- `PlRLazyFrame_serialize_binary`(ptr)
-  e$`serialize_json` <- `PlRLazyFrame_serialize_json`(ptr)
   e$`shift` <- `PlRLazyFrame_shift`(ptr)
   e$`sink_batches` <- `PlRLazyFrame_sink_batches`(ptr)
   e$`sink_csv` <- `PlRLazyFrame_sink_csv`(ptr)
   e$`sink_ipc` <- `PlRLazyFrame_sink_ipc`(ptr)
-  e$`sink_json` <- `PlRLazyFrame_sink_json`(ptr)
+  e$`sink_ndjson` <- `PlRLazyFrame_sink_ndjson`(ptr)
   e$`sink_parquet` <- `PlRLazyFrame_sink_parquet`(ptr)
   e$`slice` <- `PlRLazyFrame_slice`(ptr)
   e$`sort` <- `PlRLazyFrame_sort`(ptr)
@@ -4399,20 +4455,24 @@ class(`PlRExpr`) <- c("polars::PlRExpr__bundle", "savvy_polars__sealed")
   .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_deserialize_binary__impl, `data`))
 }
 
-`PlRLazyFrame`$`new_from_csv` <- function(`source`, `separator`, `has_header`, `ignore_errors`, `skip_rows`, `cache`, `missing_utf8_is_empty_string`, `low_memory`, `rechunk`, `skip_rows_after_header`, `encoding`, `try_parse_dates`, `eol_char`, `raise_if_empty`, `truncate_ragged_lines`, `decimal_comma`, `glob`, `retries`, `row_index_offset`, `comment_prefix` = NULL, `quote_char` = NULL, `null_values` = NULL, `infer_schema_length` = NULL, `row_index_name` = NULL, `n_rows` = NULL, `overwrite_dtype` = NULL, `schema` = NULL, `storage_options` = NULL, `file_cache_ttl` = NULL, `include_file_paths` = NULL) {
-  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_csv__impl, `source`, `separator`, `has_header`, `ignore_errors`, `skip_rows`, `cache`, `missing_utf8_is_empty_string`, `low_memory`, `rechunk`, `skip_rows_after_header`, `encoding`, `try_parse_dates`, `eol_char`, `raise_if_empty`, `truncate_ragged_lines`, `decimal_comma`, `glob`, `retries`, `row_index_offset`, `comment_prefix`, `quote_char`, `null_values`, `infer_schema_length`, `row_index_name`, `n_rows`, `overwrite_dtype`, `schema`, `storage_options`, `file_cache_ttl`, `include_file_paths`))
+`PlRLazyFrame`$`new_from_csv` <- function(`source`, `separator`, `has_header`, `ignore_errors`, `skip_rows`, `cache`, `missing_utf8_is_empty_string`, `low_memory`, `rechunk`, `skip_rows_after_header`, `encoding`, `try_parse_dates`, `eol_char`, `raise_if_empty`, `truncate_ragged_lines`, `decimal_comma`, `glob`, `row_index_offset`, `missing_columns`, `extra_columns`, `comment_prefix` = NULL, `quote_char` = NULL, `null_values` = NULL, `infer_schema_length` = NULL, `infer_schema_files` = NULL, `row_index_name` = NULL, `n_rows` = NULL, `overwrite_dtype` = NULL, `schema` = NULL, `storage_options` = NULL, `include_file_paths` = NULL, `overwrite_dtype_slice` = NULL) {
+  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_csv__impl, `source`, `separator`, `has_header`, `ignore_errors`, `skip_rows`, `cache`, `missing_utf8_is_empty_string`, `low_memory`, `rechunk`, `skip_rows_after_header`, `encoding`, `try_parse_dates`, `eol_char`, `raise_if_empty`, `truncate_ragged_lines`, `decimal_comma`, `glob`, `row_index_offset`, `missing_columns`, `extra_columns`, `comment_prefix`, `quote_char`, `null_values`, `infer_schema_length`, `infer_schema_files`, `row_index_name`, `n_rows`, `overwrite_dtype`, `schema`, `storage_options`, `include_file_paths`, `overwrite_dtype_slice`))
 }
 
-`PlRLazyFrame`$`new_from_ipc` <- function(`source`, `cache`, `rechunk`, `try_parse_hive_dates`, `retries`, `row_index_offset`, `n_rows` = NULL, `row_index_name` = NULL, `storage_options` = NULL, `hive_partitioning` = NULL, `hive_schema` = NULL, `file_cache_ttl` = NULL, `include_file_paths` = NULL) {
-  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_ipc__impl, `source`, `cache`, `rechunk`, `try_parse_hive_dates`, `retries`, `row_index_offset`, `n_rows`, `row_index_name`, `storage_options`, `hive_partitioning`, `hive_schema`, `file_cache_ttl`, `include_file_paths`))
+`PlRLazyFrame`$`new_from_ipc` <- function(`source`, `cache`, `rechunk`, `try_parse_hive_dates`, `row_index_offset`, `n_rows` = NULL, `row_index_name` = NULL, `storage_options` = NULL, `hive_partitioning` = NULL, `hive_schema` = NULL, `include_file_paths` = NULL) {
+  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_ipc__impl, `source`, `cache`, `rechunk`, `try_parse_hive_dates`, `row_index_offset`, `n_rows`, `row_index_name`, `storage_options`, `hive_partitioning`, `hive_schema`, `include_file_paths`))
 }
 
-`PlRLazyFrame`$`new_from_ndjson` <- function(`source`, `low_memory`, `rechunk`, `ignore_errors`, `retries`, `row_index_offset`, `row_index_name` = NULL, `infer_schema_length` = NULL, `schema` = NULL, `schema_overrides` = NULL, `batch_size` = NULL, `n_rows` = NULL, `include_file_paths` = NULL, `storage_options` = NULL, `file_cache_ttl` = NULL) {
-  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_ndjson__impl, `source`, `low_memory`, `rechunk`, `ignore_errors`, `retries`, `row_index_offset`, `row_index_name`, `infer_schema_length`, `schema`, `schema_overrides`, `batch_size`, `n_rows`, `include_file_paths`, `storage_options`, `file_cache_ttl`))
+`PlRLazyFrame`$`new_from_ndjson` <- function(`source`, `low_memory`, `rechunk`, `ignore_errors`, `row_index_offset`, `row_index_name` = NULL, `infer_schema_length` = NULL, `schema` = NULL, `schema_overrides` = NULL, `batch_size` = NULL, `n_rows` = NULL, `include_file_paths` = NULL, `storage_options` = NULL) {
+  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_ndjson__impl, `source`, `low_memory`, `rechunk`, `ignore_errors`, `row_index_offset`, `row_index_name`, `infer_schema_length`, `schema`, `schema_overrides`, `batch_size`, `n_rows`, `include_file_paths`, `storage_options`))
 }
 
-`PlRLazyFrame`$`new_from_parquet` <- function(`source`, `cache`, `parallel`, `rechunk`, `low_memory`, `use_statistics`, `try_parse_hive_dates`, `retries`, `glob`, `missing_columns`, `row_index_offset`, `storage_options` = NULL, `n_rows` = NULL, `row_index_name` = NULL, `hive_partitioning` = NULL, `schema` = NULL, `hive_schema` = NULL, `include_file_paths` = NULL) {
-  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_parquet__impl, `source`, `cache`, `parallel`, `rechunk`, `low_memory`, `use_statistics`, `try_parse_hive_dates`, `retries`, `glob`, `missing_columns`, `row_index_offset`, `storage_options`, `n_rows`, `row_index_name`, `hive_partitioning`, `schema`, `hive_schema`, `include_file_paths`))
+`PlRLazyFrame`$`new_from_parquet` <- function(`source`, `cache`, `parallel`, `rechunk`, `low_memory`, `use_statistics`, `try_parse_hive_dates`, `glob`, `missing_columns`, `row_index_offset`, `storage_options` = NULL, `n_rows` = NULL, `row_index_name` = NULL, `hive_partitioning` = NULL, `schema` = NULL, `hive_schema` = NULL, `include_file_paths` = NULL) {
+  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_parquet__impl, `source`, `cache`, `parallel`, `rechunk`, `low_memory`, `use_statistics`, `try_parse_hive_dates`, `glob`, `missing_columns`, `row_index_offset`, `storage_options`, `n_rows`, `row_index_name`, `hive_partitioning`, `schema`, `hive_schema`, `include_file_paths`))
+}
+
+`PlRLazyFrame`$`new_from_scan_lines` <- function(`source`, `name`, `row_index_offset`, `glob`, `n_rows` = NULL, `row_index_name` = NULL, `storage_options` = NULL, `include_file_paths` = NULL) {
+  .savvy_wrap_PlRLazyFrame(.Call(savvy_PlRLazyFrame_new_from_scan_lines__impl, `source`, `name`, `row_index_offset`, `glob`, `n_rows`, `row_index_name`, `storage_options`, `include_file_paths`))
 }
 
 
@@ -4605,8 +4665,8 @@ class(`PlRSQLContext`) <- c("polars::PlRSQLContext__bundle", "savvy_polars__seal
   .savvy_wrap_PlRSelector(.Call(savvy_PlRSelector_by_index__impl, `indices`, `require_all`))
 }
 
-`PlRSelector`$`by_name` <- function(`names`, `require_all`) {
-  .savvy_wrap_PlRSelector(.Call(savvy_PlRSelector_by_name__impl, `names`, `require_all`))
+`PlRSelector`$`by_name` <- function(`names`, `require_all`, `expand_patterns`) {
+  .savvy_wrap_PlRSelector(.Call(savvy_PlRSelector_by_name__impl, `names`, `require_all`, `expand_patterns`))
 }
 
 `PlRSelector`$`categorical` <- function() {
@@ -4718,24 +4778,6 @@ class(`PlRSelector`) <- c("polars::PlRSelector__bundle", "savvy_polars__sealed")
   }
 }
 
-`PlRSeries_cat_is_local` <- function(self) {
-  function() {
-    .Call(savvy_PlRSeries_cat_is_local__impl, `self`)
-  }
-}
-
-`PlRSeries_cat_to_local` <- function(self) {
-  function() {
-    .savvy_wrap_PlRSeries(.Call(savvy_PlRSeries_cat_to_local__impl, `self`))
-  }
-}
-
-`PlRSeries_cat_uses_lexical_ordering` <- function(self) {
-  function() {
-    .Call(savvy_PlRSeries_cat_uses_lexical_ordering__impl, `self`)
-  }
-}
-
 `PlRSeries_chunk_lengths` <- function(self) {
   function() {
     .Call(savvy_PlRSeries_chunk_lengths__impl, `self`)
@@ -4817,8 +4859,8 @@ class(`PlRSelector`) <- c("polars::PlRSelector__bundle", "savvy_polars__sealed")
 }
 
 `PlRSeries_list_to_struct` <- function(self) {
-  function(`n_field_strategy`, `name_gen` = NULL) {
-    .savvy_wrap_PlRSeries(.Call(savvy_PlRSeries_list_to_struct__impl, `self`, `n_field_strategy`, `name_gen`))
+  function(`fields`) {
+    .savvy_wrap_PlRSeries(.Call(savvy_PlRSeries_list_to_struct__impl, `self`, `fields`))
   }
 }
 
@@ -4942,9 +4984,6 @@ class(`PlRSelector`) <- c("polars::PlRSelector__bundle", "savvy_polars__sealed")
   e$`as_str` <- `PlRSeries_as_str`(ptr)
   e$`can_fast_explode_flag` <- `PlRSeries_can_fast_explode_flag`(ptr)
   e$`cast` <- `PlRSeries_cast`(ptr)
-  e$`cat_is_local` <- `PlRSeries_cat_is_local`(ptr)
-  e$`cat_to_local` <- `PlRSeries_cat_to_local`(ptr)
-  e$`cat_uses_lexical_ordering` <- `PlRSeries_cat_uses_lexical_ordering`(ptr)
   e$`chunk_lengths` <- `PlRSeries_chunk_lengths`(ptr)
   e$`clone` <- `PlRSeries_clone`(ptr)
   e$`div` <- `PlRSeries_div`(ptr)

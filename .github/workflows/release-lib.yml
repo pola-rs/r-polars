@@ -48,7 +48,7 @@ jobs:
       packages: write
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: prep Rust
         working-directory: src/rust
@@ -72,23 +72,73 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y musl-tools
 
+      - name: setup Zig (C toolchain for musl cross-compilation)
+        if: matrix.target == 'aarch64-unknown-linux-musl'
+        run: |
+          # This runner is native ARM64, so install the aarch64-linux Zig build
+          # directly instead of relying on an action (the action's post-cleanup
+          # step fails to find `zig` on PATH).
+          mkdir -p "$HOME/.zig"
+          curl -fsSL \
+            https://ziglang.org/download/0.16.0/zig-aarch64-linux-0.16.0.tar.xz \
+            -o /tmp/zig.tar.xz
+          echo 'ea4b09bfb22ec6f6c6ceac57ab63efb6b46e17ab08d21f69f3a48b38e1534f17  /tmp/zig.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/zig.tar.xz -C "$HOME/.zig" --strip-components=1
+          # GITHUB_PATH only applies to later steps, so export for this step
+          echo "$HOME/.zig" >>"$GITHUB_PATH"
+          export PATH="$HOME/.zig:$PATH"
+          zig version
+
       - name: pref for aarch64-unknown-linux-musl
         if: matrix.target == 'aarch64-unknown-linux-musl'
-        # Ref <https://github.com/rust-lang/stacker/issues/80>
+        # Use Zig's cross-compiler as the C compiler and linker for the musl
+        # target. Unlike the previous CC=aarch64-linux-gnu-gcc workaround, zig
+        # cc targets musl directly, so C (jemalloc, ring, ...) is compiled
+        # against musl headers and never leaks glibc fortification symbols like
+        # __fprintf_chk (fixes #1760). It also provides working atomics, unlike
+        # the Ubuntu musl-gcc wrapper.
+        #
+        # We point at the wrapper script rather than `zig cc` directly because
+        # Zig rejects the Rust-style target triple (`aarch64-unknown-linux-musl`)
+        # that the cc crate passes; the wrapper rewrites it to Zig's own format
+        # (`aarch64-linux-musl`) before invoking `zig cc`.
         run: |
-          echo 'CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-gnu-gcc' >>"$GITHUB_ENV"
-          echo 'CC=aarch64-linux-gnu-gcc' >>"$GITHUB_ENV"
+          echo "CC_aarch64_unknown_linux_musl=$GITHUB_WORKSPACE/.github/scripts/zig-aarch64-musl-cc.sh" >>"$GITHUB_ENV"
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=$GITHUB_WORKSPACE/.github/scripts/zig-aarch64-musl-cc.sh" >>"$GITHUB_ENV"
+
+      - name: limit rust build jobs on aarch64 linux
+        if: runner.os == 'Linux' && runner.arch == 'ARM64'
+        run: |
+          # Serialize rustc on ARM Linux targets. With two jobs the runner runs out
+          # of memory while polars-plan and polars-expr compile at the same time:
+          # 16 GiB of RAM and the whole 3 GiB of swap are consumed, and the box
+          # thrashes until the runner agent loses its heartbeat.
+          echo 'CARGO_BUILD_JOBS=1' >>"$GITHUB_ENV"
+          # Reduce LTO memory pressure on ARM Linux while keeping release optimizations.
+          echo 'CARGO_PROFILE_DIST_RELEASE_LTO=thin' >>"$GITHUB_ENV"
 
       - name: Set up R
         uses: r-lib/actions/setup-r@v2
         with:
-          use-public-rspm: true
+          use-public-rspm: ${{ matrix.os != 'ubuntu-22.04-arm' }} # TODO: remove this line after r-lib/actions#1083
           Ncpus: 2
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: any::pkgbuild, deps::.
           dependencies: "'hard'"
+
+      # Diagnostics for the aarch64 Linux build failures, where the runner itself
+      # dies mid-build ("lost communication with the server" / exit code 143).
+      # The public specs are identical for x86_64 and arm64 runners, so measure
+      # the real machines instead of guessing.
+      - name: log runner resources
+        if: runner.os == 'Linux'
+        run: |
+          nproc
+          free -h
+          swapon --show || echo '(no swap configured)'
+          df -h
 
       - name: build lib
         env:
@@ -98,6 +148,20 @@ jobs:
           LIBR_POLARS_FEATURES: nightly
           LIBR_POLARS_PROFILE: dist-release
         run: |
+          # Sample memory usage into this step's live log. A separate step cannot
+          # report it, because when the runner is killed the remaining steps are
+          # skipped even with `if: always()`.
+          if command -v free >/dev/null; then
+            (
+              while true; do
+                echo "[mem] $(date -Is) $(free -m | awk '/^Mem:/ {printf "used=%sMi avail=%sMi", $3, $7} /^Swap:/ {printf " swap=%sMi", $3}')"
+                sleep 15
+              done
+            ) &
+            MEM_SAMPLER_PID=$!
+            trap 'kill "${MEM_SAMPLER_PID}" 2>/dev/null || true' EXIT
+          fi
+
           # make sure savvy is built from source because rust-cache doesn't work well.
           (find ~/.cargo/registry/ src/rust/target -name 'savvy-*' -print0 | xargs -0 rm -rf) || true
 
@@ -108,7 +172,7 @@ jobs:
           echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >>"$GITHUB_ENV"
 
       - name: upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: libs-${{ matrix.target }}
           path: ${{ env.ARTIFACT_NAME }}
@@ -124,17 +188,15 @@ jobs:
           - windows-latest
           - ubuntu-latest
         r:
-          - "4.3"
+          - "4.5"
           - release
           - devel
         exclude:
           - os: macos-latest
             r: devel
           - os: macos-latest
-            r: "4.3"
+            r: "4.5"
         include:
-          - os: macos-15-intel
-            r: release
           - os: ubuntu-24.04-arm # Use 24.04, because P3M does not provide binaries for 22.04 arm64
             r: release
           - os: windows-11-arm
@@ -144,7 +206,7 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: rui314/setup-mold@v1
 
@@ -163,7 +225,7 @@ jobs:
           fi
           rm "$(rustup which cargo)"
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: libs-${{ env.LIB_TARGET }}
           path: libs
@@ -211,9 +273,9 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: libs-*
           path: libs
@@ -231,7 +293,7 @@ jobs:
           echo "TAG_NAME=lib-v${new_version}" >>"$GITHUB_ENV"
 
       - name: create release
-        uses: ncipollo/release-action@v1.20.0
+        uses: ncipollo/release-action@v1.21.0
         with:
           draft: true
           immutableCreate: true

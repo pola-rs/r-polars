@@ -8,11 +8,14 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `str` to `datetime[μs]` failed in column 'x' for 3 out of 3 values: ["2023-01-01 11:22:33 -0100", "2023-01-01 11:22:33 +0300", "invalid time"]
+      ! conversion from `str` to `datetime[μs]` failed in column 'x' for 3 out of 3 values: ["2023-01-01 11:22:33 -0100", "2023-01-01 11:22:33 +0300", "invalid time"]
       
       You might want to try:
       - setting `strict=False` to set values that cannot be converted to `null`
-      - using `str.strptime`, `str.to_date`, or `str.to_datetime` and providing a format string
+      - using `str.strptime`, `str.to_date`, `str.to_datetime`, or `str.to_time` and providing a format string
+      
+      This error occurred in the following expression:
+      	col("x").str.strptime(["raise"])
 
 # str$strptime date
 
@@ -38,11 +41,14 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `str` to `date` failed in column 'x' for 3 out of 4 values: ["2023-01-01 11:22:33 -0100", "2023-01-01 11:22:33 +0300", "invalid time"]
+      ! conversion from `str` to `date` failed in column 'x' for 3 out of 4 values: ["2023-01-01 11:22:33 -0100", "2023-01-01 11:22:33 +0300", "invalid time"]
       
       You might want to try:
       - setting `strict=False` to set values that cannot be converted to `null`
-      - using `str.strptime`, `str.to_date`, or `str.to_datetime` and providing a format string
+      - using `str.strptime`, `str.to_date`, `str.to_datetime`, or `str.to_time` and providing a format string
+      
+      This error occurred in the following expression:
+      	col("x").str.strptime(["raise"])
 
 # str$strptime time
 
@@ -68,7 +74,14 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `str` to `time` failed in column 'x' for 1 out of 3 values: ["invalid time"]
+      ! conversion from `str` to `time` failed in column 'x' for 1 out of 3 values: ["invalid time"]
+      
+      You might want to try:
+      - setting `strict=False` to set values that cannot be converted to `null`
+      - using `str.strptime`, `str.to_date`, `str.to_datetime`, or `str.to_time` and providing a format string
+      
+      This error occurred in the following expression:
+      	col("x").str.strptime(["raise"])
 
 # $str$to_date
 
@@ -80,11 +93,14 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `str` to `date` failed in column 'x' for 3 out of 3 values: ["2009-01-02", "2009-01-03", "2009-1-4"]
+      ! conversion from `str` to `date` failed in column 'x' for 3 out of 3 values: ["2009-01-02", "2009-01-03", "2009-1-4"]
       
       You might want to try:
       - setting `strict=False` to set values that cannot be converted to `null`
-      - using `str.strptime`, `str.to_date`, or `str.to_datetime` and providing a format string
+      - using `str.strptime`, `str.to_date`, `str.to_datetime`, or `str.to_time` and providing a format string
+      
+      This error occurred in the following expression:
+      	col("x").str.strptime(["raise"])
 
 # $str$to_time
 
@@ -96,7 +112,14 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `str` to `time` failed in column 'x' for 1 out of 3 values: ["28:00:02"]
+      ! conversion from `str` to `time` failed in column 'x' for 1 out of 3 values: ["28:00:02"]
+      
+      You might want to try:
+      - setting `strict=False` to set values that cannot be converted to `null`
+      - using `str.strptime`, `str.to_date`, `str.to_datetime`, or `str.to_time` and providing a format string
+      
+      This error occurred in the following expression:
+      	col("x").str.strptime(["raise"])
 
 # $str$to_datetime
 
@@ -108,11 +131,14 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `str` to `datetime[μs]` failed in column 'invalid' for 3 out of 3 values: ["2009-01-02 01:00", "2009-01-03 02:00", "2009-1-4"]
+      ! conversion from `str` to `datetime[μs]` failed in column 'invalid' for 3 out of 3 values: ["2009-01-02 01:00", "2009-01-03 02:00", "2009-1-4"]
       
       You might want to try:
       - setting `strict=False` to set values that cannot be converted to `null`
-      - using `str.strptime`, `str.to_date`, or `str.to_datetime` and providing a format string
+      - using `str.strptime`, `str.to_date`, `str.to_datetime`, or `str.to_time` and providing a format string
+      
+      This error occurred in the following expression:
+      	col("invalid").str.strptime(["raise"])
 
 ---
 
@@ -127,6 +153,9 @@
       ! `strptime` / `to_datetime` was called with no format and no time zone, but a time zone is part of the data.
       
       This was previously allowed but led to unpredictable and erroneous results. Give a format string, set a time zone or perform the operation eagerly on a Series instead of on an Expr.
+      
+      This error occurred in the following expression:
+      	col("with_tz").str.strptime(["raise"])
 
 # zfill
 
@@ -139,7 +168,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `str` to `u64` failed in column 'scalar' for 1 out of 1 values: ["a"]
+      ! conversion from `str` to `u64` failed in column 'scalar' for 1 out of 1 values: ["a"]
+      
+      This error occurred in the following expression:
+      	col("x").str.zfill(["a"])
 
 ---
 
@@ -151,7 +183,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-3.0]
+      ! conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-3.0]
+      
+      This error occurred in the following expression:
+      	col("x").str.zfill([-3.0])
 
 # str$pad_start str$pad_start
 
@@ -163,7 +198,12 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: unable to find column "wrong_string"; valid columns: ["a"]
+      ! not found: unable to find column "wrong_string"; valid columns: ["a"]
+      
+      This error occurred in the following expression:
+      	col("wrong_string")
+      while evaluating this larger expression:
+      	col("a").str.pad_end([col("wrong_string")])
 
 ---
 
@@ -175,7 +215,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-2.0]
+      ! conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-2.0]
+      
+      This error occurred in the following expression:
+      	col("a").str.pad_end([-2.0])
 
 ---
 
@@ -201,7 +244,12 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Column(s) not found: unable to find column "wrong_string"; valid columns: ["a"]
+      ! not found: unable to find column "wrong_string"; valid columns: ["a"]
+      
+      This error occurred in the following expression:
+      	col("wrong_string")
+      while evaluating this larger expression:
+      	col("a").str.pad_start([col("wrong_string")])
 
 ---
 
@@ -213,7 +261,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-2.0]
+      ! conversion from `f64` to `u64` failed in column 'scalar' for 1 out of 1 values: [-2.0]
+      
+      This error occurred in the following expression:
+      	col("a").str.pad_start([-2.0])
 
 ---
 
@@ -229,42 +280,6 @@
       Caused by error:
       ! Expected a string with one character only, currently has 14 (from "multiple_chars").
 
-# str$json_path
-
-    Code
-      df$select(pl$col("json_val")$str$json_decode(dtype, 1))
-    Condition
-      Error in `df$select()`:
-      ! Evaluation failed in `$select()`.
-      Caused by error:
-      ! Evaluation failed in `$select()`.
-      Caused by error in `pl$col("json_val")$str$json_decode()`:
-      ! Evaluation failed in `$json_decode()`.
-      Caused by error in `pl$col("json_val")$str$json_decode()`:
-      ! `...` must be empty.
-      x Problematic argument:
-      * ..1 = 1
-      i Did you forget to name an argument?
-
----
-
-    Code
-      df$select(pl$col("json_val")$str$json_decode())
-    Condition <lifecycle_warning_deprecated>
-      Warning:
-      ! `<expr>$str$json_decode()` without `dtype` is deprecated and set `dtype = pl$Struct()` automatically.
-    Output
-      shape: (3, 1)
-      ┌───────────┐
-      │ json_val  │
-      │ ---       │
-      │ struct[0] │
-      ╞═══════════╡
-      │ {}        │
-      │ null      │
-      │ {}        │
-      └───────────┘
-
 # encode decode
 
     Code
@@ -276,6 +291,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! invalid `base64` encoding found; try setting `strict=false` to ignore
+      
+      This error occurred in the following expression:
+      	col("x").str.base64_decode()
 
 ---
 
@@ -344,6 +362,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! invalid series dtype: expected `String`, got `f64` for series with name `literal`
+      
+      This error occurred in the following expression:
+      	"abc".str.extract_all([1.0])
 
 # str$count_matches
 
@@ -356,6 +377,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! invalid series dtype: expected `String`, got `f64` for series with name `literal`
+      
+      This error occurred in the following expression:
+      	col("foo").str.count_matches([5.0])
 
 # str$split
 
@@ -368,6 +392,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! invalid series dtype: expected `String`, got `f64` for series with name `literal`
+      
+      This error occurred in the following expression:
+      	col("x").str.split([42.0])
 
 ---
 
@@ -380,8 +407,51 @@
       ! Evaluation failed in `$select()`.
       Caused by error in `pl$col("x")$str$split()`:
       ! Evaluation failed in `$split()`.
+      Caused by error in `pl$col("x")$str$split()`:
+      ! `inclusive` must be `TRUE` or `FALSE`, not the number 42.
+
+---
+
+    Code
+      df$select(pl$col("x")$str$split(by = "foo", literal = 42))
+    Condition
+      Error in `df$select()`:
+      ! Evaluation failed in `$select()`.
       Caused by error:
-      ! Argument `inclusive` must be logical, not double
+      ! Evaluation failed in `$select()`.
+      Caused by error in `pl$col("x")$str$split()`:
+      ! Evaluation failed in `$split()`.
+      Caused by error in `pl$col("x")$str$split()`:
+      ! `literal` must be `TRUE` or `FALSE`, not the number 42.
+
+---
+
+    Code
+      df$select(pl$col("x")$str$split(by = "foo", strict = 42))
+    Condition
+      Error in `df$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$select()`.
+      Caused by error in `pl$col("x")$str$split()`:
+      ! Evaluation failed in `$split()`.
+      Caused by error in `pl$col("x")$str$split()`:
+      ! `strict` must be `TRUE` or `FALSE`, not the number 42.
+
+# str$split with regex
+
+    Code
+      df$select(pl$col("x")$str$split(by = "(", literal = FALSE))
+    Condition
+      Error in `df$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! invalid regex pattern in str.split_regex: (
+      
+      This error occurred in the following expression:
+      	col("x").str.split_regex(["("])
 
 # str$split_exact
 
@@ -400,8 +470,8 @@
     Condition
       Error in `pl$lit("42")$str$split_exact()`:
       ! Evaluation failed in `$split_exact()`.
-      Caused by error:
-      ! Argument `inclusive` must be logical, not character
+      Caused by error in `pl$lit("42")$str$split_exact()`:
+      ! `inclusive` must be `TRUE` or `FALSE`, not the string "joe".
 
 # str$replace
 
@@ -415,6 +485,9 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! regex replacement with 'n > 1' not yet supported
+      
+      This error occurred in the following expression:
+      	col("x").str.replace(["\d", "foo"])
 
 # str$to_integer
 
@@ -427,8 +500,41 @@
       ! Evaluation failed in `$collect()`.
       Caused by error:
       ! strict integer parsing failed for 1 value(s): ["hej"]; error message for the first shown value: 'invalid digit found in string' (consider non-strict parsing)
+      
+      This error occurred in the following expression:
+      	col("x").str.to_integer([10.0])
+
+# str$contains_any
+
+    Code
+      patterns$select(pl$col("x")$str$contains_any("patterns"))
+    Condition
+      Error in `patterns$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! lengths don't match: 'patterns' must be a scalar value in `str.contains_any`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("x").str.contains_any([col("patterns")])
 
 # str$replace_many
+
+    Code
+      patterns$select(pl$col("x")$str$replace_many("patterns", list(c("X"))))
+    Condition
+      Error in `patterns$select()`:
+      ! Evaluation failed in `$select()`.
+      Caused by error:
+      ! Evaluation failed in `$collect()`.
+      Caused by error:
+      ! lengths don't match: 'patterns' must be a scalar value in `str.replace_many`; use a literal or an aggregation such as `.item()`, `.first()` or, for a list, `.implode()`
+      
+      This error occurred in the following expression:
+      	col("x").str.replace_many([col("patterns"), ["X"]])
+
+---
 
     Code
       dat$with_columns(pl$col("x")$str$replace_many(list(c("hi", "hello")), list(c(
@@ -439,7 +545,14 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: expected the same amount of patterns as replacement strings
+      ! lengths don't match: can't broadcast Series 'literal' of length 3 to length 2
+      
+      This error occurred in the following expression:
+      	col("x").str.replace_many([["hi", "hello"], ["foo", "bar", "foo2"]])
+      
+      
+      This error occurred with the following context stack:
+      	[1] expected the same amount of patterns as replacement strings
 
 ---
 
@@ -452,9 +565,16 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: expected the same amount of patterns as replacement strings
+      ! lengths don't match: can't broadcast Series 'literal' of length 2 to length 3
+      
+      This error occurred in the following expression:
+      	col("x").str.replace_many([["hi", "hello", "good morning"], ["foo", "bar"]])
+      
+      
+      This error occurred with the following context stack:
+      	[1] expected the same amount of patterns as replacement strings
 
-# str$strptime's deprecated operation
+# str$strptime rejects timezone data without a format
 
     Code
       pl$select(pl$lit("2020-01-01T01:00:00+09:00")$str$strptime(pl$Datetime()))
@@ -467,6 +587,9 @@
       ! `strptime` / `to_datetime` was called with no format and no time zone, but a time zone is part of the data.
       
       This was previously allowed but led to unpredictable and erroneous results. Give a format string, set a time zone or perform the operation eagerly on a Series instead of on an Expr.
+      
+      This error occurred in the following expression:
+      	"2020-01-01T01:00:00+09:00".str.strptime(["raise"])
 
 # str$find works
 
@@ -499,6 +622,100 @@
           (?iAa
              ^
       error: unrecognized flag
+      
+      This error occurred in the following expression:
+      	col("s").str.find(["(?iAa"])
+
+# str$find and str$find_many warn about the change of offsets
+
+    Code
+      pl$col("s")$str$find("a")
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      col("s").str.find(["a"])
+    Code
+      pl$col("s")$str$find_many(list("a"))
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      col("s").str.find_many([["a"]])
+    Code
+      s$str$find("a")
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      shape: (2,)
+      Series: '' [u32]
+      [
+      	0
+      	null
+      ]
+    Code
+      s$str$find_many(list("a"))
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+    Output
+      shape: (2,)
+      Series: '' [list[u32]]
+      [
+      	[0]
+      	[]
+      ]
+
+# str$find and str$find_many share one warning per session
+
+    Code
+      pl$col("s")$str$find("a")
+    Condition
+      Warning:
+      `$str$find()` and `$str$find_many()` now return character offsets instead of byte offsets.
+      i To get byte offsets of literal patterns, cast to Binary and use `$bin$find()` or `$bin$find_many()`.
+      i Byte offsets of regular expression matches have no direct replacement.
+      i This is a breaking change in polars 2.2.0.
+      i Use the `polars_2_2_0_breaking_change_warning` class to suppress this warning. See `?polars_warnings` for details.
+      This warning is displayed once per session.
+    Output
+      col("s").str.find(["a"])
+    Code
+      pl$col("s")$str$find_many(list("a"))
+    Output
+      col("s").str.find_many([["a"]])
+    Code
+      as_polars_series("a")$str$find("a")
+    Output
+      shape: (1,)
+      Series: '' [u32]
+      [
+      	0
+      ]
+
+# str$find warning can be suppressed by the version-specific class
+
+    Code
+      suppressWarnings(pl$col("s")$str$find("a"), classes = "polars_2_2_0_breaking_change_warning")
+    Output
+      col("s").str.find(["a"])
 
 # $str$extract_many works
 
@@ -520,7 +737,7 @@
 ---
 
     Code
-      pl$select(pl$lit("foo")$str$extract_many(pl$lit("foo"), overlapping = TRUE,
+      pl$select(pl$lit("foo")$str$extract_many(pl$lit(list("foo")), overlapping = TRUE,
       leftmost = TRUE, ))
     Condition
       Error:
@@ -528,7 +745,10 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: can not match overlapping patterns when leftmost == True
+      ! can not match overlapping patterns when leftmost == True
+      
+      This error occurred in the following expression:
+      	"foo".str.extract_many([["foo"]])
 
 # to_decimal
 
@@ -574,62 +794,10 @@
       │ 0.0010        │
       └───────────────┘
 
----
-
-    Code
-      df$select(pl$col("x")$str$to_decimal())
-    Condition <lifecycle_warning_deprecated>
-      Warning:
-      ! `<expr>$str$to_decimal()` without `scale` is deprecated and set `scale = 0L` automatically.
-    Output
-      shape: (9, 1)
-      ┌───────────────┐
-      │ x             │
-      │ ---           │
-      │ decimal[38,0] │
-      ╞═══════════════╡
-      │ 40            │
-      │ 3420          │
-      │ 120134        │
-      │ 3213          │
-      │ 13            │
-      │ 143           │
-      │ 144           │
-      │ null          │
-      │ 0             │
-      └───────────────┘
-
----
-
-    Code
-      df$select(pl$col("x")$str$to_decimal(inference_length = 0))
-    Condition <lifecycle_warning_deprecated>
-      Warning:
-      ! `<expr>$str$to_decimal()` with `inference_length` is deprecated and has no effect on execution.
-      Warning:
-      ! `<expr>$str$to_decimal()` without `scale` is deprecated and set `scale = 0L` automatically.
-    Output
-      shape: (9, 1)
-      ┌───────────────┐
-      │ x             │
-      │ ---           │
-      │ decimal[38,0] │
-      ╞═══════════════╡
-      │ 40            │
-      │ 3420          │
-      │ 120134        │
-      │ 3213          │
-      │ 13            │
-      │ 143           │
-      │ 144           │
-      │ null          │
-      │ 0             │
-      └───────────────┘
-
 # str$find_many()
 
     Code
-      pl$select(pl$lit("foo")$str$find_many(pl$lit("foo"), overlapping = TRUE,
+      pl$select(pl$lit("foo")$str$find_many(pl$lit(list("foo")), overlapping = TRUE,
       leftmost = TRUE, ))
     Condition
       Error:
@@ -637,5 +805,8 @@
       Caused by error:
       ! Evaluation failed in `$collect()`.
       Caused by error:
-      ! Invalid operation: can not match overlapping patterns when leftmost == True
+      ! can not match overlapping patterns when leftmost == True
+      
+      This error occurred in the following expression:
+      	"foo".str.find_many([["foo"]])
 

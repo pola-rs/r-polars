@@ -110,6 +110,35 @@ expr_arr_sort <- function(..., descending = FALSE, nulls_last = FALSE) {
   })
 }
 
+#' Compute the row-wise dot product with another Array expression
+#'
+#' Both inputs must contain arrays of the same width. Their inner data types
+#' are cast to a common supertype, which must be `Float32` or `Float64`. An
+#' input with one row is broadcast against the other input. If either input
+#' array is `null` for a row, the result for that row is `null`.
+#'
+#' @param other Array expression or query vector to compute the dot product
+#' with. A one-row input is broadcast against the other input.
+#'
+#' @details
+#' Elements are paired by position. Pairs where either element is `null` do not
+#' contribute to the sum. If a non-null row has no pairs where both elements
+#' are valid, the result is `0`.
+#'
+#' @inherit as_polars_expr return
+#' @examples
+#' df <- pl$DataFrame(
+#'   a = list(c(1, 2), c(3, 4)),
+#'   b = list(c(5, 6), c(7, 8))
+#' )$cast(pl$Array(pl$Float64, 2))
+#'
+#' df$with_columns(dot = pl$col("a")$arr$dot("b"))
+expr_arr_dot <- function(other) {
+  wrap({
+    self$`_rexpr`$arr_dot(as_polars_expr(other)$`_rexpr`)
+  })
+}
+
 #' Reverse values in every sub-array
 #'
 #' @inherit as_polars_expr return
@@ -119,7 +148,7 @@ expr_arr_sort <- function(..., descending = FALSE, nulls_last = FALSE) {
 #' )$cast(pl$Array(pl$Float64, 2))
 #' df$with_columns(reverse = pl$col("values")$arr$reverse())
 expr_arr_reverse <- function() {
-  self$`_rexpr`$arr_reverse() |>
+  self$eval(pl$element()$reverse()) |>
     wrap()
 }
 
@@ -136,7 +165,10 @@ expr_arr_reverse <- function() {
 expr_arr_unique <- function(..., maintain_order = FALSE) {
   wrap({
     check_dots_empty0(...)
-    self$`_rexpr`$arr_unique(maintain_order)
+    self$eval(
+      pl$element()$unique(maintain_order = maintain_order),
+      as_list = TRUE
+    )
   })
 }
 
@@ -146,6 +178,8 @@ expr_arr_unique <- function(..., maintain_order = FALSE) {
 #' This allows to extract one value per array only. Values are 0-indexed (so
 #' index `0` would return the first item of every sub-array) and negative values
 #' start from the end (so index `-1` returns the last item).
+#' In R, out-of-bounds indices return `null` by default; pass
+#' `null_on_oob = FALSE` to raise an error.
 #'
 #' @inherit expr_list_get params return
 #' @param index An Expr or something coercible to an Expr, that must return a
@@ -179,8 +213,8 @@ expr_arr_get <- function(index, ..., null_on_oob = TRUE) {
 #'   item = c(0L, 4L, 2L),
 #' )$cast(values = pl$Array(pl$Float64, 3))
 #' df$with_columns(
-#'   with_expr = pl$col("values")$arr$contains(pl$col("item")),
-#'   with_lit = pl$col("values")$arr$contains(1)
+#'   with_expr = pl$col("values")$arr$contains(pl$col("item")$cast(pl$Float64)),
+#'   with_lit = pl$col("values")$arr$contains(pl$lit(1)$cast(pl$Float64))
 #' )
 expr_arr_contains <- function(item, ..., nulls_equal = TRUE) {
   wrap({
@@ -193,6 +227,7 @@ expr_arr_contains <- function(item, ..., nulls_equal = TRUE) {
 #'
 #' Join all string items in a sub-array and place a separator between them. This
 #' only works if the inner type of the array is `String`.
+#' The default is to propagate null values.
 #'
 #' @param separator String to separate the items with. Can be an Expr. Strings
 #'   are not parsed as columns.
@@ -249,18 +284,26 @@ expr_arr_arg_max <- function() {
 
 #' Evaluate whether all boolean values are true for every sub-array
 #'
+#' @inheritParams rlang::args_dots_empty
+#' @inheritParams expr__all
+#'
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(
 #'   values = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), c(NA, NA)),
 #' )$cast(pl$Array(pl$Boolean, 2))
 #' df$with_columns(all = pl$col("values")$arr$all())
-expr_arr_all <- function() {
-  self$`_rexpr`$arr_all() |>
-    wrap()
+expr_arr_all <- function(..., ignore_nulls = TRUE) {
+  wrap({
+    check_dots_empty0(...)
+    self$agg(pl$element()$all(ignore_nulls = ignore_nulls))
+  })
 }
 
 #' Evaluate whether any boolean value is true for every sub-array
+#'
+#' @inheritParams rlang::args_dots_empty
+#' @inheritParams expr__any
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -268,14 +311,18 @@ expr_arr_all <- function() {
 #'   values = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), c(NA, NA)),
 #' )$cast(pl$Array(pl$Boolean, 2))
 #' df$with_columns(any = pl$col("values")$arr$any())
-expr_arr_any <- function() {
-  self$`_rexpr`$arr_any() |>
-    wrap()
+expr_arr_any <- function(..., ignore_nulls = TRUE) {
+  wrap({
+    check_dots_empty0(...)
+    self$agg(pl$element()$any(ignore_nulls = ignore_nulls))
+  })
 }
 
 #' Shift values in every sub-array by the given number of indices
 #'
-#' @inheritParams dataframe__shift
+#' @param n Number of indices to shift forward. Can be an Expr. Strings are
+#'  parsed as column names. If a negative value is passed, values are shifted
+#'  in the opposite direction instead.
 #'
 #' @inherit as_polars_expr return
 #' @examples
@@ -288,7 +335,7 @@ expr_arr_any <- function() {
 #'   shift_by_lit = pl$col("values")$arr$shift(2)
 #' )
 expr_arr_shift <- function(n = 1) {
-  self$`_rexpr`$arr_shift(as_polars_expr(n, as_lit = TRUE)$`_rexpr`) |>
+  self$`_rexpr`$arr_shift(as_polars_expr(n)$`_rexpr`) |>
     wrap()
 }
 
@@ -312,13 +359,8 @@ expr_arr_to_list <- function() {
 #' Convert the Series of type Array to a Series of type Struct
 #'
 #' @param fields `r lifecycle::badge("experimental")`
-#'   `NULL` (default) or character vector of field names, or a function that
-#'   takes an integer index and returns character.
-#'   If the name and number of the desired fields is known in advance,
-#'   character vector of field names can be given, which will be assigned by index.
-#'   Otherwise, to dynamically assign field names, a custom function can be used;
-#'   if neither are set, fields will be `field_0`, `field_1`...
-#'   See the examples for details.
+#'   `NULL` (default) or a character vector of field names. If `NULL` is used,
+#'   names are generated from the fixed array width.
 #' @inherit as_polars_expr return
 #' @examples
 #' df <- pl$DataFrame(
@@ -328,31 +370,22 @@ expr_arr_to_list <- function() {
 #'
 #' df$with_columns(struct = pl$col("n")$arr$to_struct())
 #'
-#' # Convert array to struct with field name assignment by function/index:
-#' df$select(pl$col("n")$arr$to_struct(\(idx) paste0("n", idx)))$unnest("n")
-#'
 #' # Convert array to struct with field name assignment by index from character:
 #' df$select(pl$col("n")$arr$to_struct(c("a", "b", "c")))$unnest("n")
 expr_arr_to_struct <- function(fields = NULL) {
   wrap({
-    if (is_character(fields)) {
-      wrap(self$`_rexpr`$arr_to_struct())$struct$rename_fields(fields)
-    } else {
-      name_gen <- if (is.null(fields)) {
-        NULL
-      } else {
-        fields <- as_function(fields)
-        \(idx) fields(idx)
-      }
-      self$`_rexpr`$arr_to_struct(name_gen)
+    if (!is.null(fields)) {
+      check_character(fields, allow_na = FALSE)
     }
+    self$`_rexpr`$arr_to_struct(fields)
   })
 }
 
 #' Count how often a value occurs in every sub-array
 #'
 #' @param element An Expr or something coercible to an Expr that produces a
-#' single value.
+#' single value. An expression must be a scalar, such as
+#' `pl$col("x")$first()`.
 #' @inherit as_polars_expr return
 #'
 #' @examples
@@ -415,7 +448,7 @@ expr_arr_last <- function() {
 #' )$cast(pl$Array(pl$Int64, 3))
 #' df$with_columns(n_unique = pl$col("a")$arr$n_unique())
 expr_arr_n_unique <- function() {
-  self$`_rexpr`$arr_n_unique() |>
+  self$agg(pl$element()$n_unique()) |>
     wrap()
 }
 

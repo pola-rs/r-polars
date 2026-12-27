@@ -12,6 +12,35 @@ impl PlRExpr {
             .into())
     }
 
+    fn bin_find(&self, literal: &PlRExpr) -> Result<Self> {
+        Ok(self
+            .inner
+            .clone()
+            .binary()
+            .find(literal.inner.clone())
+            .into())
+    }
+
+    fn bin_find_many(
+        &self,
+        patterns: &PlRExpr,
+        ascii_case_insensitive: bool,
+        overlapping: bool,
+        leftmost: bool,
+    ) -> Result<Self> {
+        Ok(self
+            .inner
+            .clone()
+            .binary()
+            .find_many(
+                patterns.inner.clone(),
+                ascii_case_insensitive,
+                overlapping,
+                leftmost,
+            )
+            .into())
+    }
+
     fn bin_ends_with(&self, suffix: &PlRExpr) -> Result<Self> {
         Ok(self
             .inner
@@ -61,6 +90,15 @@ impl PlRExpr {
             .clone()
             .binary()
             .reinterpret(dtype.inner.clone(), is_little_endian)
+            .into())
+    }
+
+    fn bin_get(&self, index: &PlRExpr, null_on_oob: bool) -> Result<Self> {
+        Ok(self
+            .inner
+            .clone()
+            .binary()
+            .get(index.inner.clone(), null_on_oob)
             .into())
     }
 }

@@ -1,3 +1,11 @@
+# options are validated by polars_options() polars.breaking_change_warning_verbosity
+
+    Code
+      print(polars_options())
+    Condition
+      Error in `polars_options()`:
+      ! `breaking_change_warning_verbosity` must be one of "default", "verbose", or "quiet", not "foo".
+
 # options are validated by polars_options() polars.compat_level
 
     Code
@@ -2012,6 +2020,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-11-01 01:00:00' is ambiguous in time zone 'America/New_York'. Please use `ambiguous` to tell how it should be localized.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 ---
 
@@ -2022,6 +2035,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-11-01 01:00:00' is ambiguous in time zone 'America/New_York'. Please use `ambiguous` to tell how it should be localized.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 ---
 
@@ -2032,6 +2050,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-11-01 01:00:00' is ambiguous in time zone 'America/New_York'. Please use `ambiguous` to tell how it should be localized.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 ---
 
@@ -2042,6 +2065,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-11-01 01:00:00' is ambiguous in time zone 'America/New_York'. Please use `ambiguous` to tell how it should be localized.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 ---
 
@@ -2052,6 +2080,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-11-01 01:00:00' is ambiguous in time zone 'America/New_York'. Please use `ambiguous` to tell how it should be localized.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_ambiguous").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 # options for to_r_vector() works: polars.to_r_vector.ambiguous = earliest
 
@@ -2446,6 +2479,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-03-08 02:00:00' is non-existent in time zone 'America/New_York'. You may be able to use `non_existent='null'` to return `null` in this case.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 ---
 
@@ -2456,6 +2494,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-03-08 02:00:00' is non-existent in time zone 'America/New_York'. You may be able to use `non_existent='null'` to return `null` in this case.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 ---
 
@@ -2466,6 +2509,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-03-08 02:00:00' is non-existent in time zone 'America/New_York'. You may be able to use `non_existent='null'` to return `null` in this case.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 ---
 
@@ -2476,6 +2524,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-03-08 02:00:00' is non-existent in time zone 'America/New_York'. You may be able to use `non_existent='null'` to return `null` in this case.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 ---
 
@@ -2486,6 +2539,11 @@
       ! Evaluation failed in `$to_r_vector()`.
       Caused by error:
       ! datetime '2020-03-08 02:00:00' is non-existent in time zone 'America/New_York'. You may be able to use `non_existent='null'` to return `null` in this case.
+      
+      This error occurred in the following expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"])
+      while evaluating this larger expression:
+      	col("datetime_naive_may_non_existent").dt.replace_time_zone(["raise"]).dt.convert_time_zone().dt.replace_time_zone(["raise"])
 
 # options for to_r_vector() works: polars.to_r_vector.non_existent = null
 
@@ -2618,24 +2676,24 @@
 # polars.compat_level option works level=newest
 
     Code
-      pl$LazyFrame(x = 1:3)$lazy_sink_ipc(tmpf)
+      pl$LazyFrame(x = 1:3)$lazy_sink_ipc(tmpf, compression = "zstd")
     Output
       <polars_lazy_frame>
 
 ---
 
     Code
-      pl$LazyFrame(x = 1:3)$sink_ipc(tmpf)
+      pl$LazyFrame(x = 1:3)$sink_ipc(tmpf, compression = "zstd")
 
 ---
 
     Code
-      pl$DataFrame(x = 1:3)$write_ipc(tmpf)
+      pl$DataFrame(x = 1:3)$write_ipc(tmpf, compression = "zstd")
 
 ---
 
     Code
-      pl$DataFrame(x = 1:3)$write_ipc_stream(tmpf)
+      pl$DataFrame(x = 1:3)$write_ipc_stream(tmpf, compression = "zstd")
 
 ---
 
@@ -2665,7 +2723,7 @@
 # polars.compat_level option works level=oldest
 
     Code
-      pl$LazyFrame(x = 1:3)$lazy_sink_ipc(tmpf)
+      pl$LazyFrame(x = 1:3)$lazy_sink_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the string "oldest"
     Output
@@ -2674,21 +2732,21 @@
 ---
 
     Code
-      pl$LazyFrame(x = 1:3)$sink_ipc(tmpf)
+      pl$LazyFrame(x = 1:3)$sink_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the string "oldest"
 
 ---
 
     Code
-      pl$DataFrame(x = 1:3)$write_ipc(tmpf)
+      pl$DataFrame(x = 1:3)$write_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the string "oldest"
 
 ---
 
     Code
-      pl$DataFrame(x = 1:3)$write_ipc_stream(tmpf)
+      pl$DataFrame(x = 1:3)$write_ipc_stream(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the string "oldest"
 
@@ -2726,7 +2784,7 @@
 # polars.compat_level option works level=1
 
     Code
-      pl$LazyFrame(x = 1:3)$lazy_sink_ipc(tmpf)
+      pl$LazyFrame(x = 1:3)$lazy_sink_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the number 1
     Output
@@ -2735,21 +2793,21 @@
 ---
 
     Code
-      pl$LazyFrame(x = 1:3)$sink_ipc(tmpf)
+      pl$LazyFrame(x = 1:3)$sink_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the number 1
 
 ---
 
     Code
-      pl$DataFrame(x = 1:3)$write_ipc(tmpf)
+      pl$DataFrame(x = 1:3)$write_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the number 1
 
 ---
 
     Code
-      pl$DataFrame(x = 1:3)$write_ipc_stream(tmpf)
+      pl$DataFrame(x = 1:3)$write_ipc_stream(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the number 1
 
@@ -2787,7 +2845,7 @@
 # polars.compat_level option works level=0
 
     Code
-      pl$LazyFrame(x = 1:3)$lazy_sink_ipc(tmpf)
+      pl$LazyFrame(x = 1:3)$lazy_sink_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the number 0
     Output
@@ -2796,21 +2854,21 @@
 ---
 
     Code
-      pl$LazyFrame(x = 1:3)$sink_ipc(tmpf)
+      pl$LazyFrame(x = 1:3)$sink_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the number 0
 
 ---
 
     Code
-      pl$DataFrame(x = 1:3)$write_ipc(tmpf)
+      pl$DataFrame(x = 1:3)$write_ipc(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the number 0
 
 ---
 
     Code
-      pl$DataFrame(x = 1:3)$write_ipc_stream(tmpf)
+      pl$DataFrame(x = 1:3)$write_ipc_stream(tmpf, compression = "zstd")
     Message
       `compat_level` is overridden by the option "polars.compat_level" with the number 0
 

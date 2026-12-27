@@ -8,9 +8,7 @@
     env_get(x, name)
   } else if (name %in% method_names) {
     fn <- {{env_name}}[[name]]
-    self <- x # nolint: object_usage_linter
-    environment(fn) <- environment()
-    fn
+    bind_self(fn, x)
   } else if (name %in% dispatched_method_names) {
     fn <- polars_expr_{{namespace_name}}_methods[[name]]
     expr_wrap_function_factory(fn, x, "{{namespace_name}}")

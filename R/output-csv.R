@@ -2,6 +2,7 @@
 
 #' Evaluate the query in streaming mode and write to a CSV file
 #'
+#' @inheritParams lazyframe__sink_ndjson
 #' @inherit lazyframe__sink_parquet description params return
 #' @inheritParams rlang::args_dots_empty
 #' @param include_bom Logical, whether to include UTF-8 BOM in the CSV output.
@@ -49,7 +50,7 @@
 #'
 #' # Create a query that can be run in streaming end-to-end
 #' tmpf2 <- tempfile(fileext = ".csv")
-#' lf <- pl$scan_csv(tmpf)$select(pl$col("cyl") * 2)$lazy_sink_csv(tmpf2)
+#' lf <- pl$scan_csv(tmpf, infer_schema_files = 10)$select(pl$col("cyl") * 2)$lazy_sink_csv(tmpf2)
 #' lf$explain() |>
 #'   cat()
 #'
@@ -57,11 +58,14 @@
 #' lf$collect()
 #'
 #' # Load CSV directly into a DataFrame / memory
-#' pl$read_csv(tmpf2)
+#' pl$read_csv(tmpf2, infer_schema_files = 10)
 lazyframe__sink_csv <- function(
   path,
   ...,
   include_bom = FALSE,
+  compression = c("uncompressed", "gzip", "zstd"),
+  compression_level = NULL,
+  check_extension = TRUE,
   include_header = TRUE,
   separator = ",",
   line_terminator = "\n",
@@ -77,18 +81,10 @@ lazyframe__sink_csv <- function(
   quote_style = c("necessary", "always", "never", "non_numeric"),
   maintain_order = TRUE,
   storage_options = NULL,
-  retries = 2,
   sync_on_close = c("none", "data", "all"),
   mkdir = FALSE,
   engine = c("auto", "in-memory", "streaming"),
-  optimizations = pl$QueryOptFlags(),
-  type_coercion = deprecated(),
-  predicate_pushdown = deprecated(),
-  projection_pushdown = deprecated(),
-  simplify_expression = deprecated(),
-  slice_pushdown = deprecated(),
-  collapse_joins = deprecated(),
-  no_optimization = deprecated()
+  optimizations = pl$QueryOptFlags()
 ) {
   wrap({
     check_dots_empty0(...)
@@ -96,6 +92,9 @@ lazyframe__sink_csv <- function(
     self$lazy_sink_csv(
       path = path,
       include_bom = include_bom,
+      compression = compression,
+      compression_level = compression_level,
+      check_extension = check_extension,
       include_header = include_header,
       separator = separator,
       line_terminator = line_terminator,
@@ -111,19 +110,11 @@ lazyframe__sink_csv <- function(
       quote_style = quote_style,
       maintain_order = maintain_order,
       storage_options = storage_options,
-      retries = retries,
       sync_on_close = sync_on_close,
       mkdir = mkdir
     )$collect(
       engine = engine,
-      optimizations = optimizations,
-      type_coercion = type_coercion,
-      predicate_pushdown = predicate_pushdown,
-      projection_pushdown = projection_pushdown,
-      simplify_expression = simplify_expression,
-      slice_pushdown = slice_pushdown,
-      collapse_joins = collapse_joins,
-      no_optimization = no_optimization
+      optimizations = optimizations
     )
   })
 
@@ -135,6 +126,9 @@ lazyframe__lazy_sink_csv <- function(
   path,
   ...,
   include_bom = FALSE,
+  compression = c("uncompressed", "gzip", "zstd"),
+  compression_level = NULL,
+  check_extension = TRUE,
   include_header = TRUE,
   separator = ",",
   line_terminator = "\n",
@@ -150,12 +144,13 @@ lazyframe__lazy_sink_csv <- function(
   quote_style = c("necessary", "always", "never", "non_numeric"),
   maintain_order = TRUE,
   storage_options = NULL,
-  retries = 2,
   sync_on_close = c("none", "data", "all"),
   mkdir = FALSE
 ) {
   wrap({
     check_dots_empty0(...)
+    check_character(storage_options, allow_null = TRUE)
+    compression <- arg_match0(compression, values = c("uncompressed", "gzip", "zstd"))
 
     target <- arg_to_sink_target(path)
     check_arg_is_1byte("separator", separator)
@@ -172,6 +167,9 @@ lazyframe__lazy_sink_csv <- function(
     self$`_ldf`$sink_csv(
       target = target,
       include_bom = include_bom,
+      compression = compression,
+      compression_level = compression_level,
+      check_extension = check_extension,
       include_header = include_header,
       separator = separator,
       line_terminator = line_terminator,
@@ -188,8 +186,7 @@ lazyframe__lazy_sink_csv <- function(
       maintain_order = maintain_order,
       sync_on_close = sync_on_close,
       mkdir = mkdir,
-      storage_options = storage_options,
-      retries = retries
+      storage_options = storage_options
     )
   })
 }
@@ -203,14 +200,17 @@ lazyframe__lazy_sink_csv <- function(
 #' @examples
 #' tmpf <- tempfile()
 #' as_polars_df(mtcars)$write_csv(tmpf)
-#' pl$read_csv(tmpf)
+#' pl$read_csv(tmpf, infer_schema_files = 10)
 #'
 #' as_polars_df(mtcars)$write_csv(tmpf, separator = "|")
-#' pl$read_csv(tmpf, separator = "|")
+#' pl$read_csv(tmpf, separator = "|", infer_schema_files = 10)
 dataframe__write_csv <- function(
   file,
   ...,
   include_bom = FALSE,
+  compression = c("uncompressed", "gzip", "zstd"),
+  compression_level = NULL,
+  check_extension = TRUE,
   include_header = TRUE,
   separator = ",",
   line_terminator = "\n",
@@ -224,8 +224,7 @@ dataframe__write_csv <- function(
   decimal_comma = FALSE,
   null_value = "",
   quote_style = c("necessary", "always", "never", "non_numeric"),
-  storage_options = NULL,
-  retries = 2
+  storage_options = NULL
 ) {
   wrap({
     check_dots_empty0(...)
@@ -233,6 +232,9 @@ dataframe__write_csv <- function(
     self$lazy()$sink_csv(
       path = file,
       include_bom = include_bom,
+      compression = compression,
+      compression_level = compression_level,
+      check_extension = check_extension,
       include_header = include_header,
       separator = separator,
       line_terminator = line_terminator,
@@ -247,7 +249,6 @@ dataframe__write_csv <- function(
       null_value = null_value,
       quote_style = quote_style,
       storage_options = storage_options,
-      retries = retries,
       optimizations = DEFAULT_EAGER_OPT_FLAGS,
       engine = "in-memory"
     )

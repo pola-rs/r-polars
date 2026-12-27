@@ -141,7 +141,7 @@ test_that("list$get", {
         } else if (i < 0) {
           rev(x)[-i]
         } else {
-          stop("internal error in test")
+          stop("internal error in test", call. = FALSE)
         }
       })
     )
@@ -504,21 +504,47 @@ test_that("eval", {
 
 test_that("$list$all() works", {
   df <- pl$DataFrame(
-    a = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), NA, c(), logical())
+    a = list(
+      c(TRUE, TRUE),
+      c(FALSE, TRUE),
+      c(FALSE, FALSE),
+      c(NA, TRUE),
+      c(NA, FALSE),
+      NA,
+      c(),
+      logical()
+    )
   )
   expect_equal(
     df$select(all = pl$col("a")$list$all()),
-    pl$DataFrame(all = c(TRUE, FALSE, FALSE, TRUE, NA, TRUE))
+    pl$DataFrame(all = c(TRUE, FALSE, FALSE, TRUE, FALSE, TRUE, NA, TRUE))
+  )
+  expect_equal(
+    df$select(all = pl$col("a")$list$all(ignore_nulls = FALSE)),
+    pl$DataFrame(all = c(TRUE, FALSE, FALSE, NA, FALSE, NA, NA, TRUE))
   )
 })
 
 test_that("$list$any() works", {
   df <- pl$DataFrame(
-    a = list(c(TRUE, TRUE), c(FALSE, TRUE), c(FALSE, FALSE), NA, c(), logical())
+    a = list(
+      c(TRUE, TRUE),
+      c(FALSE, TRUE),
+      c(FALSE, FALSE),
+      c(NA, TRUE),
+      c(NA, FALSE),
+      NA,
+      c(),
+      logical()
+    )
   )
   expect_equal(
     df$select(any = pl$col("a")$list$any()),
-    pl$DataFrame(any = c(TRUE, TRUE, FALSE, FALSE, NA, FALSE))
+    pl$DataFrame(any = c(TRUE, TRUE, FALSE, TRUE, FALSE, FALSE, NA, FALSE))
+  )
+  expect_equal(
+    df$select(any = pl$col("a")$list$any(ignore_nulls = FALSE)),
+    pl$DataFrame(any = c(TRUE, TRUE, FALSE, TRUE, NA, NA, NA, FALSE))
   )
 })
 
@@ -597,11 +623,11 @@ test_that("$list$set_*() casts to common supertype", {
 test_that("$list$explode() works", {
   df <- pl$DataFrame(a = list(c(1, 2, 3), c(4, 5, 6)))
   expect_equal(
-    df$select(pl$col("a")$list$explode()),
+    df$select(pl$col("a")$list$explode(empty_as_null = TRUE)),
     pl$DataFrame(a = c(1, 2, 3, 4, 5, 6))
   )
   expect_snapshot(
-    df$with_columns(pl$col("a")$list$explode()),
+    df$with_columns(pl$col("a")$list$explode(empty_as_null = TRUE)),
     error = TRUE
   )
 })
@@ -613,8 +639,19 @@ test_that("$list$sample() works", {
   )
 
   expect_equal(
+    df$select(pl$col("values")$list$sample(seed = 1)$list$len()),
+    pl$DataFrame(values = c(1L, 1L, 1L, 1L))$cast(values = pl$UInt32)
+  )
+  for (shuffle in list(NULL, FALSE, TRUE)) {
+    expect_equal(
+      df$select(pl$col("values")$list$sample(n = 1, shuffle = shuffle, seed = 1)$list$len()),
+      pl$DataFrame(values = c(1L, 1L, 1L, 1L))$cast(values = pl$UInt32)
+    )
+  }
+
+  expect_equal(
     df$select(
-      sample = pl$col("values")$list$sample(n = pl$col("n"), seed = 1)
+      sample = pl$col("values")$list$sample(n = pl$col("n"), shuffle = FALSE, seed = 1)
     ),
     pl$DataFrame(sample = list(3L, NA, 3L, c(6L, 7L)))
   )
@@ -623,14 +660,19 @@ test_that("$list$sample() works", {
 
   expect_equal(
     df$select(
-      sample = pl$col("values")$list$sample(fraction = 2, with_replacement = TRUE, seed = 1)
+      sample = pl$col("values")$list$sample(
+        fraction = 2,
+        with_replacement = TRUE,
+        shuffle = FALSE,
+        seed = 1
+      )
     ),
     pl$DataFrame(
       sample = list(
-        c(3L, 3L, 1L, 3L, 1L, 2L),
+        c(1L, 1L, 2L, 3L, 3L, 3L),
         c(NA, NA),
-        c(3L, 3L, NA, 3L),
-        c(7L, 7L, 5L, 7L, 5L, 6L)
+        c(NA, 3L, 3L, 3L),
+        c(5L, 5L, 6L, 7L, 7L, 7L)
       )
     )
   )
@@ -692,20 +734,9 @@ test_that("list$count_matches", {
 })
 
 patrick::with_parameters_test_that(
-  "list$to_struct with field = {rlang::quo_text(fields)}, upper_bound = {rlang::quo_text(upper_bound)}", # nolint: line_length_linter
+  "list$to_struct with explicit fields = {rlang::quo_text(fields)}", # nolint: line_length_linter
   .cases = {
-    expand.grid(
-      fields = list(
-        NULL,
-        \(x) sprintf("field-%s", x + 1),
-        ~ paste0("field-", . + 1),
-        "a",
-        c("a", "b", "c", "d")
-      ),
-      upper_bound = c(1, 5),
-      stringsAsFactors = FALSE
-    ) |>
-      tibble::as_tibble()
+    tibble::tibble(fields = list("a", c("a", "b", "c", "d")))
   },
   code = {
     expect_snapshot(
@@ -714,20 +745,18 @@ patrick::with_parameters_test_that(
         .schema_overrides = list(values = pl$List(pl$Int64))
       )$select(
         pl$col("values")$list$to_struct(
-          fields = fields,
-          upper_bound = upper_bound
+          fields = fields
         )
       )$unnest("values")
     )
   }
 )
 
-test_that("list$to_struct's deprecated argument", {
-  expect_snapshot(
-    pl$col("foo")$list$to_struct("foo", fields = "a"),
-    cnd_class = TRUE
+test_that("list$to_struct accepts future-compatible fields", {
+  expect_no_warning(pl$col("foo")$list$to_struct(c("a", "b")))
+  expect_no_warning(
+    pl$col("foo")$list$to_struct(fields = c("a", "b"))
   )
-  expect_snapshot(pl$col("foo")$list$to_struct(), cnd_class = TRUE)
 })
 
 patrick::with_parameters_test_that(

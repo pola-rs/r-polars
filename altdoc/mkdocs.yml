@@ -216,7 +216,6 @@ nav:
             - collect: man/lazyframe__collect.md
             - collect_schema: man/lazyframe__collect_schema.md
             - sink_batches: man/lazyframe__sink_batches.md
-            - profile: man/lazyframe__profile.md
             - serialize: man/lazyframe__serialize.md
       Series:
         - Series: man/pl__Series.md
@@ -241,7 +240,6 @@ nav:
         - All others:
             - abs: man/expr__abs.md
             - add: man/expr__add.md
-            - agg_groups: man/expr__agg_groups.md
             - all: man/expr__all.md
             - and: man/expr__and.md
             - any: man/expr__any.md
@@ -259,6 +257,9 @@ nav:
             - arg_true: man/expr__arg_true.md
             - arg_unique: man/expr__arg_unique.md
             - backward_fill: man/expr__backward_fill.md
+            - bin_intervals: man/expr__bin_intervals.md
+            - bin_quantiles: man/expr__bin_quantiles.md
+            - bin_ranks: man/expr__bin_ranks.md
             - bitwise_and: man/expr__bitwise_and.md
             - bitwise_count_ones: man/expr__bitwise_count_ones.md
             - bitwise_count_zeros: man/expr__bitwise_count_zeros.md
@@ -296,6 +297,7 @@ nav:
             - ewm_mean_by: man/expr__ewm_mean_by.md
             - ewm_mean: man/expr__ewm_mean.md
             - ewm_std: man/expr__ewm_std.md
+            - ewm_sum: man/expr__ewm_sum.md
             - ewm_var: man/expr__ewm_var.md
             - exp: man/expr__exp.md
             - explode: man/expr__explode.md
@@ -304,7 +306,6 @@ nav:
             - fill_null: man/expr__fill_null.md
             - filter: man/expr__filter.md
             - first: man/expr__first.md
-            - flatten: man/expr__flatten.md
             - floor_div: man/expr__floor_div.md
             - floor: man/expr__floor.md
             - forward_fill: man/expr__forward_fill.md
@@ -372,7 +373,6 @@ nav:
             - quantile: man/expr__quantile.md
             - radians: man/expr__radians.md
             - rank: man/expr__rank.md
-            - rechunk: man/expr__rechunk.md
             - reinterpret: man/expr__reinterpret.md
             - repeat_: man/pl__repeat_.md
             - repeat_by: man/expr__repeat_by.md
@@ -408,7 +408,6 @@ nav:
             - search_sorted: man/expr__search_sorted.md
             - set_sorted: man/expr__set_sorted.md
             - shift: man/expr__shift.md
-            - shrink_dtype: man/expr__shrink_dtype.md
             - shuffle: man/expr__shuffle.md
             - sign: man/expr__sign.md
             - sin: man/expr__sin.md
@@ -428,6 +427,8 @@ nav:
             - top_k_by: man/expr__top_k_by.md
             - top_k: man/expr__top_k.md
             - true_div: man/expr__true_div.md
+            - trunc_div: man/expr__trunc_div.md
+            - truncate: man/expr__truncate.md
             - unique_counts: man/expr__unique_counts.md
             - unique: man/expr__unique.md
             - upper_bound: man/expr__upper_bound.md
@@ -442,6 +443,7 @@ nav:
             - arr_arg_min: man/expr_arr_arg_min.md
             - arr_contains: man/expr_arr_contains.md
             - arr_count_matches: man/expr_arr_count_matches.md
+            - arr_dot: man/expr_arr_dot.md
             - arr_eval: man/expr_arr_eval.md
             - arr_explode: man/expr_arr_explode.md
             - arr_first: man/expr_arr_first.md
@@ -467,11 +469,15 @@ nav:
             - bin_decode: man/expr_bin_decode.md
             - bin_encode: man/expr_bin_encode.md
             - bin_ends_with: man/expr_bin_ends_with.md
+            - bin_find: man/expr_bin_find.md
+            - bin_find_many: man/expr_bin_find_many.md
+            - bin_get: man/expr_bin_get.md
             - bin_reinterpret: man/expr_bin_reinterpret.md
             - bin_size: man/expr_bin_size.md
             - bin_starts_with: man/expr_bin_starts_with.md
         - Categories:
-            - cat_get_categories: man/expr_cat_get_categories.md
+            - cat_physical: man/expr_cat_physical.md
+            - cat_to: man/expr_cat_to.md
         - Columns / names:
             - alias: man/expr__alias.md
             - exclude: man/expr__exclude.md
@@ -503,6 +509,7 @@ nav:
             - len: man/pl__len.md
             - linear_space: man/pl__linear_space.md
             - linear_spaces: man/pl__linear_spaces.md
+            - list: man/pl__list.md
             - lit: man/pl__lit.md
             - max: man/pl__max.md
             - max_horizontal: man/pl__max_horizontal.md
@@ -630,6 +637,7 @@ nav:
             - str_to_uppercase: man/expr_str_to_uppercase.md
             - str_zfill: man/expr_str_zfill.md
         - Struct:
+            - struct_drop: man/expr_struct_drop.md
             - struct_field: man/expr_struct_field.md
             - struct_json_encode: man/expr_struct_json_encode.md
             - struct_rename_fields: man/expr_struct_rename_fields.md
@@ -726,10 +734,13 @@ nav:
         - dtype_of: man/pl__dtype_of.md
         - inner_dtype: man/datatype_expr__inner_dtype.md
         - matches: man/datatype_expr__matches.md
+        - wrap_in_array: man/datatype_expr__wrap_in_array.md
+        - wrap_in_list: man/datatype_expr__wrap_in_list.md
       Functions:
         - collect_all: man/pl__collect_all.md
         - concat: man/pl__concat.md
         - explain_all: man/pl__explain_all.md
+        - row_index: man/pl__row_index.md
         - Expr: man/polars_expr.md
         - DataFrame: man/pl__DataFrame.md
         - LazyFrame: man/pl__LazyFrame.md
@@ -748,6 +759,8 @@ nav:
         - sink_ipc: man/lazyframe__sink_ipc.md
         - write_ipc: man/dataframe__write_ipc.md
         - write_ipc_stream: man/dataframe__write_ipc_stream.md
+        - read_lines: man/pl__read_lines.md
+        - scan_lines: man/pl__scan_lines.md
         - read_ndjson: man/pl__read_ndjson.md
         - scan_ndjson: man/pl__scan_ndjson.md
         - sink_ndjson: man/lazyframe__sink_ndjson.md
@@ -782,9 +795,11 @@ nav:
         - pl_api_register_series_namespace: man/pl_api_register_series_namespace.md
         - polars-package: man/polars-package.md
         - pl: man/pl.md
+        - polars_code_completion_activate: man/polars_code_completion_activate.md
         - polars_envvars: man/polars_envvars.md
         - polars_info: man/polars_info.md
         - polars_options: man/polars_options.md
+        - polars_warnings: man/polars_warnings.md
         - show_versions: man/pl__show_versions.md
         - thread_pool_size: man/pl__thread_pool_size.md
   - Changelog: NEWS.md

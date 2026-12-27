@@ -1,11 +1,11 @@
-# pl$col() works int8, int16
+# pl$col() works character vector
 
     Code
       object
     Output
       cs.by_name('i8', 'i16', require_all=true)
 
-# pl$col() works !!!c(int8, int16), string
+# pl$col() works character vector with three names
 
     Code
       object
@@ -33,7 +33,7 @@
     Output
       cs.matches("^str.*$")
 
-# pl$col() works ^str.*$, i8
+# pl$col() works patterns
 
     Code
       object
@@ -47,14 +47,14 @@
     Output
       cs.by_dtype([Int8])
 
-# pl$col() works pl$Int8, pl$Int16
+# pl$col() works dtype vector
 
     Code
       object
     Output
       cs.by_dtype([Int8, Int16])
 
-# pl$col() works !!!list(pl$Int8, pl$Int16)
+# pl$col() works dtype list
 
     Code
       object

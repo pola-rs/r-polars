@@ -203,11 +203,11 @@ expr_str_to_datetime <- function(
   wrap({
     check_dots_empty0(...)
 
-    ambiguous <- if (!is_polars_expr(ambiguous)) {
+    ambiguous <- if (is_polars_expr(ambiguous)) {
+      ambiguous
+    } else {
       arg_match0(ambiguous, c("raise", "earliest", "latest", "null")) |>
         as_polars_expr(as_lit = TRUE)
-    } else {
-      ambiguous
     }
 
     self$`_rexpr`$str_to_datetime(
@@ -278,22 +278,6 @@ expr_str_join <- function(
     check_dots_empty0(...)
     self$`_rexpr`$str_join(delimiter, ignore_nulls)
   })
-}
-
-expr_str_concat <- function(
-  delimiter = NULL,
-  ...,
-  ignore_nulls = TRUE
-) {
-  deprecate_warn(
-    c(
-      `!` = "`$str$concat()` is deprecated.",
-      i = "Use `$str$join()` instead."
-    )
-  )
-  delimiter <- delimiter %||% "-"
-  self$`_rexpr`$str_join(delimiter, ignore_nulls) |>
-    wrap()
 }
 
 #' Convert a string to uppercase
@@ -487,8 +471,6 @@ expr_str_zfill <- function(length) {
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @param scale Number of digits after the comma to use for the decimals.
-#' @param inference_length `r lifecycle::badge("deprecated")`
-#'   Ignored.
 #' @inherit as_polars_expr return
 #' @seealso
 #' - [`<series>$str$to_decimal()`][series_str_to_decimal]
@@ -500,39 +482,9 @@ expr_str_zfill <- function(length) {
 #'   )
 #' )
 #' df$with_columns(numbers_decimal = pl$col("numbers")$str$to_decimal(scale = 2))
-expr_str_to_decimal <- function(..., scale, inference_length = deprecated()) {
+expr_str_to_decimal <- function(..., scale) {
   wrap({
     check_dots_empty0(...)
-    if (is_present(inference_length)) {
-      deprecate_warn(
-        c(
-          `!` = sprintf(
-            "%s with %s is deprecated and has no effect on execution.",
-            format_code("<expr>$str$to_decimal()"),
-            format_arg("inference_length")
-          )
-        ),
-        always = TRUE
-      )
-    }
-
-    # Python Polars does not allow `scale` to be empty,
-    # but avoiding breaking change for the API, this is needed.
-    if (is_missing(scale)) {
-      deprecate_warn(
-        c(
-          `!` = sprintf(
-            "%s without %s is deprecated and set %s automatically.",
-            format_code("<expr>$str$to_decimal()"),
-            format_arg("scale"),
-            format_code("scale = 0L")
-          )
-        ),
-        always = TRUE
-      )
-      scale <- 0L
-    }
-
     self$`_rexpr`$str_to_decimal(scale)
   })
 }
@@ -658,16 +610,8 @@ expr_str_starts_with <- function(prefix) {
 #' Parse string values as JSON.
 #' Throw errors if encounter invalid json strings.
 #'
-#' As of polars 1.3.0, `infer_schema_length` is deprecated and
-#' `dtype` must be provided to ensure that the planner can determine
-#' the output datatype.
-#'
-#' If inferring dtype is needed, [`<series>$str$json_decode()`][series_str_json_decode]
-#' can be used, which inspects the data at runtime.
 #' @inheritParams rlang::args_dots_empty
 #' @param dtype The dtype to cast the extracted value to.
-#' @param infer_schema_length `r lifecycle::badge("deprecated")`
-#'   Ignored.
 #' @inherit as_polars_expr return
 #' @seealso
 #' - [`<series>$str$json_decode()`][series_str_json_decode]
@@ -680,38 +624,9 @@ expr_str_starts_with <- function(prefix) {
 #' df$select(
 #'   pl$col("json_val")$str$json_decode(dtype)
 #' )$unnest("json_val")
-expr_str_json_decode <- function(dtype, ..., infer_schema_length = deprecated()) {
+expr_str_json_decode <- function(dtype, ...) {
   wrap({
     check_dots_empty0(...)
-
-    # Python Polars does not allow `dtype` to be empty,
-    # but avoiding breaking change for the API, this is needed.
-    if (is_missing(dtype)) {
-      deprecate_warn(
-        c(
-          `!` = sprintf(
-            "%s without %s is deprecated and set %s automatically.",
-            format_code("<expr>$str$json_decode()"),
-            format_arg("dtype"),
-            format_code("dtype = pl$Struct()")
-          )
-        ),
-        always = TRUE
-      )
-      dtype <- pl$Struct()
-    }
-    if (is_present(infer_schema_length)) {
-      deprecate_warn(
-        c(
-          `!` = sprintf(
-            "%s with %s is deprecated and has no effect on execution.",
-            format_code("<expr>$str$json_decode()"),
-            format_arg("infer_schema_length")
-          )
-        )
-      )
-    }
-
     self$`_rexpr`$str_json_decode(dtype = dtype$`_dt`)
   })
 }
@@ -880,8 +795,12 @@ expr_str_count_matches <- function(pattern, ..., literal = FALSE) {
 #' Split the string by a substring
 #'
 #' @inheritParams rlang::args_dots_empty
-#' @param by Substring to split by. Can be an Expr.
+#' @param by Substring (or regex if `literal = FALSE`) to split by. Can be an Expr.
 #' @param inclusive If `TRUE`, include the split character/string in the results.
+#' @param literal If `TRUE` (default), treat `by` as a literal string, not as
+#' a regular expression.
+#' @param strict If `TRUE` (default), raise an error if the underlying pattern
+#' is not a valid regex, otherwise mask out with a null value.
 #'
 #' @inherit as_polars_expr return
 #'
@@ -895,13 +814,47 @@ expr_str_count_matches <- function(pattern, ..., literal = FALSE) {
 #' )
 #' df
 #' df$select(split = pl$col("s")$str$split(by = pl$col("by")))
-expr_str_split <- function(by, ..., inclusive = FALSE) {
+#'
+#' df <- pl$DataFrame(s = c("foo1bar", "foo99bar", "foo1bar2baz"))
+#' df
+#' df$with_columns(
+#'   pl$col("s")$str$split(by = "\\d+", literal = FALSE)$alias("split_regex"),
+#'   pl$col("s")$str$split(by = "\\d+", literal = FALSE, inclusive = TRUE)$alias(
+#'     "split_regex_inclusive"
+#'   ),
+#' )
+#'
+#' df <- pl$DataFrame(
+#'   s = c("foo1bar", "foo bar", "foo-bar baz"),
+#'   by = c("\\d", "\\s", "-"),
+#' )
+#' df$with_columns(
+#'   pl$col("s")$str$split(by = pl$col("by"), literal = FALSE)$alias("split_regex"),
+#'   pl$col("s")$str$split(by = pl$col("by"), literal = FALSE, inclusive = TRUE)$alias(
+#'     "split_regex_inclusive"
+#'   ),
+#' )
+expr_str_split <- function(by, ..., inclusive = FALSE, literal = TRUE, strict = TRUE) {
   wrap({
     check_dots_empty0(...)
-    self$`_rexpr`$str_split(
-      as_polars_expr(by, as_lit = TRUE)$`_rexpr`,
-      inclusive
-    )
+    check_bool(inclusive)
+    check_bool(literal)
+    check_bool(strict)
+    by <- as_polars_expr(by, as_lit = TRUE)$`_rexpr`
+
+    if (isFALSE(literal)) {
+      if (isTRUE(inclusive)) {
+        self$`_rexpr`$str_split_regex_inclusive(by, strict)
+      } else {
+        self$`_rexpr`$str_split_regex(by, strict)
+      }
+    } else {
+      if (isTRUE(inclusive)) {
+        self$`_rexpr`$str_split_inclusive(by)
+      } else {
+        self$`_rexpr`$str_split(by)
+      }
+    }
   })
 }
 
@@ -912,6 +865,7 @@ expr_str_split <- function(by, ..., inclusive = FALSE) {
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams expr_str_split
+#' @param by Substring to split by. Can be an Expr.
 #' @param n Number of splits to make.
 #'
 #' @inherit as_polars_expr return
@@ -925,11 +879,13 @@ expr_str_split <- function(by, ..., inclusive = FALSE) {
 expr_str_split_exact <- function(by, n, ..., inclusive = FALSE) {
   wrap({
     check_dots_empty0(...)
-    self$`_rexpr`$str_split_exact(
-      as_polars_expr(by, as_lit = TRUE)$`_rexpr`,
-      n,
-      inclusive
-    )
+    check_bool(inclusive)
+    by <- as_polars_expr(by, as_lit = TRUE)
+    if (isTRUE(inclusive)) {
+      self$`_rexpr`$str_split_exact_inclusive(by$`_rexpr`, n)
+    } else {
+      self$`_rexpr`$str_split_exact(by$`_rexpr`, n)
+    }
   })
 }
 
@@ -1115,9 +1071,14 @@ expr_str_reverse <- function() {
 #'
 #' This function determines if any of the patterns find a match.
 #' @inherit expr_str_contains params return
-#' @param patterns String patterns to search. Accepts expression input. To use
-#' the same character vector for all rows, use
-#' `list(c(...))` instead of `c(...)` (see Examples).
+#' @param patterns String patterns to search: one set of patterns for the
+#'   whole column. Accepts expression input, which must be a scalar of dtype
+#'   `List(String)`. Bare character vectors are interpreted as column names.
+#'   For literal patterns, use a list such as `list(c("a", "b"))` or an
+#'   expression such as `pl$lit(...)$implode()`. To use the values of a column
+#'   as patterns, use `pl$col("p")$implode()`, or `pl$col("p")$first()` if it
+#'   is a List column. Since polars 2.2.0, expressions that are not scalars
+#'   raise an error even if they return one row.
 #' @param ascii_case_insensitive Enable ASCII-aware case insensitive matching.
 #' When this option is enabled, searching will be performed without respect to
 #' case for ASCII letters (a-z and A-Z) only.
@@ -1135,6 +1096,15 @@ expr_str_reverse <- function() {
 #' df$with_columns(
 #'   contains_any = pl$col("lyrics")$str$contains_any(list(c("you", "me")))
 #' )
+#'
+#' # Use the values of a column as patterns: the patterns must be a scalar,
+#' # so use `$implode()` (or `$first()` for a List column).
+#' patterns <- pl$DataFrame(p = c("you", "me"))
+#' df$with_columns(
+#'   contains_any = pl$col("lyrics")$str$contains_any(
+#'     patterns$get_column("p")$implode()
+#'   )
+#' )
 expr_str_contains_any <- function(
   patterns,
   ...,
@@ -1143,8 +1113,7 @@ expr_str_contains_any <- function(
   wrap({
     check_dots_empty0(...)
     self$`_rexpr`$str_contains_any(
-      # TODO: set this to FALSE in 2.0.0
-      as_polars_expr(patterns, as_lit = TRUE)$`_rexpr`,
+      as_polars_expr(patterns, as_lit = FALSE)$`_rexpr`,
       ascii_case_insensitive = ascii_case_insensitive
     )
   })
@@ -1156,12 +1125,12 @@ expr_str_contains_any <- function(
 #'
 #' @inherit as_polars_expr return
 #' @inheritParams rlang::args_dots_empty
-# TODO: @2.0 remove inheriting from expr_str_contains_any
 #' @inheritParams expr_str_contains_any
 #' @inheritParams expr_str_extract_many
-#' @param replace_with A vector of strings used as replacements. If this is of
-#' length 1, then it is applied to all matches. Otherwise, it must be of same
-#' length as the `patterns` argument.
+#' @param replace_with A list of strings, such as `list(c(...))`, or a scalar
+#' Expr of dtype `List(String)` used as replacements, in the same form as
+#' `patterns`. A single replacement is applied to all matches. Otherwise, the
+#' number of replacements must match the `patterns` argument.
 #' @param ascii_case_insensitive Enable ASCII-aware case insensitive matching.
 #' When this option is enabled, searching will be performed without respect to
 #' case for ASCII letters (a-z and A-Z) only.
@@ -1176,13 +1145,13 @@ expr_str_contains_any <- function(
 #'
 #' # a replacement of length 1 is applied to all matches
 #' df$with_columns(
-#'   remove_pronouns = pl$col("lyrics")$str$replace_many(list(c("you", "me")), "")
+#'   remove_pronouns = pl$col("lyrics")$str$replace_many(list(c("you", "me")), list(c("")))
 #' )
 #'
 #' # if there are more than one replacement, the patterns and replacements are
 #' # matched
 #' df$with_columns(
-#'   fake_pronouns = pl$col("lyrics")$str$replace_many(list(c("you", "me")), c("foo", "bar"))
+#'   fake_pronouns = pl$col("lyrics")$str$replace_many(list(c("you", "me")), list(c("foo", "bar")))
 #' )
 expr_str_replace_many <- function(
   patterns,
@@ -1193,10 +1162,8 @@ expr_str_replace_many <- function(
 ) {
   wrap({
     check_dots_empty0(...)
-
     self$`_rexpr`$str_replace_many(
-      # TODO: set this to FALSE in 2.0.0 (just for arg `patterns`)
-      as_polars_expr(patterns, as_lit = TRUE)$`_rexpr`,
+      as_polars_expr(patterns, as_lit = FALSE)$`_rexpr`,
       as_polars_expr(replace_with, as_lit = TRUE)$`_rexpr`,
       ascii_case_insensitive = ascii_case_insensitive,
       leftmost = leftmost
@@ -1244,11 +1211,29 @@ expr_str_extract_groups <- function(pattern) {
 
 #' Return the index position of the first substring matching a pattern
 #'
+#' @description
+#' The returned offset is zero-based and counted in Unicode code points
+#' (characters), the same unit as [`$str$slice()`][expr_str_slice].
+#' Note that the number of code points can differ from the number of
+#' user-perceived characters (grapheme clusters); for example, "é" written as
+#' "e" followed by a combining acute accent (U+0301) is 2 code points.
+#' If the pattern is not found, returns `null`.
+#'
+#' Before polars 2.2.0, this method returned byte offsets (in UTF-8).
+#' To get byte offsets of a literal substring, cast the values to Binary and
+#' use [`$bin$find()`][expr_bin_find]. Note that `$bin$find()` only supports
+#' literal patterns; there is no direct replacement for byte offsets of
+#' regular expression matches.
+#'
 #' @inherit expr_str_contains params details
 #'
 #' @inherit as_polars_expr return
 #'
 #' @seealso
+#' - [`$str$find_many()`][expr_str_find_many]: Find many literal patterns at
+#'   once.
+#' - [`$bin$find()`][expr_bin_find]: Return the byte offset of a binary
+#'   substring.
 #' - [`$str$start_with()`][expr_str_starts_with]: Check if string values
 #'   start with a substring.
 #' - [`$str$ends_with()`][expr_str_ends_with]: Check if string values end
@@ -1264,6 +1249,7 @@ expr_str_extract_groups <- function(pattern) {
 expr_str_find <- function(pattern, ..., literal = FALSE, strict = TRUE) {
   wrap({
     check_dots_empty0(...)
+    warn_str_find_offsets()
     self$`_rexpr`$str_find(as_polars_expr(pattern, as_lit = TRUE)$`_rexpr`, literal, strict)
   })
 }
@@ -1271,15 +1257,25 @@ expr_str_find <- function(pattern, ..., literal = FALSE, strict = TRUE) {
 #' Use the Aho-Corasick algorithm to find many matches
 #'
 #' `r lifecycle::badge("experimental")`
-#' The function will return the bytes offset of the start of each match. The
-#' return type will be List(UInt32). This method supports matching on string
-#' literals only, and does not support regular expression matching.
+#' The function will return the zero-based character offset (in Unicode code
+#' points) of the start of each match. The return type will be List(UInt32).
+#' This method supports matching on string literals only, and does not support
+#' regular expression matching.
+#'
+#' Before polars 2.2.0, this method returned byte offsets (in UTF-8).
+#' To get byte offsets, cast the values to Binary and use
+#' [`$bin$find_many()`][expr_bin_find_many].
 #'
 #' @inheritParams rlang::args_dots_empty
 #' @inheritParams expr_str_extract_many
 #'
 #' @inherit as_polars_expr return
 #'
+#' @seealso
+#' - [`$str$find()`][expr_str_find]: Return the offset of the first match of a
+#'   single pattern, which may be a regular expression.
+#' - [`$bin$find_many()`][expr_bin_find_many]: Return the byte offsets of many
+#'   matches in binary values.
 #' @examples
 #' df <- pl$DataFrame(values = "discontent")
 #' patterns <- list(c("winter", "disco", "onte", "discontent"))
@@ -1309,6 +1305,7 @@ expr_str_find_many <- function(
 ) {
   wrap({
     check_dots_empty0(...)
+    warn_str_find_offsets()
     self$`_rexpr`$str_find_many(
       as_polars_expr(patterns, as_lit = FALSE)$`_rexpr`,
       ascii_case_insensitive = ascii_case_insensitive,

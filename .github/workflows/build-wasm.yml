@@ -1,11 +1,11 @@
 name: Build WASM
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - src/**
-      - configure*
+  # pull_request:
+  #   branches:
+  #     - main
+  #   paths:
+  #     - src/**
+  #     - configure*
   workflow_dispatch:
 
 concurrency:
@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build wasm package
         uses: r-wasm/actions/build-rwasm@main
         with:

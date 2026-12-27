@@ -1,5 +1,5 @@
 use crate::{PlRExpr, prelude::*};
-use savvy::{LogicalSexp, NumericSexp, Result, savvy};
+use savvy::{LogicalSexp, Result, savvy};
 
 #[savvy]
 impl PlRExpr {
@@ -127,15 +127,6 @@ impl PlRExpr {
             .into())
     }
 
-    fn dt_with_time_unit(&self, time_unit: &str) -> Result<Self> {
-        Ok(self
-            .inner
-            .clone()
-            .dt()
-            .with_time_unit(<Wrap<TimeUnit>>::try_from(time_unit)?.0)
-            .into())
-    }
-
     fn dt_cast_time_unit(&self, time_unit: &str) -> Result<Self> {
         Ok(self
             .inner
@@ -209,20 +200,19 @@ impl PlRExpr {
         &self,
         n: &PlRExpr,
         week_mask: LogicalSexp,
-        holidays: NumericSexp,
+        holidays: &PlRExpr,
         roll: &str,
     ) -> Result<Self> {
         let week_mask: [bool; 7] = week_mask
             .to_vec()
             .try_into()
             .map_err(|_| savvy::Error::new("invalid week_mask"))?;
-        let holidays = base_date::DateProxy::from(holidays).0;
         let roll = <Wrap<Roll>>::try_from(roll)?.0;
         Ok(self
             .inner
             .clone()
             .dt()
-            .add_business_days(n.inner.clone(), week_mask, holidays, roll)
+            .add_business_days(n.inner.clone(), week_mask, holidays.inner.clone(), roll)
             .into())
     }
 

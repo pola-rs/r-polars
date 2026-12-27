@@ -4,6 +4,7 @@ use crate::{
 };
 pub use categorical::PlRCategories;
 use polars::{
+    frame::PivotColumnNaming,
     polars_utils::compression::{BrotliLevel, GzipLevel, ZstdLevel},
     series::ops::NullBehavior,
 };
@@ -14,12 +15,12 @@ use savvy::{
 use search_sorted::SearchSortedSide;
 use std::{num::NonZeroUsize, str::FromStr};
 
-pub mod base_date;
 mod categorical;
 mod chunked_array;
 pub mod clock;
 pub mod data_table;
 pub mod s7;
+mod s7_api;
 
 // Same as savvy
 const F64_MAX_SIGFIG: f64 = (2_u64.pow(53) - 1) as f64;
@@ -548,19 +549,6 @@ impl TryFrom<&str> for Wrap<SetOperation> {
     }
 }
 
-impl TryFrom<&str> for Wrap<ListToStructWidthStrategy> {
-    type Error = String;
-
-    fn try_from(operation: &str) -> Result<Self, String> {
-        let parsed = match operation {
-            "first_non_null" => ListToStructWidthStrategy::FirstNonNull,
-            "max_width" => ListToStructWidthStrategy::MaxWidth,
-            _ => return Err("unreachable".to_string()),
-        };
-        Ok(Wrap(parsed))
-    }
-}
-
 impl TryFrom<&str> for Wrap<ClosedWindow> {
     type Error = String;
 
@@ -660,6 +648,19 @@ impl TryFrom<&str> for Wrap<Roll> {
             "raise" => Roll::Raise,
             "forward" => Roll::Forward,
             "backward" => Roll::Backward,
+            _ => return Err("unreachable".to_string()),
+        };
+        Ok(Wrap(parsed))
+    }
+}
+
+impl TryFrom<&str> for Wrap<PivotColumnNaming> {
+    type Error = String;
+
+    fn try_from(naming: &str) -> Result<Self, String> {
+        let parsed = match naming {
+            "auto" => PivotColumnNaming::Auto,
+            "combine" => PivotColumnNaming::Combine,
             _ => return Err("unreachable".to_string()),
         };
         Ok(Wrap(parsed))
@@ -801,6 +802,7 @@ impl TryFrom<&str> for Wrap<RoundMode> {
         let parsed = match round_mode {
             "half_to_even" => RoundMode::HalfToEven,
             "half_away_from_zero" => RoundMode::HalfAwayFromZero,
+            "to_zero" => RoundMode::ToZero,
             _ => return Err("unreachable".to_string().into()),
         };
         Ok(Wrap(parsed))
@@ -958,6 +960,19 @@ impl TryFrom<&str> for Wrap<MissingColumnsPolicy> {
         let parsed = match value {
             "raise" => MissingColumnsPolicy::Raise,
             "insert" => MissingColumnsPolicy::Insert,
+            _ => return Err(savvy_err!("unreachable")),
+        };
+        Ok(Wrap(parsed))
+    }
+}
+
+impl TryFrom<&str> for Wrap<ExtraColumnsPolicy> {
+    type Error = savvy::Error;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        let parsed = match value {
+            "raise" => ExtraColumnsPolicy::Raise,
+            "ignore" => ExtraColumnsPolicy::Ignore,
             _ => return Err(savvy_err!("unreachable")),
         };
         Ok(Wrap(parsed))
@@ -1166,7 +1181,7 @@ impl TryFrom<Sexp> for Wrap<SinkDestination> {
                 Ok(Wrap(target))
             }
             TypedSexp::Obj(o) => <Wrap<SinkDestination>>::try_from(o),
-            _ => Err("Only accept a path string or a SinkDirectory object"
+            _ => Err("Only accept a path string or a PartitionBy object"
                 .to_string()
                 .into()),
         }
