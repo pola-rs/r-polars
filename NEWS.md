@@ -4,10 +4,10 @@
 
 ### New features
 
-- `as_polars_series()` on R factors now has an option `factor_as_enum` to convert
-  to a Polars Enum type. This can be set globally (for instance to convert all
-  factors in an R `data.frame` to enums with `as_polars_df()`) with
-  `options(polars.factor_as_enum = TRUE)` (#1723).
+- `as_polars_series()` on R factors has a new experimental argument
+  `factor_as_enum` to convert to a Polars Enum instead of a Categorical. It can
+  also be used in `as_polars_df()` and `as_polars_lf()` to convert all factor
+  columns (#1723).
 
 - Converting a Polars enum to an R factor now preserves all levels, even if they
   don't appear in the data (#1723).

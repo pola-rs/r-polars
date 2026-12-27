@@ -1,5 +1,5 @@
-use crate::{PlRSeries, prelude::*};
-use polars_core::utils::{CustomIterTools, try_get_supertype};
+use crate::{PlRSeries, datatypes::try_get_supertype_union_enums, prelude::*};
+use polars_core::utils::CustomIterTools;
 use savvy::{
     IntegerSexp, ListSexp, LogicalSexp, NumericSexp, NumericTypedSexp, RawSexp, RealSexp, Result,
     StringSexp, TypedSexp, savvy, sexp::na::NotAvailableValue,
@@ -117,7 +117,7 @@ impl PlRSeries {
                     DataType::Null
                 }
             })
-            .reduce(|acc, b| try_get_supertype(&acc, &b).unwrap_or(DataType::Null))
+            .reduce(|acc, b| try_get_supertype_union_enums(&acc, &b).unwrap_or(DataType::Null))
             .unwrap_or(DataType::Null);
 
         let casted_series_vec: Vec<Option<Series>> = series_vec

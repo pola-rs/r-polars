@@ -258,19 +258,16 @@ as_polars_series.raw <- function(x, name = NULL, ...) {
 #' @param factor_as_enum `r lifecycle::badge("experimental")` if `FALSE`
 #' (default), R factors are converted to Polars [Categorical][pl__Categorical].
 #' If `TRUE`, they are converted to Polars [Enum][pl__Enum].
+#' In this case, if factors inside a [list] have different levels, the levels are combined
+#' (unless `strict = TRUE`).
+#' This argument can also be passed to [as_polars_df()] and [as_polars_lf()].
 #' @rdname as_polars_series
 #' @export
 as_polars_series.factor <- function(x, name = NULL, ..., factor_as_enum = FALSE) {
-  if (missing(factor_as_enum)) {
-    opt <- getOption("polars.factor_as_enum")
-    if (!is.null(opt)) {
-      factor_as_enum <- opt
-    }
-  }
-  opt <- getOption("polars.factor_as_enum")
+  check_bool(factor_as_enum)
 
   PlRSeries$new_str(name %||% "", as.character(x))$cast(
-    if (isTRUE(factor_as_enum)) pl$Enum(levels(x))$`_dt` else pl$Categorical()$`_dt`,
+    if (factor_as_enum) pl$Enum(levels(x))$`_dt` else pl$Categorical()$`_dt`,
     strict = TRUE
   ) |>
     wrap()

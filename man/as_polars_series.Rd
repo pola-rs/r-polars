@@ -119,7 +119,10 @@ When not specified, name is set to an empty string.}
 
 \item{factor_as_enum}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} if \code{FALSE}
 (default), R factors are converted to Polars \link[=pl__Categorical]{Categorical}.
-If \code{TRUE}, they are converted to Polars \link[=pl__Enum]{Enum}.}
+If \code{TRUE}, they are converted to Polars \link[=pl__Enum]{Enum}.
+In this case, if factors inside a \link{list} have different levels, the levels are combined
+(unless \code{strict = TRUE}).
+This argument can also be passed to \code{\link[=as_polars_df]{as_polars_df()}} and \code{\link[=as_polars_lf]{as_polars_lf()}}.}
 
 \item{strict}{A logical value to indicate whether throwing an error when
 the input \link{list}'s elements have different data types.
