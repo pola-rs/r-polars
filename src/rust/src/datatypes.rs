@@ -240,7 +240,7 @@ impl PlRDataType {
                         DataType::Null
                     }
                 })
-                .reduce(|acc, b| try_get_supertype(&acc, &b).unwrap_or(DataType::Null))
+                .reduce(|acc, b| try_get_supertype_union_enums(&acc, &b).unwrap_or(DataType::Null))
                 .unwrap_or(DataType::Null);
             Ok(dtype.into())
         }
@@ -403,4 +403,41 @@ impl PlRDataType {
     fn ne(&self, other: &PlRDataType) -> Result<Sexp> {
         (self.dt != other.dt).try_into()
     }
+}
+
+/// Same as `try_get_supertype()`, but Enums with different categories are combined into
+/// an Enum with all the categories (first those of `a`, then the new ones of `b`).
+/// Upstream has no supertype for those, including when they are nested in List or Struct.
+pub(crate) fn try_get_supertype_union_enums(a: &DataType, b: &DataType) -> PolarsResult<DataType> {
+    try_get_supertype(a, b).or_else(|err| match (a, b) {
+        (DataType::Enum(cats_a, _), DataType::Enum(cats_b, _)) => {
+            let mut seen = PlHashSet::new();
+            let categories = cats_a
+                .categories()
+                .values_iter()
+                .chain(cats_b.categories().values_iter())
+                .filter(|cat| seen.insert(*cat))
+                .collect::<Vec<_>>();
+            Ok(DataType::from_frozen_categories(FrozenCategories::new(
+                categories,
+            )?))
+        }
+        (DataType::List(inner_a), DataType::List(inner_b)) => Ok(DataType::List(Box::new(
+            try_get_supertype_union_enums(inner_a, inner_b)?,
+        ))),
+        (DataType::Struct(fields_a), DataType::Struct(fields_b)) => {
+            // Match fields by name, as upstream does
+            let mut fields = fields_a.clone();
+            for field_b in fields_b {
+                match fields.iter_mut().find(|field| field.name == field_b.name) {
+                    Some(field) => {
+                        field.dtype = try_get_supertype_union_enums(&field.dtype, &field_b.dtype)?
+                    }
+                    None => fields.push(field_b.clone()),
+                }
+            }
+            Ok(DataType::Struct(fields))
+        }
+        _ => Err(err),
+    })
 }

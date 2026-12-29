@@ -68,6 +68,76 @@ patrick::with_parameters_test_that(
   }
 )
 
+test_that("factor_as_enum converts factors to Enum", {
+  x <- factor(c("a", NA, "b"), levels = c("b", "a", "c"))
+  enum <- pl$Enum(c("b", "a", "c"))
+
+  expect_equal(as_polars_series(x)$dtype, pl$Categorical())
+  expect_equal(as_polars_series(x, factor_as_enum = FALSE)$dtype, pl$Categorical())
+
+  series <- as_polars_series(x, factor_as_enum = TRUE)
+  expect_equal(series$dtype, enum)
+  expect_identical(series$to_r_vector(), x)
+
+  # The argument is passed to all columns of a data.frame
+  dat <- data.frame(x = x, y = 1:3)
+  expect_equal(as_polars_df(dat, factor_as_enum = TRUE)$schema, list(x = enum, y = pl$Int32))
+  expect_equal(
+    as_polars_lf(dat, factor_as_enum = TRUE)$collect_schema(),
+    list(x = enum, y = pl$Int32)
+  )
+})
+
+test_that("factor_as_enum must be TRUE or FALSE", {
+  x <- factor("a")
+  expect_snapshot(as_polars_series(x, factor_as_enum = "yes"), error = TRUE)
+  expect_snapshot(as_polars_series(x, factor_as_enum = NA), error = TRUE)
+  expect_snapshot(as_polars_series(x, factor_as_enum = NULL), error = TRUE)
+  expect_snapshot(as_polars_df(data.frame(x = x), factor_as_enum = "yes"), error = TRUE)
+})
+
+test_that("factors with different levels in a list are combined with factor_as_enum", {
+  x <- factor("a", levels = c("b", "a"))
+  y <- factor(c("c", NA, "a"), levels = c("a", "c"))
+  lev <- c("b", "a", "c")
+  enum <- pl$Enum(lev)
+
+  series <- as_polars_series(list(x, NULL, y), factor_as_enum = TRUE)
+  expect_equal(series$dtype, pl$List(enum))
+  out <- series$to_r_vector()
+  expect_identical(out[[1]], factor("a", levels = lev))
+  expect_null(out[[2]])
+  expect_identical(out[[3]], factor(c("c", NA, "a"), levels = lev))
+
+  # Nested in lists
+  series <- as_polars_series(list(list(x), list(y)), factor_as_enum = TRUE)
+  expect_equal(series$dtype, pl$List(pl$List(enum)))
+  expect_identical(series$to_r_vector()[[2]][[1]], factor(c("c", NA, "a"), levels = lev))
+
+  # Nested in structs, also when the fields are not the same
+  series <- as_polars_series(
+    list(data.frame(f = x), data.frame(z = 1:3, f = y)),
+    factor_as_enum = TRUE
+  )
+  expect_equal(series$dtype, pl$List(pl$Struct(f = enum, z = pl$Int32)))
+  out <- series$to_r_vector()
+  expect_identical(out[[1]]$f, factor("a", levels = lev))
+  expect_identical(out[[2]]$f, factor(c("c", NA, "a"), levels = lev))
+  expect_identical(out[[2]]$z, 1:3)
+
+  # infer_polars_dtype() is consistent with as_polars_series()
+  enum_series <- list(
+    as_polars_series(x, factor_as_enum = TRUE),
+    as_polars_series(y, factor_as_enum = TRUE)
+  )
+  expect_equal(infer_polars_dtype(enum_series), pl$List(enum))
+
+  expect_error(
+    as_polars_series(list(x, y), factor_as_enum = TRUE, strict = TRUE),
+    "must have the same datatype"
+  )
+})
+
 test_that("as_polars_series.polars_data_frame ignores dots", {
   expect_equal(
     as_polars_series(

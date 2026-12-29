@@ -426,6 +426,38 @@
       	null
       ]
 
+# factor_as_enum must be TRUE or FALSE
+
+    Code
+      as_polars_series(x, factor_as_enum = "yes")
+    Condition
+      Error in `as_polars_series()`:
+      ! `factor_as_enum` must be `TRUE` or `FALSE`, not the string "yes".
+
+---
+
+    Code
+      as_polars_series(x, factor_as_enum = NA)
+    Condition
+      Error in `as_polars_series()`:
+      ! `factor_as_enum` must be `TRUE` or `FALSE`, not `NA`.
+
+---
+
+    Code
+      as_polars_series(x, factor_as_enum = NULL)
+    Condition
+      Error in `as_polars_series()`:
+      ! `factor_as_enum` must be `TRUE` or `FALSE`, not `NULL`.
+
+---
+
+    Code
+      as_polars_df(data.frame(x = x), factor_as_enum = "yes")
+    Condition
+      Error in `as_polars_series()`:
+      ! `factor_as_enum` must be `TRUE` or `FALSE`, not the string "yes".
+
 # as_polars_series.default throws an error
 
     Code
